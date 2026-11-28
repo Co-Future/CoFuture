@@ -95,6 +95,8 @@ Der Aufruf startet einen wartenden Auftrag (`after()`), `claim_jobs` sorgt dafü
 
 Das Ergebnis steht in `analyses` (eine Zeile pro Runde, mit `provider`, `model`, `prompt_version`, `duration_ms`), lesbar für alle im Team, per Realtime.
 
+**Strukturanalyse (ADR 014, nur mit `ANALYSIS_STRUCTURES=on`):** Im selben Auftrag und davon unabhängig liest AsyncMeet Abläufe, Anwendungsfälle, Probleme und Anforderungen heraus (Prompts `prompts/v3/structures-*`). Sie stehen in `analyses.map` als `structures` (je Eintrag `question_id`, `kind`, `title`, `summary`, `source_ids`, `fields` mit `basis: "literal" | "derived"` und `quote`, `variants`, `incomplete`, `severity`, `user_story`, `mentions`), dazu `structure_overviews`, `structures_failed` (Fragen, bei denen sie scheiterte) und `structures_version`. Gelesen wird über `round_analysis()`, das Teile gezielter Fragen wie bei den Themengruppen ausblendet. Scheitert die Strukturanalyse, wird die Karte trotzdem gespeichert.
+
 ## Beschlüsse
 
 Eine geschlossene Runde endet mit einem Beschluss, den ein Mensch schreibt. Die Perspektivenkarte wird nur referenziert.

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { argsOf, fakeClient, JOB, ROUND, USER, type FakeClient } from "./support/fake-supabase";
 
 const state = vi.hoisted(() => ({ admin: null as unknown }));
@@ -11,8 +11,13 @@ vi.mock("@/lib/stt", async (importOriginal) => ({
 vi.mock("@/lib/ai/perspective-map", () => ({ buildPerspectiveMap: vi.fn() }));
 // Embeddings for the knowledge store have their own tests (embed.test.ts).
 vi.mock("@/lib/jobs/embed", () => ({ runEmbedJobs: vi.fn(async () => ({ processed: 0, done: 0, failed: 0 })) }));
+vi.mock("@/lib/ai/structure-analysis", () => ({
+  buildStructures: vi.fn(),
+  structuresEnabled: () => process.env.ANALYSIS_STRUCTURES === "on",
+}));
 
 import { buildPerspectiveMap } from "@/lib/ai/perspective-map";
+import { buildStructures } from "@/lib/ai/structure-analysis";
 import { LlmError } from "@/lib/ai/llm";
 import { runAnalyzeJobs } from "@/lib/jobs/analyze";
 import { runTranscribeJobs, sweepOldAudio } from "@/lib/jobs/transcribe";
@@ -210,5 +215,89 @@ describe("runAnalyzeJobs", () => {
     vi.mocked(buildPerspectiveMap).mockResolvedValueOnce(mapResult as never);
     expect(await runAnalyzeJobs()).toEqual({ processed: 1, done: 0, failed: 1 });
     expect(jobUpdate(admin).error).toContain("gleich noch einmal");
+  });
+
+  describe("with the structure analysis (ADR 014)", () => {
+    const structureRun = {
+      structures: [
+        {
+          kind: "problem",
+          title: "Hotline überlastet",
+          summary: "S",
+          theme: null,
+          source_ids: ["A02"],
+          fields: [],
+          variants: [],
+          incomplete: false,
+          severity: "high",
+          user_story: null,
+          mentions: 1,
+        },
+      ],
+      overview: { text: "Eine Person nennt Überlastung.", source_ids: ["A02"] },
+      promptVersion: "v3",
+      provider: "groq",
+      model: "m",
+      ms: 900,
+      extracted: 1,
+      synthesized: false,
+      raw: { extract: {}, synthesis: null },
+      failures: [],
+    };
+    const storedMap = (admin: FakeClient) =>
+      (argsOf(admin, "analyses", "upsert")![0] as { map: Record<string, unknown> }).map as {
+        clusters: unknown[];
+        structures?: { question_id: string; title: string }[];
+        structure_overviews?: { question_id: string }[];
+        structures_failed?: string[];
+        structures_version?: string | null;
+      };
+
+    beforeEach(() => vi.stubEnv("ANALYSIS_STRUCTURES", "on"));
+    afterEach(() => vi.unstubAllEnvs());
+
+    it("stores the structures next to the map, tagged with their question, and passes the context", async () => {
+      const admin = withRound();
+      vi.mocked(buildPerspectiveMap).mockResolvedValueOnce(mapResult as never);
+      vi.mocked(buildStructures).mockResolvedValueOnce(structureRun as never);
+
+      expect(await runAnalyzeJobs()).toEqual({ processed: 1, done: 1, failed: 0 });
+      expect(buildStructures).toHaveBeenCalledWith({
+        question: "Hotline testen?",
+        context: null,
+        responses: [
+          { id: "A01", text: "Ja" },
+          { id: "A02", text: "Nein" },
+        ],
+      });
+      const map = storedMap(admin);
+      expect(map.structures).toEqual([expect.objectContaining({ title: "Hotline überlastet", question_id: QUESTION })]);
+      expect(map.structure_overviews).toEqual([expect.objectContaining({ question_id: QUESTION })]);
+      expect(map.structures_failed).toEqual([]);
+      expect(map.structures_version).toBe("v3");
+    });
+
+    it("never fails the map: a broken structure analysis is recorded per question", async () => {
+      const admin = withRound();
+      vi.mocked(buildPerspectiveMap).mockResolvedValueOnce(mapResult as never);
+      vi.mocked(buildStructures).mockRejectedValueOnce(new LlmError("groq 503", true));
+
+      expect(await runAnalyzeJobs()).toEqual({ processed: 1, done: 1, failed: 0 });
+      const map = storedMap(admin);
+      expect(map.clusters).toHaveLength(1);
+      expect(map.structures).toEqual([]);
+      expect(map.structures_failed).toEqual([QUESTION]);
+      expect(jobUpdate(admin).status).toBe("done");
+    });
+
+    it("stays off without ANALYSIS_STRUCTURES and leaves the map exactly as before", async () => {
+      vi.stubEnv("ANALYSIS_STRUCTURES", "");
+      const admin = withRound();
+      vi.mocked(buildPerspectiveMap).mockResolvedValueOnce(mapResult as never);
+
+      await runAnalyzeJobs();
+      expect(buildStructures).not.toHaveBeenCalled();
+      expect(Object.keys(storedMap(admin)).sort()).toEqual(["clusters", "open_questions", "overviews"]);
+    });
   });
 });

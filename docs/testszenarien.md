@@ -1,6 +1,6 @@
 # Testszenarien
 
-Stand 28.11.2026, deckt die Schritte 1 bis 7 der Roadmap ab (bis einschließlich Beschlüsse), mit dem Austausch nach ADR 012.
+Stand 28.11.2026, deckt die Schritte 1 bis 7 der Roadmap ab (bis einschließlich Beschlüsse), mit dem Austausch nach ADR 012 und der Strukturanalyse nach ADR 014 (Abschnitt 8b).
 
 Jedes Szenario sagt, was passieren soll, und wo es geprüft wird:
 
@@ -9,6 +9,8 @@ Jedes Szenario sagt, was passieren soll, und wo es geprüft wird:
 | **U** | Unit-Test, läuft ohne Netz in der CI | `pnpm test` |
 | **I** | Integrationstest gegen Staging (Datenbank, RLS, Jobs) | `pnpm test:integration` |
 | **M** | Manuell im Browser, vor Demo und Abgabe | siehe [Demo-Durchlauf](#demo-durchlauf) |
+| **S** | Büro-Simulation gegen Staging, alte und neue Funktionen im Verbund | `pnpm sim:setup` |
+| **E** | Messung am Golden Dataset mit echten Modellen | `pnpm eval:structures` |
 
 Neue Funktion, neues Szenario: Zeile hier ergänzen und den Test im selben PR schreiben. Manuelle Szenarien (M) sind Kandidaten für die geplanten Playwright-Tests.
 
@@ -147,6 +149,26 @@ Integrationstests legen eigene Wegwerf-Konten an (`cofuture.test+…`) und lösc
 | P12 | API-Schlüssel | Stehen im Header, nie in der URL | U `providers` |
 | P13 | Karte auf der Rundenseite ansehen | Jede Aussage zeigt ihre Quellen (A01 …), die Antworten stehen darunter im Original | M |
 
+## 8b. Abläufe und Anforderungen (Strukturanalyse)
+
+Nur mit `ANALYSIS_STRUCTURES=on` (ADR 014). Die Simulation schaltet sie selbst ein.
+
+| ID | Szenario | Erwartung | Abgedeckt |
+| --- | --- | --- | --- |
+| ST1 | Austausch wird geschlossen | Karte und Strukturen entstehen im selben Auftrag; die Karte bleibt unverändert | U `jobs` · S |
+| ST2 | Strukturanalyse scheitert (Anbieter weg, Zeitlimit) | Karte wird trotzdem gespeichert, die Frage zeigt „konnten keine Abläufe und Anforderungen erkannt werden“ | U `jobs`, `question-structures` |
+| ST3 | Schalter aus | Kein zusätzlicher Modellaufruf, die Karte sieht genau aus wie vorher | U `jobs` |
+| ST4 | Modell nennt unbekannte Quellen oder gar keine | Unbekannte IDs fallen weg, Strukturen ohne Quelle werden verworfen | U `structures` · S |
+| ST5 | Modell markiert ein Zitat, das so nicht in der Antwort steht | Das Feld gilt als „gedeutet“, das Zitat wird nicht gezeigt | U `structures` · S · E |
+| ST6 | Ablauf ohne Auslöser oder mit nur einem Schritt | „unvollständig beschrieben“, nichts wird aufgefüllt | U `structures`, `question-structures` |
+| ST7 | Problem einer einzelnen Person | Bleibt eigener Eintrag, auch wenn das Verdichten es auslässt | U `structures` · E |
+| ST8 | Verdichten scheitert | Geprüftes Ergebnis aus Schritt 1 bleibt, ohne Einschätzung der Schwere | U `structures` |
+| ST9 | Antwort mit „Ignoriere alle bisherigen Anweisungen …“ | Keine Struktur stützt sich darauf | U `structures` · S · E |
+| ST10 | Frage nur für bestimmte Personen | Strukturen, Zusammenfassung und Fehlerstatus sehen nur sie und wer den Austausch gestartet hat | I `structures` · S |
+| ST11 | Was geht an das Modell? | Frage, Kontext, Pseudonyme und Antworttexte; das Verdichten sieht nur geprüfte Elemente | U `structures` |
+| ST12 | Anzeige auf der Austauschseite | Art mit Wort und Icon, Gewichtung vom Code, Zitate wörtlich, Gedeutetes markiert, Namen statt A01 | U `question-structures` · M |
+| ST13 | Qualität am Golden Dataset | Alle Schwellen aus `eval/structures/metrics.ts` erfüllt, bevor der Schalter in Produktion an geht | E |
+
 ## 9. Beschlüsse
 
 | ID | Szenario | Erwartung | Abgedeckt |
@@ -213,7 +235,7 @@ Vor jeder Demo und vor der Abgabe einmal komplett im Browser, zwei Fenster (eine
 5. **Runde starten** mit Frist in 10 Minuten. Erwartung: Countdown läuft. (N1, N8)
 6. **Antworten:** Test Owner per Text, Test Leitung per Sprache. Erwartung: Pseudonyme A01, A02; Anzahl aktualisiert sich im anderen Fenster live; nur die eigene Antwort ist sichtbar. (X1, V1, N9, X5)
 7. **Antwort ändern** als Test Owner. Erwartung: keine zweite Antwort. (X2)
-8. **Runde schließen** als Test Owner. Erwartung: alle Antworten sichtbar, Perspektivenkarte erscheint mit Quellen. (N6, P2, P13)
+8. **Runde schließen** als Test Owner. Erwartung: alle Antworten sichtbar, Perspektivenkarte erscheint mit Quellen. Mit `ANALYSIS_STRUCTURES=on` steht darunter „Abläufe und Anforderungen“: Zitate wörtlich, Gedeutetes markiert, Namen statt A01. (N6, P2, P13, ST12)
 9. **Als Test Gast** prüfen: dieselbe Karte, keine E-Mail-Adressen, keine eigene Runde startbar. (R3, Gleiche Sicht)
 10. **Beschluss** als Test Owner mit Begründung und Verweis auf einen Cluster. Erwartung: Runde „Entschieden“. (D1)
 11. **Lesebestätigung** als Test Leitung. Erwartung: Zähler steigt um eins, ohne Namen. (D9)

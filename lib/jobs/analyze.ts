@@ -1,4 +1,5 @@
 import { buildPerspectiveMap } from "@/lib/ai/perspective-map";
+import { buildStructures, structuresEnabled, type StructureRun } from "@/lib/ai/structure-analysis";
 import { LlmError } from "@/lib/ai/llm";
 import { createAdminClient } from "@/lib/db/admin";
 import { runEmbedJobs } from "@/lib/jobs/embed";
@@ -56,13 +57,32 @@ async function processJob(admin: ReturnType<typeof createAdminClient>, jobId: st
           .sort((x, y) => x.id.localeCompare(y.id)),
       }))
       .filter((i) => i.responses.length > 0);
-    const results = await Promise.all(
-      inputs.map((i) => buildPerspectiveMap({ question: i.question.body, responses: i.responses })),
-    );
+    // The structure analysis (ADR 014) runs next to the map and can never fail it: its errors are recorded per question.
+    const [results, structureRuns] = await Promise.all([
+      Promise.all(inputs.map((i) => buildPerspectiveMap({ question: i.question.body, responses: i.responses }))),
+      structuresEnabled()
+        ? Promise.allSettled(
+            inputs.map((i) => buildStructures({ question: i.question.body, context: round.context, responses: i.responses })),
+          )
+        : Promise.resolve([] as PromiseSettledResult<StructureRun>[]),
+    ]);
+    const done = (i: number) => {
+      const run = structureRuns[i];
+      return run?.status === "fulfilled" ? run.value : null;
+    };
     const map = {
       clusters: results.flatMap((r, i) => r.map.clusters.map((c) => ({ ...c, question_id: inputs[i].question.id }))),
       open_questions: results.flatMap((r, i) => r.map.open_questions.map((q) => ({ ...q, question_id: inputs[i].question.id }))),
       overviews: results.flatMap((r, i) => (r.map.overview ? [{ ...r.map.overview, question_id: inputs[i].question.id }] : [])),
+      ...(structureRuns.length > 0 && {
+        structures: inputs.flatMap((input, i) => (done(i)?.structures ?? []).map((s) => ({ ...s, question_id: input.question.id }))),
+        structure_overviews: inputs.flatMap((input, i) => {
+          const overview = done(i)?.overview;
+          return overview ? [{ ...overview, question_id: input.question.id }] : [];
+        }),
+        structures_failed: inputs.flatMap((input, i) => (done(i) ? [] : [input.question.id])),
+        structures_version: structureRuns.map((_, i) => done(i)?.promptVersion).find(Boolean) ?? null,
+      }),
     };
     const result = {
       provider: results[0].provider,
@@ -102,6 +122,16 @@ async function processJob(admin: ReturnType<typeof createAdminClient>, jobId: st
           coveredByModel: result.coveredByModel,
           failures: result.failures,
           raw: result.raw as Json,
+          ...(structureRuns.length > 0 && {
+            structures: inputs.map((input, i) => {
+              const run = structureRuns[i]!;
+              if (run.status === "rejected") return { question_id: input.question.id, error: String(run.reason).slice(0, 300) };
+              const { structures: _s, overview: _o, ...meta } = run.value;
+              void _s;
+              void _o;
+              return { question_id: input.question.id, ...meta };
+            }) as Json,
+          }),
         },
         locked_at: null,
       })

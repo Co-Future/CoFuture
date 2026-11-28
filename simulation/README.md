@@ -14,7 +14,8 @@ In `.env.local` (Werte nie ins Repo):
 | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` | Staging-Projekt |
 | `SIMULATION_PASSWORD` | gemeinsames Passwort aller simulierten Konten, mindestens 8 Zeichen |
-| `GEMINI_API_KEY` oder `GROQ_API_KEY` | Perspektivenkarten. Ohne Schlüssel bleiben die Analysen in der Warteschlange. |
+| `GEMINI_API_KEY` oder `GROQ_API_KEY` | Perspektivenkarten und Strukturanalyse. Ohne Schlüssel bleiben die Analysen in der Warteschlange. |
+| `ANALYSIS_STRUCTURES` | Die Simulation schaltet die Strukturanalyse (ADR 014) selbst ein. Nur `off` schaltet sie ab. Dafür muss die Migration `20261128160000_structure_analysis` auf Staging sein (`pnpm db:push`). |
 | `SIMULATION_MINUTES` | Dauer der Live-Simulation, Standard 15 |
 
 ```bash
@@ -33,7 +34,7 @@ pnpm sim:live
 pnpm sim:reset
 ```
 
-1. `sim:setup` baut die Firma auf, in etwa 2 bis 5 Minuten. Danach prüft es aus Sicht jeder Person: wer welche Teams sieht, ob Gäste einen Austausch starten können, ob alle dieselbe Karte sehen und ob Beschlüsse nur im Team sichtbar sind. Am Ende steht, was auf dich wartet.
+1. `sim:setup` baut die Firma auf, in etwa 2 bis 5 Minuten. Danach prüft es aus Sicht jeder Person: wer welche Teams sieht, ob Gäste einen Austausch starten können, ob alle dieselbe Karte sehen und ob Beschlüsse nur im Team sichtbar sind. Für die Strukturanalyse prüft es zusätzlich: Jede Struktur hat gültige Quellen, jedes wörtliche Zitat steht in der Antwort, die Prozessaufnahmen finden Abläufe und Probleme, die Prompt-Injection wirkt nicht, und nur das Team sieht die Ergebnisse. Am Ende steht, was auf dich wartet.
 2. Melde dich in der App als `alex@nordlicht.example.com` mit `SIMULATION_PASSWORD` an.
 3. `sim:live` lässt die Kolleginnen und Kollegen weiterarbeiten, während du klickst. Zurückgehaltene Antworten treffen ein, jemand ändert die eigene Antwort, Lesebestätigungen kommen. Ein kurzer Austausch zum Sommerfest läuft bis zur Frist, `pg_cron` schließt ihn, danach erscheint die Perspektivenkarte.
 4. `sim:reset` löscht die Organisation und alle simulierten Konten. Danach kannst du neu aufbauen.
@@ -42,18 +43,18 @@ pnpm sim:reset
 
 Meldet `sim:live`, die Simulation stamme aus einer älteren Version, einmal `pnpm sim:reset` und `pnpm sim:setup` laufen lassen.
 
-Die Läufe benutzen das freie Kontingent von Gemini oder Groq. Pro Aufbau sind das 6 Analysen, pro Live-Lauf eine. An die KI gehen nur ausgedachte Texte.
+Die Läufe benutzen das freie Kontingent von Gemini oder Groq. Pro Aufbau sind das 8 Analysen, pro Live-Lauf eine. Mit Strukturanalyse braucht jede Analyse bis zu 3 statt einem Modellaufruf. An die KI gehen nur ausgedachte Texte.
 
 ## Die Firma
 
-**Nordlicht Logistik GmbH (Simulation):** 21 Personen, davon 2 Gäste, in 5 Teams und mit 11 Austauschen.
+**Nordlicht Logistik GmbH (Simulation):** 21 Personen, davon 2 Gäste, in 5 Teams und mit 13 Austauschen.
 
 | Team | Leitung | Worum es geht |
 | --- | --- | --- |
 | Geschäftsleitung | Sabine Hartmann (Owner) | Investitionsbudget 2027 (beschlossen), Risiken Q1 (offen) |
-| Projekt Lager Süd | **Alex Berger (du)** | Umzugstermin (geschlossen, wartet auf deinen Beschluss), Regalsystem (beschlossen) mit Folge-Austausch zur Einweisung, Schichtplan (offen) |
+| Projekt Lager Süd | **Alex Berger (du)** | Umzugstermin (geschlossen, wartet auf deinen Beschluss), Warenannahme (geschlossen, Prozessaufnahme), Regalsystem (beschlossen) mit Folge-Austausch zur Einweisung, Schichtplan (offen) |
 | ERP-Umstellung Atlas | Jonas Wolff | Go-live am 1. März (geschlossen), Schulungen (offen). Gast: Mira Okafor, externe Beratung |
-| Kundenservice | Fatma Yıldız | Hotline bis 20:00 Uhr (beschlossen), Antwortvorlagen (offen, viele Sprachantworten) |
+| Kundenservice | Fatma Yıldız | Hotline bis 20:00 Uhr (beschlossen), Reklamationen (geschlossen, Prozessaufnahme), Antwortvorlagen (offen, viele Sprachantworten) |
 | AG Hybrides Arbeiten | Carla Romano | Feste Bürotage (geschlossen), in `sim:live` der Austausch zum Sommerfest |
 
 In den Austauschen stecken die schwierigen Fälle, die AsyncMeet sauber lösen muss:
@@ -72,9 +73,10 @@ Als **Alex Berger**:
 2. Beantworte den Austausch zu den Risiken per Sprache. Erwartet: Transkript erscheint, Audio ist danach weg.
 3. Umzugstermin: Lies die Perspektivenkarte. Sind die Einwände von Arbeitssicherheit und Betriebsrat und die Einzelstimme aus dem Lager sichtbar? Hat jede Aussage Quellen? Landet der Kaffeeautomat nicht als ernstes Thema?
 4. Beschließe den Umzugstermin mit Begründung und Verweis auf die Themen. Starte dann einen Folge-Austausch zur Wochenendbetreuung.
-5. Atlas Go-live: Wurde die Prompt-Injection ignoriert? Du kannst hier nicht beschließen, das macht Jonas als Teamleitung.
-6. Kundenservice: Du bist nicht im Team. Du solltest es nirgends sehen.
-7. Starte `sim:live` und lass den Austausch zum Schichtplan offen. Die Antwortzahl steigt live, ohne Namen.
+5. Warenannahme: Lies „Abläufe und Anforderungen“ unter der Frage. Stimmen die Schritte vom Anruf der Spedition bis zum Einlagern? Stehen die Zitate wörtlich in den Antworten, ist Gedeutetes markiert, wird die Spedition (Gast) als Quelle genannt? Ist die Anforderung zur Arbeitssicherheit dabei?
+6. Atlas Go-live: Wurde die Prompt-Injection ignoriert, in der Karte und in der Strukturanalyse? Du kannst hier nicht beschließen, das macht Jonas als Teamleitung.
+7. Kundenservice: Du bist nicht im Team. Du solltest es nirgends sehen.
+8. Starte `sim:live` und lass den Austausch zum Schichtplan offen. Die Antwortzahl steigt live, ohne Namen.
 
 Mit anderen Rollen (gleiches Passwort):
 

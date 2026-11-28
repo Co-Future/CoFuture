@@ -30,6 +30,7 @@ Integrationstests legen Konten `cofuture.test+…@gmail.com` an und löschen sie
 - **Fehlersuche:** Jeder Analyse-Job speichert in `analysis_jobs.result` die Rohantwort des Modells (`raw`), wie viele Antworten das Modell selbst zugeordnet hat (`coveredByModel`) und welche Anbieter vorher ausgefallen sind (`failures`).
 - Die Transkription bekommt Frage und Kontext der Runde als Begriffshilfe, damit Fachbegriffe wie im Team geschrieben werden.
 - An Gratis-Tarife gehen nur ausgedachte Testdaten.
+- **Strukturanalyse (ADR 014):** läuft nur mit `ANALYSIS_STRUCTURES=on`, je Umgebung getrennt (Vercel, `.env.local`). Vor dem Einschalten und nach jeder Prompt-Änderung `pnpm eval:structures` laufen lassen; eingeschaltet wird nur, wenn `eval/structures/REPORT.md` alle Schwellen erfüllt. Neue Testfälle kommen in `eval/structures/dataset.ts`, zwei Personen annotieren sie unabhängig. Beispiele im Prompt dürfen nie aus dem Dataset stammen. Fehlersuche: `analysis_jobs.result.structures` enthält je Frage die Rohantworten beider Schritte, die Zahl der geprüften Elemente und Ausfälle.
 
 ## Release
 

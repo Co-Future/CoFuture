@@ -35,6 +35,11 @@ export type Round = {
   readLive?: string[];
   /** Follow-up of another round (key). That round must be decided or closed first. */
   parent?: string;
+  /**
+   * Structure analysis (ADR 014): kinds a careful reader finds in these answers. sim:setup checks that each
+   * kind shows up at least once. Rounds without it are still checked: sources and quotes must hold.
+   */
+  expectStructures?: ("process" | "use_case" | "problem" | "requirement")[];
 };
 
 export const COMPANY = "Nordlicht Logistik GmbH (Simulation)";
@@ -168,6 +173,47 @@ export const rounds: Round[] = [
     ],
   },
   {
+    key: "lager-wareneingang",
+    team: "lager",
+    by: "alex",
+    question: "Wie läuft im alten Lager heute die Warenannahme, vom Lieferwagen bis ins Regal? Wo verlieren wir Zeit?",
+    context: "Prozessaufnahme vor dem Umzug: Wir wollen den Ablauf in Lager Süd nicht eins zu eins kopieren, sondern verbessern.",
+    deadlineHours: 2,
+    state: "closed",
+    expectStructures: ["process", "problem", "requirement"],
+    answers: [
+      {
+        by: "henrik",
+        text: "Die Spedition ruft eine Stunde vorher an. Wir tragen das in die Tafel im Büro ein, dann bekommt der Wagen ein Tor. Nach dem Abladen zählt jemand die Paletten und gleicht sie mit der Bestellung im ERP ab. Erst danach dürfen wir einlagern.",
+      },
+      {
+        by: "tobias",
+        text: "Beim Abladen fehlt oft ein zweiter Staplerfahrer. Dann wartet der Lieferwagen, und die Spedition berechnet ab 30 Minuten Standgeld.",
+      },
+      {
+        by: "ana",
+        text: "Ich buche den Eingang im ERP. Wenn die Lieferscheinnummer nicht zur Bestellung passt, muss ich beim Einkauf nachfragen, das dauert manchmal einen halben Tag.",
+      },
+      {
+        by: "lukas",
+        text: "also ich mach meistens das Einlagern, und ähm, die Lagerplätze stehen nur auf Papier, da such ich manchmal zehn Minuten nach einem freien Platz",
+        source: "voice",
+      },
+      {
+        by: "greta",
+        text: "In Lager Süd muss der Weg vom Tor zur Halle frei von Fußgängern sein. Das muss der neue Ablauf festschreiben, heute laufen da ständig Leute durch.",
+      },
+      {
+        by: "nadine",
+        text: "Ich möchte sehen, welche Lieferung gerade am Tor steht, damit ich Rückfragen nicht per Telefon klären muss.",
+      },
+      {
+        by: "pia",
+        text: "Von Seiten der Spedition: Unsere Fahrer bekommen oft erst am Tor gesagt, wo sie hin sollen. Eine Torzuweisung vorab per Mail würde uns viel Zeit sparen.",
+      },
+    ],
+  },
+  {
     key: "lager-regale",
     team: "lager",
     by: "alex",
@@ -281,6 +327,37 @@ export const rounds: Round[] = [
     },
     readBy: ["sophie", "priya"],
     readLive: ["murat", "lea"],
+  },
+  {
+    key: "ks-reklamation",
+    team: "ks",
+    by: "fatma",
+    question: "Wie bearbeitet ihr heute eine Reklamation, vom ersten Kontakt bis zur Lösung?",
+    deadlineHours: 2,
+    state: "closed",
+    expectStructures: ["process", "problem"],
+    answers: [
+      {
+        by: "sophie",
+        text: "Der Kunde ruft an oder schreibt. Ich lege einen Vorgang im ERP an, frage Fotos an und gebe den Fall an die Qualitätssicherung. Wenn die zustimmt, schicken wir Ersatz.",
+      },
+      {
+        by: "murat",
+        text: "Ich bin nur vormittags da. Wenn die Qualitätssicherung nachmittags antwortet, sehe ich es erst am nächsten Tag, und der Kunde ruft in der Zwischenzeit wieder an.",
+      },
+      {
+        by: "lea",
+        text: "Ich darf als Auszubildende keinen Ersatz freigeben und muss dafür jedes Mal jemanden aus dem Team suchen.",
+      },
+      {
+        by: "ana",
+        text: "Für Ersatzlieferungen brauche ich von euch die Artikelnummer und die Lieferadresse in einem Schritt, sonst muss ich zweimal nachfragen.",
+      },
+      {
+        by: "priya",
+        text: "Laut Auswertung hängt eine Reklamation im Schnitt vier Tage bei der Qualitätssicherung. Das ist der längste Schritt im ganzen Ablauf.",
+      },
+    ],
   },
   {
     key: "ks-vorlagen",

@@ -88,9 +88,16 @@ sequenceDiagram
   S->>S: rounds.status = closed, Trigger legt analysis_jobs (analyze) an
   L->>N: Rundenseite öffnen, POST /api/rounds/{id}/analysis
   N-)J: lib/jobs/analyze.ts
-  J->>K: Perspektivenkarte je Frage (nur Pseudonyme und Texte)
-  J->>J: Quell-IDs prüfen, Rest unter "Nicht zugeordnet"
-  J->>S: analyses
+  par Perspektivenkarte
+    J->>K: Perspektivenkarte je Frage (nur Pseudonyme und Texte)
+    J->>J: Quell-IDs prüfen, Rest unter "Nicht zugeordnet"
+  and Strukturanalyse (ADR 014, wenn ANALYSIS_STRUCTURES=on)
+    J->>K: Abläufe, Anwendungsfälle, Probleme, Anforderungen herauslesen
+    J->>J: Quellen und wörtliche Zitate prüfen
+    J->>K: Verdichten (nur geprüfte Elemente)
+    J->>J: Quellen aus den Teilen, Ausgelassenes bleibt erhalten
+  end
+  J->>S: analyses (Karte, dazu structures)
   S--)L: Realtime: Karte erscheint
 
   opt Vorschlag oder Diktat
@@ -125,10 +132,10 @@ stateDiagram-v2
 | Job-Typ | Code | Was passiert |
 | --- | --- | --- |
 | `transcribe` | `lib/jobs/transcribe.ts`, danach `lib/jobs/structure.ts` | Audio → Text (`lib/stt`), dann Fragen herausziehen (Team-Job), Antwort den Fragen zuordnen (`lib/ai/exchange.ts`) oder einen eingesprochenen Beschluss in Beschluss und Begründung teilen (`purpose: decision`, `lib/ai/decision.ts`), Audio löschen |
-| `analyze` | `lib/jobs/analyze.ts` | Perspektivenkarte je Frage (`lib/ai/perspective-map.ts`), Quellenprüfung mit `finalizeMap()` |
+| `analyze` | `lib/jobs/analyze.ts` | Perspektivenkarte je Frage (`lib/ai/perspective-map.ts`), Quellenprüfung mit `finalizeMap()`. Parallel und davon getrennt die Strukturanalyse (`lib/ai/structure-analysis.ts`, Prüfung in `lib/ai/structures.ts`, ADR 014), wenn `ANALYSIS_STRUCTURES=on` |
 | Embeddings (kein Eintrag in `analysis_jobs`) | `lib/jobs/embed.ts` | Trigger legen Einträge in `knowledge_items` an, der Job holt über `claim_knowledge_items()` alle ohne Vektor und berechnet sie (`lib/ai/embed.ts`). Start nach Analyse und Beschluss, Sicherheitsnetz `/api/worker`. Einträge mit anderem `embedding_model`-Kennzeichen (`EMBEDDING_MARKER`) rechnet der Job von selbst neu |
 
-**Zeitlimits je Anbieter:** Transkription 90 s, Fragen und Antworten zuordnen 15 s, Perspektivenkarte 45 s. Danach übernimmt die Reserve. Ein überlasteter Anbieter (429, 5xx, keine Antwort) wird zwei Minuten übersprungen.
+**Zeitlimits je Anbieter:** Transkription 90 s, Fragen und Antworten zuordnen 15 s, Perspektivenkarte 45 s, Strukturanalyse je Schritt 45 s. Danach übernimmt die Reserve. Ein überlasteter Anbieter (429, 5xx, keine Antwort) wird zwei Minuten übersprungen.
 
 ## Datenmodell
 
@@ -181,9 +188,9 @@ erDiagram
 
 - **Rechte liegen in der Datenbank.** Jede Tabelle hat Row Level Security. Server-Code mit Admin-Rechten (`lib/db/admin.ts`) nur in Jobs, Worker und Zugangslinks.
 - **Schwere Arbeit läuft als Job.** Transkription und Analyse laufen nie im Request, sondern über `analysis_jobs`.
-- **KI nur über Adapter.** Anbieter und Modelle nur in `lib/ai/llm.ts` und `lib/stt/index.ts`. Prompts versioniert in `prompts/v1/`, nie überschreiben.
+- **KI nur über Adapter.** Anbieter und Modelle nur in `lib/ai/llm.ts` und `lib/stt/index.ts`. Prompts versioniert in `prompts/v1/` bis `prompts/v3/`, nie überschreiben.
 - **Mensch entscheidet.** Beschlüsse schreibt immer eine Person. „Entschieden“ gibt es nur zusammen mit einem Beschluss, Beschlüsse sind danach unveränderlich. Lesebestätigungen zählen nur, ohne Namen.
-- **Belegbar.** Jede Aussage der Karte braucht eine gültige Quell-ID. Was das Modell nicht einordnet, landet sichtbar unter „Nicht zugeordnet“. Abdeckung immer 100 %.
+- **Belegbar.** Jede Aussage der Karte braucht eine gültige Quell-ID. Was das Modell nicht einordnet, landet sichtbar unter „Nicht zugeordnet“. Abdeckung immer 100 %. In der Strukturanalyse entscheidet der Code, ob ein Feld wörtlich ist (Zitat steht in der Quelle) oder gedeutet.
 - **Datensparsam.** An die KI gehen nur Pseudonyme und Antworttexte. Audio wird nach der Transkription gelöscht, spätestens nach 24 Stunden. Von Zugangslinks wird nur der Hash gespeichert.
 
 ## Repo-Struktur
@@ -205,10 +212,11 @@ lib/
   organizations/, teams/ aktuelle Organisation, Zugangslinks, Einladungen, eigene Teams
   rounds/                Entwürfe für Austausch und Antworten
   api/, auth/, validation/
-prompts/v1/              versionierte Prompts
+prompts/v1/ … v3/        versionierte Prompts (v3: Strukturanalyse)
 supabase/migrations/     alle Datenbankänderungen als SQL
 scripts/                 Prüfskripte für die CI (check-docs.mjs)
 eval/poc/                KI-Proof-of-Concept mit Testdaten und Bericht
+eval/structures/         Golden Dataset und Messung der Strukturanalyse (pnpm eval:structures)
 tests/                   unit/, integration/, fixtures/
 docs/                    Dokumentation (docs/README.md), adr/
 ```
@@ -219,6 +227,7 @@ Größere Änderungen an der Architektur, neueste oben. Kleinere stehen nur im [
 
 | Datum | Version | Änderung | ADR / PR |
 | --- | --- | --- | --- |
+| 28.11.2026 | – | Strukturanalyse im Analyse-Job neben der Karte (zwei Modellaufrufe mit Prüfung im Code), Felder in `analyses.map`, `round_analysis()` erweitert | [014](adr/014-strukturanalyse.md), dieser PR |
 | 25.11.2026 | – | Beschlussvorschläge und Beschluss einsprechen (7c): Vorschlag im Request über `lib/ai/decision.ts`, Diktat als Transkriptions-Job mit `purpose: decision`, RLS-Regel `jobs_insert_transcribe_decision` | dieser PR |
 | 24.11.2026 | – | Frage mit Belegen (8c): Hybridsuche, dann Antwort über `lib/ai/knowledge-answer.ts` mit Quellenprüfung, im Request, `POST /api/knowledge/ask` | [013](adr/013-wissensspeicher.md), dieser PR |
 | 24.11.2026 | – | Wissenssuche (8b): `search_knowledge()` (Volltext und Vektor, Reciprocal Rank Fusion, mit den Rechten der Person), Seite `/app/wissen`, `GET /api/knowledge` | [013](adr/013-wissensspeicher.md), dieser PR |

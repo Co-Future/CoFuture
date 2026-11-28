@@ -8,6 +8,10 @@ Die Versionen bis 0.10.1 wurden am 19.11.2026 nachträglich aus der Git-Historie
 
 ### Neu
 
+- Abläufe und Anforderungen (Strukturanalyse, ADR 014, vorgeschlagen): AsyncMeet liest aus den Antworten je Frage Abläufe, Anwendungsfälle, Probleme und Anforderungen heraus, mit Quellen und wörtlichen Zitaten. Was AsyncMeet deutet, ist markiert. Läuft neben der Perspektivenkarte und ändert sie nicht, eingeschaltet mit `ANALYSIS_STRUCTURES=on`
+- Golden Dataset und Messung für die Strukturanalyse: `pnpm eval:structures` schreibt einen Bericht mit Recall, Präzision, Belegtreue, Einzelstimmen, Injection, Stabilität und Dauer
+- Büro-Simulation prüft alte und neue Funktionen im Verbund: zwei neue Austausche zur Prozessaufnahme, Prüfung von Quellen, Zitaten, Sichtbarkeit und Prompt-Injection der Strukturanalyse
+
 - Büro-Simulation für Tests (`pnpm sim:setup`, `sim:live`, `sim:reset`): eine erfundene Firma mit 21 Personen, 5 Teams und 11 Austauschen auf Staging. Sie startet Austausche und speichert Antworten wie die App (`create_exchange`, `save_answers`) und arbeitet nur ihre eigenen Analyse-Jobs ab
 - Testszenarien in `docs/testszenarien.md` und Unit-Tests für Routen, Jobs, Anbieter und Zugangslinks
 

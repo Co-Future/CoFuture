@@ -14,7 +14,9 @@ import { CloseRoundButton } from "@/components/rounds/close-round-button";
 import { Countdown } from "@/components/rounds/countdown";
 import { AnswerBox, Audience, Avatar, Card, QuestionNumber } from "@/components/rounds/exchange-ui";
 import { RoundsLiveRefresh } from "@/components/rounds/live-refresh";
+import { QuestionStructures } from "@/components/rounds/question-structures";
 import { QuestionSummary, type SummaryPoint } from "@/components/rounds/question-summary";
+import type { Structure } from "@/lib/ai/structures";
 import { participationLabel } from "@/lib/exchange/weights";
 import { StatusBadge } from "@/components/rounds/status-badge";
 import { buttonStyles } from "@/components/ui/form";
@@ -30,6 +32,11 @@ type AnalysisMap = {
   clusters: ((SummaryPoint & Tagged) | null)[];
   open_questions: ({ question: string; source_ids: string[] } & Tagged)[];
   overviews?: ({ text: string; source_ids: string[] } & Tagged)[];
+  // Structure analysis (ADR 014); version null for analyses made without it.
+  structures?: (Structure & Tagged)[];
+  structure_overviews?: ({ text: string; source_ids: string[] } & Tagged)[];
+  structures_failed?: string[];
+  structures_version?: string | null;
 };
 
 async function RoundDetail({ params }: { params: Promise<{ roundId: string }> }) {
@@ -324,6 +331,15 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
                               answerIds={qAnswers.map((a) => a.key)}
                             />
                           )}
+                          {map?.structures_version && qAnswers.length > 0 ? (
+                            <QuestionStructures
+                              structures={(map.structures ?? []).filter((s) => belongs(s, q.id))}
+                              overview={(map.structure_overviews ?? []).find((v) => belongs(v, q.id)) ?? null}
+                              failed={(map.structures_failed ?? []).includes(q.id)}
+                              names={names}
+                              answerIds={qAnswers.map((a) => a.key)}
+                            />
+                          ) : null}
                         </Card>
                       </li>
                     );

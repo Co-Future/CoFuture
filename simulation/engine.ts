@@ -217,7 +217,7 @@ async function playRound(state: SimState, round: Round) {
   log(`  beschlossen von ${nameOf(round.by)}, ${(round.readBy?.length ?? 0) + 1} Lesebestätigungen.`);
 }
 
-type MapData = { clusters: { kind: string; source_ids: string[] }[] };
+type MapData = { clusters: { kind: string; source_ids: string[] }[]; structures?: unknown[]; structures_failed?: string[] };
 
 /** The pending analysis job of this round. Staging is shared, so the simulation never claims other jobs. */
 async function analysisJob(roundId: string): Promise<string | null> {
@@ -246,6 +246,10 @@ async function analyse(viewer: string, roundId: string): Promise<MapData | null>
   const { data } = await (await as(viewer)).from("analyses").select("map").eq("round_id", roundId).maybeSingle();
   const map = (data?.map ?? null) as MapData | null;
   log(map ? `  Perspektivenkarte: ${map.clusters.length} Themen.` : `  Perspektivenkarte fehlgeschlagen (${run.failed} Fehler), neuer Versuch in der App möglich.`);
+  if (map?.structures) {
+    const failed = map.structures_failed?.length ?? 0;
+    log(`  Abläufe und Anforderungen: ${map.structures.length}${failed ? `, für ${failed} Frage(n) fehlgeschlagen` : ""}.`);
+  }
   return map;
 }
 
