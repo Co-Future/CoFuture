@@ -82,8 +82,9 @@ export type Database = {
           locked_at: string | null
           payload: Json
           result: Json | null
-          round_id: string
+          round_id: string | null
           status: Database["public"]["Enums"]["job_status"]
+          team_id: string | null
           updated_at: string
         }
         Insert: {
@@ -96,8 +97,9 @@ export type Database = {
           locked_at?: string | null
           payload?: Json
           result?: Json | null
-          round_id: string
+          round_id?: string | null
           status?: Database["public"]["Enums"]["job_status"]
+          team_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -110,8 +112,9 @@ export type Database = {
           locked_at?: string | null
           payload?: Json
           result?: Json | null
-          round_id?: string
+          round_id?: string | null
           status?: Database["public"]["Enums"]["job_status"]
+          team_id?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -127,6 +130,13 @@ export type Database = {
             columns: ["round_id"]
             isOneToOne: false
             referencedRelation: "rounds"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "analysis_jobs_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
             referencedColumns: ["id"]
           },
         ]
@@ -274,6 +284,157 @@ export type Database = {
           },
         ]
       }
+      knowledge_items: {
+        Row: {
+          cluster_index: number | null
+          cluster_kind: string | null
+          content: string
+          created_at: string
+          decision_id: string | null
+          embed_attempts: number
+          embed_locked_at: string | null
+          embedding: string | null
+          embedding_model: string | null
+          id: string
+          kind: Database["public"]["Enums"]["knowledge_kind"]
+          organization_id: string | null
+          question: string
+          question_id: string | null
+          round_id: string
+          search: unknown
+          team_id: string
+          title: string
+        }
+        Insert: {
+          cluster_index?: number | null
+          cluster_kind?: string | null
+          content: string
+          created_at?: string
+          decision_id?: string | null
+          embed_attempts?: number
+          embed_locked_at?: string | null
+          embedding?: string | null
+          embedding_model?: string | null
+          id?: string
+          kind: Database["public"]["Enums"]["knowledge_kind"]
+          organization_id?: string | null
+          question: string
+          question_id?: string | null
+          round_id: string
+          search?: unknown
+          team_id: string
+          title: string
+        }
+        Update: {
+          cluster_index?: number | null
+          cluster_kind?: string | null
+          content?: string
+          created_at?: string
+          decision_id?: string | null
+          embed_attempts?: number
+          embed_locked_at?: string | null
+          embedding?: string | null
+          embedding_model?: string | null
+          id?: string
+          kind?: Database["public"]["Enums"]["knowledge_kind"]
+          organization_id?: string | null
+          question?: string
+          question_id?: string | null
+          round_id?: string
+          search?: unknown
+          team_id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "knowledge_items_decision_id_fkey"
+            columns: ["decision_id"]
+            isOneToOne: false
+            referencedRelation: "decisions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "knowledge_items_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "knowledge_items_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "round_questions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "knowledge_items_round_id_fkey"
+            columns: ["round_id"]
+            isOneToOne: false
+            referencedRelation: "rounds"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "knowledge_items_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      organization_invitations: {
+        Row: {
+          created_at: string
+          id: string
+          invited_by: string | null
+          organization_id: string
+          role: Database["public"]["Enums"]["org_role"]
+          team_ids: string[]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          invited_by?: string | null
+          organization_id: string
+          role?: Database["public"]["Enums"]["org_role"]
+          team_ids?: string[]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          invited_by?: string | null
+          organization_id?: string
+          role?: Database["public"]["Enums"]["org_role"]
+          team_ids?: string[]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organization_invitations_invited_by_fkey"
+            columns: ["invited_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "organization_invitations_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "organization_invitations_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       organization_members: {
         Row: {
           joined_at: string
@@ -360,6 +521,52 @@ export type Database = {
         }
         Relationships: []
       }
+      response_answers: {
+        Row: {
+          body: string
+          id: string
+          question_id: string
+          response_id: string
+          updated_at: string
+        }
+        Insert: {
+          body: string
+          id?: string
+          question_id: string
+          response_id: string
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          id?: string
+          question_id?: string
+          response_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "response_answers_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "round_questions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "response_answers_response_id_fkey"
+            columns: ["response_id"]
+            isOneToOne: false
+            referencedRelation: "responses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "response_answers_response_id_fkey"
+            columns: ["response_id"]
+            isOneToOne: false
+            referencedRelation: "round_responses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       responses: {
         Row: {
           author_id: string
@@ -408,6 +615,136 @@ export type Database = {
           },
         ]
       }
+      round_clarifications: {
+        Row: {
+          answer: string | null
+          answered_at: string | null
+          answered_by: string | null
+          author_id: string
+          body: string
+          created_at: string
+          id: string
+          question_id: string | null
+          round_id: string
+        }
+        Insert: {
+          answer?: string | null
+          answered_at?: string | null
+          answered_by?: string | null
+          author_id?: string
+          body: string
+          created_at?: string
+          id?: string
+          question_id?: string | null
+          round_id: string
+        }
+        Update: {
+          answer?: string | null
+          answered_at?: string | null
+          answered_by?: string | null
+          author_id?: string
+          body?: string
+          created_at?: string
+          id?: string
+          question_id?: string | null
+          round_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "round_clarifications_answered_by_fkey"
+            columns: ["answered_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "round_clarifications_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "round_clarifications_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "round_questions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "round_clarifications_round_id_fkey"
+            columns: ["round_id"]
+            isOneToOne: false
+            referencedRelation: "rounds"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      round_question_targets: {
+        Row: {
+          question_id: string
+          user_id: string
+        }
+        Insert: {
+          question_id: string
+          user_id: string
+        }
+        Update: {
+          question_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "round_question_targets_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "round_questions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "round_question_targets_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      round_questions: {
+        Row: {
+          asks_starter: boolean
+          body: string
+          created_at: string
+          id: string
+          position: number
+          round_id: string
+        }
+        Insert: {
+          asks_starter?: boolean
+          body: string
+          created_at?: string
+          id?: string
+          position: number
+          round_id: string
+        }
+        Update: {
+          asks_starter?: boolean
+          body?: string
+          created_at?: string
+          id?: string
+          position?: number
+          round_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "round_questions_round_id_fkey"
+            columns: ["round_id"]
+            isOneToOne: false
+            referencedRelation: "rounds"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       rounds: {
         Row: {
           anonymous: boolean
@@ -415,7 +752,7 @@ export type Database = {
           context: string | null
           created_at: string
           created_by: string | null
-          deadline: string
+          deadline: string | null
           id: string
           parent_round_id: string | null
           question: string
@@ -428,7 +765,7 @@ export type Database = {
           context?: string | null
           created_at?: string
           created_by?: string | null
-          deadline: string
+          deadline?: string | null
           id?: string
           parent_round_id?: string | null
           question: string
@@ -441,7 +778,7 @@ export type Database = {
           context?: string | null
           created_at?: string
           created_by?: string | null
-          deadline?: string
+          deadline?: string | null
           id?: string
           parent_round_id?: string | null
           question?: string
@@ -552,6 +889,64 @@ export type Database = {
       }
     }
     Views: {
+      round_answers: {
+        Row: {
+          author_name: string | null
+          body: string | null
+          id: string | null
+          is_own: boolean | null
+          pseudonym: string | null
+          question_id: string | null
+          round_id: string | null
+          source: Database["public"]["Enums"]["response_source"] | null
+          updated_at: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "response_answers_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "round_questions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "round_questions_round_id_fkey"
+            columns: ["round_id"]
+            isOneToOne: false
+            referencedRelation: "rounds"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      round_clarifications_public: {
+        Row: {
+          answer: string | null
+          answered_at: string | null
+          author_name: string | null
+          body: string | null
+          created_at: string | null
+          id: string | null
+          is_own: boolean | null
+          question_id: string | null
+          round_id: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "round_clarifications_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "round_questions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "round_clarifications_round_id_fkey"
+            columns: ["round_id"]
+            isOneToOne: false
+            referencedRelation: "rounds"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       round_responses: {
         Row: {
           body: string | null
@@ -576,6 +971,10 @@ export type Database = {
       }
     }
     Functions: {
+      accept_organization_invitation: {
+        Args: { p_invitation_id: string }
+        Returns: string
+      }
       add_team_member: {
         Args: { p_team_id: string; p_user_id: string }
         Returns: string
@@ -584,6 +983,20 @@ export type Database = {
         Args: { p_email: string; p_team_id: string }
         Returns: string
       }
+      answer_clarification: {
+        Args: { p_answer: string; p_id: string }
+        Returns: undefined
+      }
+      can_see_knowledge: {
+        Args: {
+          p_kind: Database["public"]["Enums"]["knowledge_kind"]
+          p_question_id: string
+          p_round_id: string
+        }
+        Returns: boolean
+      }
+      can_see_question: { Args: { p_question_id: string }; Returns: boolean }
+      can_see_round: { Args: { p_round_id: string }; Returns: boolean }
       claim_jobs: {
         Args: {
           p_job_id?: string
@@ -600,8 +1013,9 @@ export type Database = {
           locked_at: string | null
           payload: Json
           result: Json | null
-          round_id: string
+          round_id: string | null
           status: Database["public"]["Enums"]["job_status"]
+          team_id: string | null
           updated_at: string
         }[]
         SetofOptions: {
@@ -611,7 +1025,27 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      claim_knowledge_items: {
+        Args: { p_limit?: number; p_model?: string }
+        Returns: {
+          content: string
+          id: string
+          kind: Database["public"]["Enums"]["knowledge_kind"]
+          question: string
+          title: string
+        }[]
+      }
       close_expired_rounds: { Args: never; Returns: number }
+      create_exchange: {
+        Args: {
+          p_context?: string
+          p_deadline?: string
+          p_parent_round_id?: string
+          p_questions: Json
+          p_team_id: string
+        }
+        Returns: string
+      }
       create_organization: {
         Args: { p_name: string }
         Returns: {
@@ -675,13 +1109,50 @@ export type Database = {
         }[]
       }
       delete_organization: { Args: { p_org_id: string }; Returns: undefined }
+      delete_organization_invitation: {
+        Args: { p_invitation_id: string }
+        Returns: undefined
+      }
       delete_team: { Args: { p_team_id: string }; Returns: undefined }
       find_user_id_by_email: { Args: { p_email: string }; Returns: string }
+      invite_to_organization: {
+        Args: {
+          p_email: string
+          p_org_id: string
+          p_role?: Database["public"]["Enums"]["org_role"]
+          p_team_ids?: string[]
+        }
+        Returns: string
+      }
       is_guest_for_team: { Args: { p_team_id: string }; Returns: boolean }
       is_org_admin: { Args: { p_org_id: string }; Returns: boolean }
       is_org_member: { Args: { p_org_id: string }; Returns: boolean }
       is_team_lead: { Args: { p_team_id: string }; Returns: boolean }
       is_team_member: { Args: { p_team_id: string }; Returns: boolean }
+      my_organization_invitations: {
+        Args: never
+        Returns: {
+          created_at: string
+          id: string
+          invited_by_name: string
+          organization_id: string
+          organization_name: string
+          role: Database["public"]["Enums"]["org_role"]
+          team_names: string[]
+        }[]
+      }
+      organization_invitations_list: {
+        Args: { p_org_id: string }
+        Returns: {
+          created_at: string
+          display_name: string
+          email: string
+          id: string
+          role: Database["public"]["Enums"]["org_role"]
+          team_names: string[]
+          user_id: string
+        }[]
+      }
       organization_people: {
         Args: { p_org_id: string }
         Returns: {
@@ -698,11 +1169,60 @@ export type Database = {
         Args: { p_older_than?: string; p_run?: string }
         Returns: number
       }
+      question_is_for_me: { Args: { p_question_id: string }; Returns: boolean }
       remove_organization_member: {
         Args: { p_org_id: string; p_user_id: string }
         Returns: undefined
       }
+      round_accepts_answers: { Args: { p_round_id: string }; Returns: boolean }
+      round_analysis: {
+        Args: { p_round_id: string }
+        Returns: {
+          created_at: string
+          map: Json
+          model: string
+          prompt_version: string
+        }[]
+      }
+      round_has_hidden_questions: {
+        Args: { p_round_id: string }
+        Returns: boolean
+      }
       round_response_count: { Args: { p_round_id: string }; Returns: number }
+      save_answers: {
+        Args: {
+          p_answers: Json
+          p_round_id: string
+          p_source?: Database["public"]["Enums"]["response_source"]
+        }
+        Returns: string
+      }
+      search_knowledge: {
+        Args: {
+          p_embedding?: string
+          p_limit?: number
+          p_min_similarity?: number
+          p_organization_id: string
+          p_query: string
+          p_team_id?: string
+        }
+        Returns: {
+          cluster_kind: string
+          content: string
+          created_at: string
+          id: string
+          kind: Database["public"]["Enums"]["knowledge_kind"]
+          matched_text: boolean
+          question: string
+          question_id: string
+          round_id: string
+          score: number
+          similarity: number
+          snippet: string
+          team_id: string
+          title: string
+        }[]
+      }
       set_organization_role: {
         Args: {
           p_org_id: string
@@ -713,6 +1233,10 @@ export type Database = {
       }
       shares_org_with: { Args: { p_user_id: string }; Returns: boolean }
       shares_team_with: { Args: { p_user_id: string }; Returns: boolean }
+      sync_analysis_knowledge: {
+        Args: { p_round_id: string }
+        Returns: undefined
+      }
       transfer_organization: {
         Args: { p_org_id: string; p_user_id: string }
         Returns: undefined
@@ -725,6 +1249,7 @@ export type Database = {
     Enums: {
       job_kind: "transcribe" | "analyze"
       job_status: "pending" | "running" | "done" | "failed"
+      knowledge_kind: "overview" | "cluster" | "decision"
       org_role: "owner" | "member" | "guest"
       response_source: "text" | "voice"
       round_status: "open" | "closed" | "decided"
@@ -858,6 +1383,7 @@ export const Constants = {
     Enums: {
       job_kind: ["transcribe", "analyze"],
       job_status: ["pending", "running", "done", "failed"],
+      knowledge_kind: ["overview", "cluster", "decision"],
       org_role: ["owner", "member", "guest"],
       response_source: ["text", "voice"],
       round_status: ["open", "closed", "decided"],

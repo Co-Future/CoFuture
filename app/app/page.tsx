@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Countdown } from "@/components/rounds/countdown";
+import { InvitationCard } from "@/components/organizations/invitation-card";
 import { StatusBadge } from "@/components/rounds/status-badge";
 import { RoleBadge } from "@/components/teams/role-badge";
 import { buttonStyles } from "@/components/ui/form";
@@ -10,15 +11,23 @@ import { getCurrentUser } from "@/lib/auth/current-user";
 import { createClient } from "@/lib/db/server";
 import { formatDateTime } from "@/lib/format";
 import { getCurrentOrganization } from "@/lib/organizations/current";
+import { getMyInvitations } from "@/lib/organizations/invitations";
 import { getMyTeams, teamDotClass } from "@/lib/teams/my-teams";
 
 export const metadata: Metadata = { title: "Übersicht – CoFuture" };
 
-type Round = { id: string; team_id: string; question: string; deadline: string; status: "open" | "closed" | "decided"; closed_at: string | null };
+type Round = {
+  id: string;
+  team_id: string;
+  question: string;
+  deadline: string | null;
+  status: "open" | "closed" | "decided";
+  closed_at: string | null;
+};
 
 async function PersonalDashboard() {
   const user = await getCurrentUser();
-  const org = await getCurrentOrganization(user.id);
+  const [org, invitations] = await Promise.all([getCurrentOrganization(user.id), getMyInvitations()]);
   const teams = await getMyTeams(user.id, org?.id ?? null);
   const teamIds = teams.map((t) => t.id);
   const teamIndex = new Map(teams.map((t, i) => [t.id, i]));
@@ -35,11 +44,17 @@ async function PersonalDashboard() {
   const rounds = (roundRows ?? []) as Round[];
   const open = rounds.filter((r) => r.status === "open");
   const { data: mine } = open.length
-    ? await supabase.from("responses").select("round_id").in("round_id", open.map((r) => r.id))
+    ? await supabase
+        .from("responses")
+        .select("round_id")
+        .in(
+          "round_id",
+          open.map((r) => r.id),
+        )
     : { data: [] as { round_id: string }[] };
   const answered = new Set((mine ?? []).map((r) => r.round_id));
 
-  // Decisions you have not confirmed yet (RLS: decisions of your teams, only your own read receipts).
+  // Decisions you have not confirmed yet (RLS: decisions you may see, only your own read receipts).
   const [{ data: decisionRows }, { data: ownReads }] = teamIds.length
     ? await Promise.all([
         supabase
@@ -58,13 +73,13 @@ async function PersonalDashboard() {
   const running = open.filter((r) => answered.has(r.id));
   const finished = rounds
     .filter((r) => r.status !== "open")
-    .sort((a, b) => (b.closed_at ?? b.deadline).localeCompare(a.closed_at ?? a.deadline));
+    .sort((a, b) => (b.closed_at ?? b.deadline ?? "").localeCompare(a.closed_at ?? a.deadline ?? ""));
   const waitingByTeam = new Map<string, number>();
   for (const r of waiting) waitingByTeam.set(r.team_id, (waitingByTeam.get(r.team_id) ?? 0) + 1);
 
   const stats = [
     { label: "Wartet auf dich", value: waiting.length, Icon: Inbox },
-    { label: "Laufende Runden", value: open.length, Icon: Clock },
+    { label: "Laufender Austausch", value: open.length, Icon: Clock },
     { label: "Abgeschlossen", value: finished.length, Icon: CircleCheck },
     { label: "Deine Teams", value: teams.length, Icon: Users },
   ];
@@ -84,7 +99,30 @@ async function PersonalDashboard() {
       <h1 className="text-h1">Hallo, {user.displayName}</h1>
       <p className="mt-1 max-w-[680px] text-body text-ink-muted">Hier siehst du, was in deinen Teams gerade ansteht.</p>
 
-      {!org ? (
+      {invitations.length > 0 ? (
+        <section id="einladungen" aria-labelledby="invitations-heading" className="mt-6 max-w-[680px] scroll-mt-6">
+          <h2 id="invitations-heading" className="mb-1 text-h2">
+            {invitations.length === 1 ? "Einladung" : `Einladungen (${invitations.length})`}
+          </h2>
+          <p className="mb-4 text-body-sm text-ink-muted">Nimm an, um der Organisation beizutreten, oder lehn ab.</p>
+          <ul className="flex flex-col gap-3">
+            {invitations.map((inv) => (
+              <li key={inv.id}>
+                <InvitationCard
+                  id={inv.id}
+                  organizationName={inv.organizationName}
+                  role={inv.role}
+                  teamNames={inv.teamNames}
+                  invitedBy={inv.invitedBy}
+                  createdAt={formatDateTime(inv.createdAt)}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {!org && invitations.length === 0 ? (
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-card p-4 shadow-card">
           <p className="text-body">Du gehörst noch zu keiner Organisation. Leg eine an, um Personen und Teams zu verwalten.</p>
           <Link href="/app/organisation/neu" className={buttonStyles.secondary}>
@@ -125,8 +163,8 @@ async function PersonalDashboard() {
                         <span className="text-h3">{round.question}</span>
                         <span className="flex flex-wrap items-center gap-3 text-body-sm text-ink-muted">
                           <TeamTag teamId={round.team_id} />
-                          <span>Frist: {formatDateTime(round.deadline)}</span>
-                          <Countdown deadline={round.deadline} />
+                          <span>{round.deadline ? `Frist: ${formatDateTime(round.deadline)}` : "Ohne Frist"}</span>
+                          {round.deadline ? <Countdown deadline={round.deadline} /> : null}
                         </span>
                       </span>
                       <span className="inline-flex items-center gap-2 self-start text-label text-primary sm:self-center">
@@ -178,7 +216,9 @@ async function PersonalDashboard() {
               <h2 id="running-heading" className="mb-1 text-h2">
                 Läuft noch
               </h2>
-              <p className="mb-4 text-body-sm text-ink-muted">Du hast geantwortet. Bis zur Frist kannst du deine Antwort noch ändern.</p>
+              <p className="mb-4 text-body-sm text-ink-muted">
+                Du hast geantwortet. Bis zur Frist kannst du deine Antwort noch ändern.
+              </p>
               <RoundList rounds={running} TeamTag={TeamTag} />
             </section>
           ) : null}
@@ -221,7 +261,7 @@ async function PersonalDashboard() {
                         <RoleBadge role={team.role} />
                       </span>
                       <span className="text-body-sm text-ink-muted">
-                        {team.openRounds === 1 ? "1 offene Runde" : `${team.openRounds} offene Runden`}
+                        {team.openRounds === 1 ? "1 offener Austausch" : `${team.openRounds} offene Austausche`}
                         {waitingHere > 0 ? `, ${waitingHere} wartet auf dich` : ""}
                       </span>
                     </Link>
@@ -253,7 +293,7 @@ function RoundList({ rounds, TeamTag }: { rounds: Round[]; TeamTag: (p: { teamId
             <span className="flex flex-wrap items-center gap-3 text-body-sm text-ink-muted">
               <StatusBadge status={round.status} />
               <TeamTag teamId={round.team_id} />
-              <span>Frist: {formatDateTime(round.deadline)}</span>
+              <span>{round.deadline ? `Frist: ${formatDateTime(round.deadline)}` : "Ohne Frist"}</span>
             </span>
           </Link>
         </li>

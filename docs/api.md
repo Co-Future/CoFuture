@@ -29,14 +29,19 @@ Organisationen bündeln Personen und Teams (ADR 011). Eine Person kann in mehrer
 | --- | --- | --- | --- | --- |
 | `POST` | `/api/organizations` | `{ "name": string }` | `201 { id, name }` | alle Angemeldeten, werden Owner; App wechselt dorthin |
 | `POST` | `/api/organizations/current` | `{ "organizationId": uuid }` | `204` | Mitglieder der Organisation |
-| `POST` | `/api/organizations/{orgId}/members` | `{ "displayName": string, "email": string, "role"?: string, "teamId"?: uuid }` | `201 { userId, link }`, `link` ist `null`, wenn es schon ein Konto gab | Owner |
-| `POST` | `/api/organizations/{orgId}/members/{userId}/link` | `{ "resetPassword"?: boolean }` | `201 { link }` | Owner; macht ältere Links ungültig, `resetPassword` nur bei Konten der Organisation |
+| `POST` | `/api/organizations/{orgId}/members` | `{ "displayName": string, "email": string, "role"?: string, "teamIds"?: uuid[] }` | `201 { status: "created", userId, link }` bei neuem Konto, `201 { status: "invited" }` bei bestehendem Konto; `409 already_member`, `409 already_invited` | Owner |
+| `DELETE` | `/api/organizations/{orgId}/invitations/{invitationId}` | – | `204` | Owner; zieht eine offene Einladung zurück |
+| `POST` | `/api/organizations/{orgId}/members/{userId}/link` | `{ "resetPassword"?: boolean }` | `201 { link }`; `403 not_managed` | Owner; nur Konten der Organisation (von ihr angelegt, in keiner anderen); macht ältere Links ungültig |
 | `PATCH` | `/api/organizations/{orgId}/members/{userId}` | `{ "role": "owner" \| "member" \| "guest" }` | `200 { role }` | Owner; mindestens ein Owner bleibt |
 | `DELETE` | `/api/organizations/{orgId}/members/{userId}` | – | `204` | Owner; entfernt auch aus allen Teams der Organisation |
 | `DELETE` | `/api/organizations/{orgId}/members/{userId}/account` | – | `204` | Owner; nur Konten, die die Organisation angelegt hat und die in keiner anderen sind |
 | `POST` | `/api/organizations/{orgId}/transfer` | `{ "userId": uuid }` | `200` | Owner; die Person wird Owner, du Mitglied |
 | `DELETE` | `/api/organizations/{orgId}` | – | `204` | Owner, nur wenn sonst niemand drin ist; löscht Teams, Runden, Antworten |
 | `POST` | `/api/invites/accept` | `{ "token": string, "password": string }` | `200 { email }` | ohne Login, mit gültigem Link |
+| `POST` | `/api/invitations/{invitationId}/accept` | – | `200 { organizationId }` | die eingeladene Person; App wechselt in die Organisation |
+| `DELETE` | `/api/invitations/{invitationId}` | – | `204` | die eingeladene Person; lehnt ab |
+
+**Zwei Wege in eine Organisation.** Gibt es zur E-Mail-Adresse noch kein Konto, legt der Server es an (von der Organisation verwaltet) und gibt einen Zugangslink zurück. Gibt es schon ein Konto, entsteht nur eine Einladung (`organization_invitations`, höchstens eine je Person und Organisation, nie an Mitglieder). Die Person sieht sie nach dem Login auf `/app` und in der Seitenleiste (`my_organization_invitations`) und wird erst beim Annehmen Mitglied, mit der eingeladenen Rolle und den Teams, die es dann noch gibt. Owner sehen offene Einladungen über `organization_invitations_list`. Ins Team einer Organisation kommt nur, wer Mitglied ist; das prüft ein Trigger auf `team_members` auf allen Wegen.
 
 Zugangslinks (`/zugang/{token}`) gelten 72 Stunden und nur einmal. Gespeichert wird nur der SHA-256-Hash des Tokens, die Tabelle `invites` ist für Clients gesperrt. Personenlisten liefert die Funktion `organization_people`; E-Mail-Adressen sehen nur Owner, Gäste sehen nur Personen aus ihren Teams.
 
@@ -54,9 +59,11 @@ Zugangslinks (`/zugang/{token}`) gelten 72 Stunden und nur einmal. Gespeichert w
 
 | Methode | Pfad | Body | Antwort | Wer |
 | --- | --- | --- | --- | --- |
-| `POST` | `/api/teams/{teamId}/rounds` | `{ "question": string, "context"?: string, "deadline": ISO-8601, "parentRoundId"?: uuid }` | `201 { id }` | Mitglieder des Teams, keine Gäste |
+| `POST` | `/api/teams/{teamId}/rounds` | `{ "questions": [{ "body": string, "targets"?: uuid[], "asksStarter"?: boolean }], "deadline"?: ISO-8601, "context"?: string, "parentRoundId"?: uuid }` | `201 { id }` | Austausch starten. Mitglieder des Teams, keine Gäste. Ohne `targets` geht eine Frage an alle |
 | `PATCH` | `/api/rounds/{roundId}` | `{ "status": "closed" }` | `200 { id, status }` | wer die Runde gestartet hat, Leitung |
-| `PUT` | `/api/rounds/{roundId}/response` | `{ "body": string, "source"?: "text" \| "voice" }` | `201` bzw. `200 { pseudonym }` | Mitglieder, bis zur Frist |
+| `PUT` | `/api/rounds/{roundId}/answers` | `{ "answers": [{ "questionId": uuid, "body": string }], "source"?: "text" \| "voice" }` | `200 { pseudonym }` | Gefragte Mitglieder, solange offen. Leerer Text entfernt die Antwort |
+| `POST` | `/api/rounds/{roundId}/clarifications` | `{ "body": string, "questionId"?: uuid }` | `201 { id }` | Rückfrage, Mitglieder, solange offen |
+| `POST` | `/api/clarifications/{id}/answer` | `{ "answer": string }` | `200` | nur wer den Austausch gestartet hat |
 
 Regeln in der Datenbank: Die Frage ist nach der ersten Antwort gesperrt, Fristen lassen sich nur in die Zukunft verschieben, Status nur `open → closed → decided`. `pg_cron` schließt Runden jede Minute nach Fristende. Andere Antworten sind erst nach dem Schließen sichtbar, über die View `round_responses` ohne Personenbezug.
 
@@ -66,7 +73,8 @@ Ablauf (ADR 009): Der Browser lädt die Aufnahme **direkt** in den privaten Buck
 
 | Methode | Pfad | Body | Antwort | Wer |
 | --- | --- | --- | --- | --- |
-| `POST` | `/api/rounds/{roundId}/voice` | `{ "path": string, "mime": string, "durationMs": number }` | `202 { jobId }` | Mitglieder, offene Runde, eigene Datei |
+| `POST` | `/api/rounds/{roundId}/voice` | `{ "path", "mime", "durationMs", "scope"?: "all" \| "question", "questionId"?: uuid }` | `202 { jobId }` | Antwort einsprechen: Mitglieder, offen, eigene Datei. Bei `all` liefert der Job `result.structured` (`answers: [{ questionId, text }]`, `unassigned`) |
+| `POST` | `/api/teams/{teamId}/voice` | `{ "path", "mime", "durationMs", "mode"?: "replace" \| "merge", "questions"?: [{ key, body, targets }] }` | `202 { jobId }` | Fragen einsprechen: Mitglieder ohne Gäste, eigene Datei. Der Job liefert `result.structured.questions` (`body`, `basedOn`, `change`, `targets`) |
 | `POST` | `/api/jobs/{jobId}/retry` | – | `202` | Transkription: wer sie angelegt hat; Analyse: Teammitglieder. Nach Fehler, max. 3 Versuche |
 | `POST` | `/api/worker` | – (Header `Authorization: Bearer WORKER_SECRET`) | `200 { transcribe, analyze, sweptAudio }` | nur Server/pg_cron |
 
@@ -95,6 +103,8 @@ Eine geschlossene Runde endet mit einem Beschluss, den ein Mensch schreibt. Die 
 | --- | --- | --- | --- | --- |
 | `POST` | `/api/rounds/{roundId}/decision` | `{ "body": string, "rationale": string, "clusterRefs"?: number[] }` | `201 { id }` | wer die Runde gestartet hat, Leitung; keine Gäste |
 | `POST` | `/api/decisions/{decisionId}/read` | – | `204` | Teammitglieder (eigene Lesebestätigung) |
+| `POST` | `/api/rounds/{roundId}/decision/proposal` | – | `200 { proposals, model, promptVersion }` | wer den Austausch gestartet hat, Leitung; keine Gäste |
+| `POST` | `/api/rounds/{roundId}/decision/voice` | `{ path, mime, durationMs }` | `202 { jobId }` | wie oben, nur geschlossen und ohne Beschluss |
 | `POST` | `/api/teams/{teamId}/rounds` mit `parentRoundId` | wie oben | `201 { id }` | Folgerunde oder Rückfrage zu einer geschlossenen Runde |
 
 Fehler: `round_open` (409, Runde läuft noch), `already_decided` (409), `parent_open` (409, Ursprungsrunde läuft noch), `invalid_parent` (400, anderes Team).
@@ -103,8 +113,25 @@ Regeln in der Datenbank:
 
 - `decide_round()` schreibt den Beschluss und setzt die Runde in einem Schritt auf `decided`. Ohne Beschluss lässt sich `decided` nicht setzen.
 - Ein Beschluss pro Runde. Beschlüsse lassen sich nicht ändern oder löschen, damit sie nachvollziehbar bleiben.
+- **Vorschläge:** AsyncMeet schlägt aus Zusammenfassung und Themengruppen (mit Gewichtung, vom Code gezählt) bis zu zwei Beschlüsse vor. Jeder Vorschlag hat `clusterRefs`, ohne gültige Themengruppe wird er verworfen. Gespeichert wird nichts: Erst `POST …/decision` mit dem (geänderten) Text hält den Beschluss fest. Fehler `no_summary` (409), `proposal_failed` (503).
+- **Einsprechen:** Der Transkriptions-Job (`purpose: decision`) teilt den Text in `result.structured.decision = { body, rationale }`. An das Modell geht nur das Transkript.
 - `cluster_refs` sind die Positionen der Cluster in `analyses.map.clusters`, auf die sich die Begründung stützt.
 - Alle im Team sehen den Beschluss (`decisions`, Realtime). Lesebestätigungen sieht jede Person nur für sich; `decision_read_count()` liefert nur Zahlen („3 von 5 gelesen“), nie Namen.
 - Folgerunden (`rounds.parent_round_id`) gehören zum selben Team, die Ursprungsrunde muss geschlossen oder entschieden sein.
+
+## Wissensspeicher
+
+Zusammenfassungen, Themengruppen und Beschlüsse, durchsuchbar über die ganze aktuelle Organisation ([ADR 013](adr/013-wissensspeicher.md)).
+
+| Methode | Pfad | Parameter | Antwort | Wer |
+| --- | --- | --- | --- | --- |
+| `GET` | `/api/knowledge` | `q` (2 bis 200 Zeichen), `team` (optional) | `200 { mode, hits }` | alle in der Organisation, sehen nur, was sie im Original sehen dürfen |
+| `POST` | `/api/knowledge/ask` | `{ "question": string (5 bis 300 Zeichen), "team"?: uuid }` | `200 { statements, consulted, mode, model, promptVersion }` | wie oben |
+
+- `mode` ist `hybrid` (Stichwort und Bedeutung) oder `text`, wenn Gemini für die Suchanfrage nicht erreichbar war.
+- Jeder Treffer: `kind` (`overview`, `cluster`, `decision`), `clusterKind`, `title`, `question`, `snippet` (Fundstellen als `[[…]]` markiert), `roundId`, `questionId`, `teamId`, `createdAt`, `matchedText`, `matchedMeaning`.
+- In der Datenbank: `search_knowledge()` mit den Rechten der Person (`security invoker`), Volltext (`german`) und Vektorsuche, zusammengeführt per Reciprocal Rank Fusion. Treffer nach Bedeutung erst ab einer Ähnlichkeit von 0,65.
+- **Frage mit Belegen:** sucht die 8 besten Treffer und lässt AsyncMeet nur daraus antworten (`lib/ai/knowledge-answer.ts`, Prompt `prompts/v1/knowledge-answer.ts`). Jede Aussage in `statements` hat `sources` (Treffer aus `consulted`), Aussagen ohne gültige Quelle werden verworfen. Ohne Treffer ruft die App kein Modell auf, `statements` ist dann leer. Fehler `answer_failed` (503), wenn alle KI-Anbieter ausfallen.
+- Die Seite `/app/wissen` nutzt dieselben Funktionen direkt (`lib/knowledge/search.ts`).
 
 Lesen (Organisationen, Teams, Mitglieder, Runden, Antworten) läuft direkt in Server Components über Supabase mit RLS, ohne eigenen Endpunkt.

@@ -1,5 +1,4 @@
 import {
-  BookOpen,
   CalendarClock,
   Globe,
   Headset,
@@ -24,23 +23,8 @@ export type PlannedFeature = {
   stack: string;
 };
 
-// Same content as the roadmap in README.md. Remove an entry once the feature ships.
+// Same content as docs/roadmap.md. Remove an entry once the feature ships.
 export const plannedFeatures: PlannedFeature[] = [
-  {
-    id: "wissensspeicher",
-    title: "Wissensspeicher",
-    description: "Beschlüsse und Antworten bleiben auffindbar, auch mit Suche nach Bedeutung statt nur nach Wörtern.",
-    phase: "mvp",
-    Icon: BookOpen,
-    functions: [
-      "Beschlüsse und Rundenergebnisse werden automatisch aufgenommen",
-      "Suche nach Bedeutung und nach Stichwort in einem Feld",
-      "Jeder Treffer mit Quelle und Link zur Runde oder zum Beschluss",
-      "Frage stellen, Antwort mit Belegen erhalten",
-      "Sichtbar nur, was du auch im Original sehen darfst",
-    ],
-    stack: "pgvector und Postgres-Volltextsuche (german), Embeddings als Job über lib/ai, RLS auf jedem Abschnitt",
-  },
   {
     id: "rueckkanal",
     title: "Rückkanal",
