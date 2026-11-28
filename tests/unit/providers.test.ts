@@ -90,6 +90,7 @@ describe("buildPerspectiveMap", () => {
             {
               message: {
                 content: JSON.stringify({
+                  overview: { text: "Eine Person ist dafür.", source_ids: ["A01"] },
                   clusters: [{ title: "Dafür", kind: "consensus", summary: "Beide dafür.", source_ids: ["A01", "A07"] }],
                   open_questions: [],
                 }),
@@ -101,14 +102,13 @@ describe("buildPerspectiveMap", () => {
 
     const result = await buildPerspectiveMap({
       question: "Hotline testen?",
-      context: null,
       responses: [
         { id: "A01", text: "Ja" },
         { id: "A02", text: "Nur mit Budget" },
       ],
     });
 
-    expect(result).toMatchObject({ provider: "groq", promptVersion: "v1", responseCount: 2, coveredByModel: 1 });
+    expect(result).toMatchObject({ provider: "groq", promptVersion: "v2", responseCount: 2, coveredByModel: 1 });
     // A07 does not exist and is dropped; A02 was left out by the model and lands in "unassigned".
     expect(result.map.clusters.map((c) => [c.kind, c.source_ids])).toEqual([
       ["consensus", ["A01"]],

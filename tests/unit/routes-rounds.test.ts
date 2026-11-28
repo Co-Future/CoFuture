@@ -6,8 +6,9 @@ const state = vi.hoisted(() => ({ client: null as unknown, after: [] as (() => u
 vi.mock("@/lib/db/server", () => ({ createClient: async () => state.client }));
 vi.mock("next/server", () => ({ after: (task: () => unknown) => state.after.push(task) }));
 vi.mock("@/lib/jobs/transcribe", () => ({ runTranscribeJobs: vi.fn(async () => ({ processed: 1, done: 1, failed: 0 })) }));
+vi.mock("@/lib/jobs/embed", () => ({ runEmbedJobs: vi.fn(async () => ({ processed: 0, done: 0, failed: 0 })) }));
 
-import { PUT as putResponse } from "@/app/api/rounds/[roundId]/response/route";
+import { PUT as putAnswers } from "@/app/api/rounds/[roundId]/answers/route";
 import { PATCH as closeRound } from "@/app/api/rounds/[roundId]/route";
 import { POST as postVoice } from "@/app/api/rounds/[roundId]/voice/route";
 import { POST as postDecision } from "@/app/api/rounds/[roundId]/decision/route";
@@ -28,64 +29,60 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-describe("PUT /api/rounds/{roundId}/response", () => {
-  const answer = (body: unknown) => putResponse(jsonRequest(body, { method: "PUT" }), params({ roundId: ROUND }));
+describe("PUT /api/rounds/{roundId}/answers", () => {
+  const QUESTION = "88888888-8888-4888-8888-888888888888";
+  const save = (body: unknown, roundId = ROUND) => putAnswers(jsonRequest(body, { method: "PUT" }), params({ roundId }));
+  const one = (body: string) => ({ answers: [{ questionId: QUESTION, body }] });
 
-  it("answers 404 for a round id that is not a uuid, without touching the database", async () => {
+  it("answers 404 for an exchange id that is not a uuid, without touching the database", async () => {
     const client = setClient(fakeClient());
-    const res = await putResponse(jsonRequest({ body: "Ja" }, { method: "PUT" }), params({ roundId: "1 or 1=1" }));
+    const res = await save(one("Ja"), "1 or 1=1");
     expect(res.status).toBe(404);
     expect(client.queries).toHaveLength(0);
   });
 
   it("asks signed-out visitors to sign in", async () => {
     setClient(fakeClient({ userId: null }));
-    const res = await answer({ body: "Ja" });
+    const res = await save(one("Ja"));
     expect(res.status).toBe(401);
     expect(await errorCode(res)).toBe("unauthenticated");
   });
 
-  it("rejects an empty answer with a field message", async () => {
-    setClient(fakeClient());
-    const res = await answer({ body: "   " });
+  it("rejects a question id that is not a uuid", async () => {
+    const client = setClient(fakeClient());
+    const res = await save({ answers: [{ questionId: "F1", body: "Ja" }] });
     expect(res.status).toBe(400);
-    expect(await res.json()).toMatchObject({ error: { fields: { body: "Schreib eine Antwort." } } });
+    expect(client.queries).toHaveLength(0);
   });
 
-  it("creates the first answer and returns only the pseudonym", async () => {
-    const client = setClient(fakeClient({ tables: { responses: [{ data: null }, { data: { pseudonym: "A01" } }] } }));
-    const res = await answer({ body: "  Ich bin dafür. " });
-    expect(res.status).toBe(201);
+  it("saves the answers through the database and returns only the pseudonym", async () => {
+    const client = setClient(fakeClient({ rpc: { save_answers: [{ data: "A01" }] } }));
+    const res = await save(one("  Ich bin dafür. "));
+    expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ pseudonym: "A01" });
     // The database sets user and pseudonym itself; the route never sends a user id along.
-    expect(argsOf(client, "responses", "insert")).toEqual([{ round_id: ROUND, body: "Ich bin dafür.", source: "text" }]);
+    expect(argsOf(client, "rpc:save_answers", "rpc")).toEqual([
+      { p_round_id: ROUND, p_answers: [{ question_id: QUESTION, body: "Ich bin dafür." }], p_source: "text" },
+    ]);
   });
 
-  it("updates an existing answer instead of adding a second one", async () => {
-    const client = setClient(fakeClient({ tables: { responses: [{ data: { id: "r1" } }, { data: [{ pseudonym: "A02" }] }] } }));
-    const res = await answer({ body: "Doch dagegen." });
+  it("removes the response when every answer is empty (pseudonym null)", async () => {
+    setClient(fakeClient({ rpc: { save_answers: [{ data: null }] } }));
+    const res = await save(one("   "));
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ pseudonym: "A02" });
-    expect(argsOf(client, "responses", "insert")).toBeUndefined();
-    expect(argsOf(client, "responses", "update")).toEqual([{ body: "Doch dagegen.", source: "text" }]);
+    expect(await res.json()).toEqual({ pseudonym: null });
   });
 
-  it("reports a closed round when the update changes nothing", async () => {
-    setClient(fakeClient({ tables: { responses: [{ data: { id: "r1" } }, { data: [] }] } }));
-    const res = await answer({ body: "Zu spät" });
-    expect(res.status).toBe(409);
-    expect(await errorCode(res)).toBe("round_closed");
-  });
-
-  it("reports a closed round when RLS refuses the insert", async () => {
-    setClient(fakeClient({ tables: { responses: [{ data: null }, { error: { code: "42501" } }] } }));
-    const res = await answer({ body: "Zu spät" });
-    expect(res.status).toBe(409);
-  });
-
-  it("answers 500 on other database errors", async () => {
-    setClient(fakeClient({ tables: { responses: [{ data: null }, { error: { code: "XX000" } }] } }));
-    expect((await answer({ body: "Ja" })).status).toBe(500);
+  it.each([
+    [{ code: "P0002" }, 404, "not_found"],
+    [{ hint: "round_closed" }, 409, "round_closed"],
+    [{ hint: "invalid_question" }, 400, "invalid_question"],
+    [{ code: "XX000" }, 500, "save_failed"],
+  ])("maps database error %o to %i %s", async (error, status, code) => {
+    setClient(fakeClient({ rpc: { save_answers: [{ error }] } }));
+    const res = await save(one("Zu spät"));
+    expect(res.status).toBe(status);
+    expect(await errorCode(res)).toBe(code);
   });
 });
 
@@ -122,13 +119,17 @@ describe("POST /api/rounds/{roundId}/voice", () => {
   const file = "99999999-9999-4999-8999-999999999999";
   const send = (body: unknown) => postVoice(jsonRequest(body), params({ roundId: ROUND }));
 
-  it("queues a transcription job and starts it after the response", async () => {
+  it("queues a transcription job for all your questions and starts it after the response", async () => {
     const client = setClient(fakeClient({ tables: { analysis_jobs: [{ data: { id: JOB } }] } }));
     const res = await send({ path: `${USER}/${file}.webm`, mime: "audio/webm", durationMs: 30_000 });
     expect(res.status).toBe(202);
     expect(await res.json()).toEqual({ jobId: JOB });
     expect(argsOf(client, "analysis_jobs", "insert")).toEqual([
-      { kind: "transcribe", round_id: ROUND, payload: { path: `${USER}/${file}.webm`, mime: "audio/webm", durationMs: 30_000 } },
+      {
+        kind: "transcribe",
+        round_id: ROUND,
+        payload: { path: `${USER}/${file}.webm`, mime: "audio/webm", durationMs: 30_000, scope: "all", questionId: undefined },
+      },
     ]);
 
     expect(state.after).toHaveLength(1);

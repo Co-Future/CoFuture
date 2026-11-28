@@ -1,6 +1,6 @@
 # Testszenarien
 
-Stand 17.11.2026, deckt die Schritte 1 bis 7 der Roadmap ab (bis einschließlich Beschlüsse).
+Stand 28.11.2026, deckt die Schritte 1 bis 7 der Roadmap ab (bis einschließlich Beschlüsse), mit dem Austausch nach ADR 012.
 
 Jedes Szenario sagt, was passieren soll, und wo es geprüft wird:
 
@@ -47,7 +47,7 @@ Integrationstests legen eigene Wegwerf-Konten an (`cofuture.test+…`) und lösc
 | ID | Szenario | Erwartung | Abgedeckt |
 | --- | --- | --- | --- |
 | O1 | Owner legt eine Person ohne Konto an | Konto entsteht als „verwaltet“, Antwort enthält einen einmaligen Zugangslink | U `routes-access` · I `organizations` |
-| O2 | Owner legt eine Person an, die schon ein Konto hat | Person kommt ohne Link dazu und meldet sich wie gewohnt an; Konto gilt nicht als verwaltet | U `routes-access` |
+| O2 | Owner legt eine Person an, die schon ein Konto hat | Niemand kommt sofort dazu: Es entsteht eine Einladung, die die Person nach dem Anmelden annimmt oder ablehnt. Kein Zugangslink, Konto gilt nicht als verwaltet | U `routes-access` |
 | O3 | Dieselbe Person ein zweites Mal hinzufügen | 409 „schon in der Organisation“ | U `routes-access` |
 | O4 | Mitglied oder Gast versucht, Personen hinzuzufügen | 403, kein Konto wird angelegt | U `routes-access` · I `organizations` |
 | O5 | Team aus einer anderen Organisation angeben | Feldmeldung am Team, niemand wird angelegt | U `routes-access` · I `organizations` |
@@ -103,13 +103,14 @@ Integrationstests legen eigene Wegwerf-Konten an (`cofuture.test+…`) und lösc
 
 | ID | Szenario | Erwartung | Abgedeckt |
 | --- | --- | --- | --- |
-| X1 | Erste Antwort abgeben | 201 mit Pseudonym (A01, A02 …); die Route schickt keine Nutzer-ID mit | U `routes-rounds` · I `rls` |
+| X1 | Erste Antwort abgeben (`PUT /api/rounds/{id}/answers`) | 200 mit Pseudonym (A01, A02 …); die Route schickt keine Nutzer-ID mit, die Datenbank speichert über `save_answers` | U `routes-rounds` · I `rls` |
 | X2 | Antwort ändern, solange die Runde offen ist | Dieselbe Antwort wird aktualisiert, keine zweite | U `routes-rounds` |
-| X3 | Leere Antwort oder nur Leerzeichen | Meldung „Schreib eine Antwort.“ | U `round`, `routes-rounds` |
-| X4 | Antworten nach dem Schließen oder nach Fristablauf | 409 „Die Runde ist geschlossen.“ | U `routes-rounds` · I `rls` |
+| X3 | Leere Antwort oder nur Leerzeichen | Die Antwort auf diese Frage wird entfernt; sind alle leer, verschwindet die Antwort ganz (Pseudonym `null`) | U `routes-rounds` |
+| X4 | Antworten nach dem Schließen oder nach Fristablauf | 409 „Der Austausch ist geschlossen …“ | U `routes-rounds` · I `rls` |
 | X5 | Runde offen | Jede Person sieht nur ihre eigene Antwort | I `rls` |
 | X6 | Runde geschlossen | Alle sehen alle Antworten, nur mit Pseudonym | I `rls`, `rounds` |
-| X7 | Ungültige Runden-ID in der URL | 404, ohne Datenbankzugriff | U `routes-rounds` |
+| X7 | Ungültige Austausch- oder Frage-ID | 404 bzw. 400, ohne Datenbankzugriff | U `routes-rounds` |
+| X8 | Antwort auf eine Frage, die nicht an dich geht | 400 „Eine der Fragen geht nicht an dich.“ | U `routes-rounds` · I `exchange` |
 
 ## 7. Antworten per Sprache
 
@@ -180,7 +181,7 @@ Querschnitt: Diese Szenarien prüfen die nicht verhandelbaren Regeln aus der REA
 | ID | Szenario | Erwartung | Abgedeckt |
 | --- | --- | --- | --- |
 | B1 | `/api/worker` ohne, mit falschem oder zu kurzem Secret | 401, es läuft nichts | U `routes-access` |
-| B2 | `/api/worker` mit Secret | Transkription, Analyse und Audio-Aufräumen laufen | U `routes-access` |
+| B2 | `/api/worker` mit Secret | Transkription, Analyse, Embeddings für den Wissensspeicher und Audio-Aufräumen laufen | U `routes-access` |
 | B3 | Kaputtes JSON an eine API | 400 `invalid_json` im einheitlichen Fehlerformat | U `api` |
 | B4 | Netz weg im Browser | `apiFetch` wirft nicht, zeigt „Keine Verbindung …“ | U `client-helpers` |
 | B5 | Unerwartete Fehlerseite (z. B. 502) | Allgemeine Meldung statt Absturz | U `client-helpers` |

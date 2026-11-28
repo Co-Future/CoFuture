@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { argsOf, fakeClient, jsonRequest, JOB, ORG, OTHER_USER, params, queriesOn, TEAM, USER, type FakeClient } from "./support/fake-supabase";
+import { argsOf, fakeClient, jsonRequest, JOB, ORG, OTHER_USER, params, queriesOn, TEAM, type FakeClient } from "./support/fake-supabase";
 
 const state = vi.hoisted(() => ({
   client: null as unknown,
@@ -22,6 +22,7 @@ vi.mock("@/lib/jobs/transcribe", () => ({
   sweepOldAudio: vi.fn(async () => 0),
 }));
 vi.mock("@/lib/jobs/analyze", () => ({ runAnalyzeJobs: vi.fn(async () => ({ processed: 0, done: 0, failed: 0 })) }));
+vi.mock("@/lib/jobs/embed", () => ({ runEmbedJobs: vi.fn(async () => ({ processed: 0, done: 0, failed: 0 })) }));
 
 import { POST as acceptInvite } from "@/app/api/invites/accept/route";
 import { POST as retryJob } from "@/app/api/jobs/[jobId]/retry/route";
@@ -29,6 +30,7 @@ import { POST as addPerson } from "@/app/api/organizations/[orgId]/members/route
 import { POST as createTeam } from "@/app/api/teams/route";
 import { POST as runWorker } from "@/app/api/worker/route";
 import { runAnalyzeJobs } from "@/lib/jobs/analyze";
+import { runEmbedJobs } from "@/lib/jobs/embed";
 import { runTranscribeJobs, sweepOldAudio } from "@/lib/jobs/transcribe";
 
 const setClient = (client: FakeClient) => (state.client = client);
@@ -65,17 +67,19 @@ describe("POST /api/worker", () => {
     expect(runAnalyzeJobs).not.toHaveBeenCalled();
   });
 
-  it("runs transcription, analysis and the audio sweep with the right secret", async () => {
+  it("runs transcription, analysis, embeddings and the audio sweep with the right secret", async () => {
     vi.stubEnv("WORKER_SECRET", secret);
     const res = await call(`bearer ${secret}`);
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
       transcribe: { processed: 0, done: 0, failed: 0 },
       analyze: { processed: 0, done: 0, failed: 0 },
+      embed: { processed: 0, done: 0, failed: 0 },
       sweptAudio: 0,
     });
     expect(runTranscribeJobs).toHaveBeenCalledWith({ limit: 10 });
     expect(runAnalyzeJobs).toHaveBeenCalledWith({ limit: 2 });
+    expect(runEmbedJobs).toHaveBeenCalledWith({ limit: 100 });
     expect(sweepOldAudio).toHaveBeenCalled();
   });
 });
@@ -215,7 +219,7 @@ describe("POST /api/organizations/{orgId}/members", () => {
     setAdmin(admin);
     const res = await add();
     expect(res.status).toBe(201);
-    expect(await res.json()).toEqual({ userId: OTHER_USER, link: `https://cofuture.example/zugang/${"t".repeat(43)}` });
+    expect(await res.json()).toEqual({ status: "created", userId: OTHER_USER, link: `https://cofuture.example/zugang/${"t".repeat(43)}` });
     expect(admin.auth.admin.createUser).toHaveBeenCalledWith({
       email: "person@example.test",
       email_confirm: true,
@@ -228,10 +232,12 @@ describe("POST /api/organizations/{orgId}/members", () => {
 
   it("rejects a team from another organization", async () => {
     setClient(fakeClient({ rpc: { is_org_admin: [{ data: true }] } }));
-    setAdmin(fakeClient({ tables: { teams: [{ data: null }] } }));
-    const res = await add({ ...person, teamId: TEAM });
+    const admin = fakeClient({ tables: { teams: [{ data: [] }] } });
+    setAdmin(admin);
+    const res = await add({ ...person, teamIds: [TEAM] });
     expect(res.status).toBe(400);
-    expect(await res.json()).toMatchObject({ error: { fields: { teamId: expect.any(String) } } });
+    expect(await res.json()).toMatchObject({ error: { fields: { teamIds: expect.any(String) } } });
+    expect(admin.auth.admin.createUser).not.toHaveBeenCalled();
   });
 
   it("removes the half-created account when the membership fails", async () => {
@@ -243,24 +249,25 @@ describe("POST /api/organizations/{orgId}/members", () => {
     expect(admin.auth.admin.deleteUser).toHaveBeenCalledWith(OTHER_USER);
   });
 
-  it("adds an existing account without a link, so the person signs in as usual", async () => {
-    setClient(fakeClient({ rpc: { is_org_admin: [{ data: true }] } }));
-    const admin = fakeClient({ rpc: { find_user_id_by_email: [{ data: OTHER_USER }] } });
+  it("invites an existing account instead of adding it, so the person decides after signing in", async () => {
+    const client = fakeClient({ rpc: { is_org_admin: [{ data: true }], invite_to_organization: [{ data: "invited" }] } });
+    setClient(client);
+    const admin = fakeClient();
     admin.auth.admin.createUser.mockResolvedValueOnce({ data: { user: null }, error: { code: "email_exists" } });
     setAdmin(admin);
     const res = await add();
     expect(res.status).toBe(201);
-    expect(await res.json()).toEqual({ userId: OTHER_USER, link: null });
-    // Not managed: the organization did not create this account, so it may not reset its password.
-    expect(argsOf(admin, "organization_members", "insert")).toEqual([{ organization_id: ORG, user_id: OTHER_USER, role: "guest" }]);
+    expect(await res.json()).toEqual({ status: "invited" });
+    // Nobody joins yet and no link is issued: the account belongs to the person, not the organization.
+    expect(argsOf(client, "rpc:invite_to_organization", "rpc")).toEqual([
+      { p_org_id: ORG, p_email: "person@example.test", p_role: "guest", p_team_ids: [] },
+    ]);
+    expect(queriesOn(admin, "organization_members")).toHaveLength(0);
   });
 
   it("reports a person who is already in the organization", async () => {
-    setClient(fakeClient({ rpc: { is_org_admin: [{ data: true }] } }));
-    const admin = fakeClient({
-      rpc: { find_user_id_by_email: [{ data: USER }] },
-      tables: { organization_members: [{ error: { code: "23505" } }] },
-    });
+    setClient(fakeClient({ rpc: { is_org_admin: [{ data: true }], invite_to_organization: [{ data: "already_member" }] } }));
+    const admin = fakeClient();
     admin.auth.admin.createUser.mockResolvedValueOnce({ data: { user: null }, error: { code: "email_exists" } });
     setAdmin(admin);
     const res = await add();

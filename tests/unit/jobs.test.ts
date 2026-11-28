@@ -9,6 +9,8 @@ vi.mock("@/lib/stt", async (importOriginal) => ({
   transcribe: vi.fn(),
 }));
 vi.mock("@/lib/ai/perspective-map", () => ({ buildPerspectiveMap: vi.fn() }));
+// Embeddings for the knowledge store have their own tests (embed.test.ts).
+vi.mock("@/lib/jobs/embed", () => ({ runEmbedJobs: vi.fn(async () => ({ processed: 0, done: 0, failed: 0 })) }));
 
 import { buildPerspectiveMap } from "@/lib/ai/perspective-map";
 import { LlmError } from "@/lib/ai/llm";
@@ -120,42 +122,58 @@ describe("sweepOldAudio", () => {
 });
 
 describe("runAnalyzeJobs", () => {
+  const QUESTION = "88888888-8888-4888-8888-888888888888";
   const analyzeJob = (attempts = 1) => ({ id: JOB, round_id: ROUND, attempts });
-  const withRound = (attempts = 1, responses: unknown = [{ pseudonym: "A01", body: "Ja" }, { pseudonym: "A02", body: "Nein" }]) =>
+  const answerRow = (pseudonym: string, body: string) => ({ question_id: QUESTION, body, responses: { pseudonym, round_id: ROUND } });
+  // Answers per question (ADR 012): round_questions and response_answers, joined with the pseudonym.
+  const withRound = (attempts = 1, answers: unknown = [answerRow("A02", "Nein"), answerRow("A01", "Ja")], extra: Record<string, unknown[]> = {}) =>
     setAdmin(
       fakeClient({
         rpc: { claim_jobs: [{ data: [analyzeJob(attempts)] }] },
-        tables: { rounds: [{ data: { question: "Hotline testen?", context: null } }], responses: [{ data: responses }] },
+        tables: {
+          rounds: [{ data: { question: "Hotline testen?", context: null } }],
+          round_questions: [{ data: [{ id: QUESTION, body: "Hotline testen?" }] }],
+          response_answers: [{ data: answers }],
+          ...extra,
+        } as never,
       }),
     );
   const mapResult = {
-    map: { clusters: [{ title: "Dafür", kind: "consensus", summary: "S", source_ids: ["A01"] }], open_questions: [] },
+    map: {
+      clusters: [{ title: "Dafür", kind: "consensus", summary: "S", source_ids: ["A01"] }],
+      open_questions: [],
+      overview: { text: "Eine Person ist dafür.", source_ids: ["A01"] },
+    },
     provider: "gemini",
     model: "gemini-3.5-flash",
-    promptVersion: "v1",
+    promptVersion: "v2",
     ms: 1200,
     responseCount: 2,
     coveredByModel: 1,
+    raw: {},
+    failures: [],
   };
 
-  it("sends only pseudonyms and texts to AsyncMeet and stores the map", async () => {
+  it("sends only pseudonyms and texts to AsyncMeet and stores one map per question", async () => {
     const admin = withRound();
     vi.mocked(buildPerspectiveMap).mockResolvedValueOnce(mapResult as never);
 
     expect(await runAnalyzeJobs()).toEqual({ processed: 1, done: 1, failed: 0 });
-    expect(argsOf(admin, "responses", "select")).toEqual(["pseudonym, body"]);
+    expect(argsOf(admin, "response_answers", "select")).toEqual(["question_id, body, responses!inner(pseudonym, round_id)"]);
+    // Sorted by pseudonym, nothing but the question, pseudonyms and texts.
     expect(buildPerspectiveMap).toHaveBeenCalledWith({
       question: "Hotline testen?",
-      context: null,
       responses: [
         { id: "A01", text: "Ja" },
         { id: "A02", text: "Nein" },
       ],
     });
-    expect(argsOf(admin, "analyses", "upsert")).toEqual([
-      expect.objectContaining({ round_id: ROUND, job_id: JOB, prompt_version: "v1", response_count: 2, covered_count: 1 }),
-      { onConflict: "round_id" },
-    ]);
+    const [row, options] = argsOf(admin, "analyses", "upsert") as [{ map: { clusters: { question_id: string }[] } }, unknown];
+    expect(row).toEqual(
+      expect.objectContaining({ round_id: ROUND, job_id: JOB, prompt_version: "v2", response_count: 2, covered_count: 1 }),
+    );
+    expect(row.map.clusters.every((c) => c.question_id === QUESTION)).toBe(true);
+    expect(options).toEqual({ onConflict: "round_id" });
     expect(jobUpdate(admin).status).toBe("done");
   });
 
@@ -188,16 +206,7 @@ describe("runAnalyzeJobs", () => {
   });
 
   it("treats a failed save like a temporary error", async () => {
-    const admin = setAdmin(
-      fakeClient({
-        rpc: { claim_jobs: [{ data: [analyzeJob(1)] }] },
-        tables: {
-          rounds: [{ data: { question: "Q?", context: null } }],
-          responses: [{ data: [{ pseudonym: "A01", body: "Ja" }] }],
-          analyses: [{ error: { message: "db down" } }],
-        },
-      }),
-    );
+    const admin = withRound(1, [answerRow("A01", "Ja")], { analyses: [{ error: { message: "db down" } }] });
     vi.mocked(buildPerspectiveMap).mockResolvedValueOnce(mapResult as never);
     expect(await runAnalyzeJobs()).toEqual({ processed: 1, done: 0, failed: 1 });
     expect(jobUpdate(admin).error).toContain("gleich noch einmal");

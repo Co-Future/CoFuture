@@ -1,7 +1,7 @@
 // Pure planning logic for the office simulation: checks the scenario and schedules live events.
 // No network, no database: covered by tests/unit/simulation.test.ts.
 import { decisionSchema } from "@/lib/validation/decision";
-import { responseSchema } from "@/lib/validation/round";
+import { createExchangeSchema, saveAnswersSchema } from "@/lib/validation/round";
 import { liveRound, personas, rounds, teams, type Round, type Team } from "./scenario";
 
 export function teamOf(round: Round): Team {
@@ -39,16 +39,20 @@ export function scenarioProblems(): string[] {
     }
     const people = new Set(teamPeople(team));
     if (!people.has(round.by)) problems.push(`${where}: ${round.by} ist nicht im Team.`);
-    if (roleOf(round.by) === "guest") problems.push(`${where}: Gäste starten keine Runden.`);
-    if (round.question.length < 3 || round.question.length > 500) problems.push(`${where}: Frage hat eine ungültige Länge.`);
-    if ((round.context?.length ?? 0) > 4000) problems.push(`${where}: Kontext ist zu lang.`);
+    if (roleOf(round.by) === "guest") problems.push(`${where}: Gäste starten keinen Austausch.`);
+    // Same rules as "Austausch starten" (the deadline is checked against the clock at setup time).
+    if (!createExchangeSchema.safeParse({ questions: [{ body: round.question }], context: round.context }).success) {
+      problems.push(`${where}: Frage oder Kontext ist ungültig.`);
+    }
+    if (round.deadlineHours < 0 || round.deadlineHours > 60 * 24) problems.push(`${where}: Frist liegt außerhalb von 60 Tagen.`);
 
     const authors = round.answers.map((a) => a.by);
     if (new Set(authors).size !== authors.length) problems.push(`${where}: Eine Person antwortet zweimal.`);
     for (const answer of round.answers) {
       if (!people.has(answer.by)) problems.push(`${where}: ${answer.by} ist nicht im Team.`);
       for (const text of [answer.text, answer.revised].filter((t): t is string => t !== undefined)) {
-        if (!responseSchema.safeParse({ body: text }).success) problems.push(`${where}: Antwort von ${answer.by} ist ungültig.`);
+        const valid = saveAnswersSchema.safeParse({ answers: [{ questionId: crypto.randomUUID(), body: text }] }).success;
+        if (!valid || text.trim().length === 0) problems.push(`${where}: Antwort von ${answer.by} ist ungültig.`);
       }
       if (round.state !== "open" && (answer.live || answer.revised)) {
         problems.push(`${where}: Live-Antworten gehen nur in offenen Runden.`);

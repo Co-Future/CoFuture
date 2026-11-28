@@ -8,6 +8,9 @@ Die Versionen bis 0.10.1 wurden am 19.11.2026 nachträglich aus der Git-Historie
 
 ### Neu
 
+- Büro-Simulation für Tests (`pnpm sim:setup`, `sim:live`, `sim:reset`): eine erfundene Firma mit 21 Personen, 5 Teams und 11 Austauschen auf Staging. Sie startet Austausche und speichert Antworten wie die App (`create_exchange`, `save_answers`) und arbeitet nur ihre eigenen Analyse-Jobs ab
+- Testszenarien in `docs/testszenarien.md` und Unit-Tests für Routen, Jobs, Anbieter und Zugangslinks
+
 - Beschlussvorschläge: „Vorschlag von AsyncMeet“ im Beschlussformular formuliert bis zu zwei Beschlüsse mit Begründung und Verweis auf die Themengruppen. Übernehmen füllt das Formular, beschließen muss ein Mensch
 - Beschluss einsprechen: Die Aufnahme wird transkribiert und in Beschluss und Begründung geteilt
 - Gewichtung in der Zusammenfassung: je Punkt „5 von 8 Antworten · 63 %“ als Text, vom Code aus den Quellen gezählt statt von der KI, und je Frage „6 von 8 Gefragten haben geantwortet“

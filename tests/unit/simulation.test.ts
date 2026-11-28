@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildUserPrompt } from "@/prompts/v1/perspective-map";
+import { buildUserPrompt } from "@/prompts/v2/perspective-map";
 import { liveEvents, random, scenarioProblems, teamOf, teamPeople } from "@/simulation/plan";
 import { EMAIL_DOMAIN, emailOf, liveRound, PLAYER, personas, rounds, teams } from "@/simulation/scenario";
 
@@ -39,7 +39,6 @@ describe("office scenario", () => {
     const round = rounds.find((r) => r.key === "erp-golive")!;
     const prompt = buildUserPrompt({
       question: round.question,
-      context: round.context ?? null,
       responses: round.answers.map((a, i) => ({ id: `A${String(i + 1).padStart(2, "0")}`, text: a.text })),
     });
     expect(prompt.match(/<response /g)).toHaveLength(round.answers.length);
@@ -47,7 +46,7 @@ describe("office scenario", () => {
 
   it("gives the player something to answer and something to decide", () => {
     const mine = rounds.filter((r) => teamPeople(teamOf(r)).includes(PLAYER));
-    expect(mine.some((r) => r.state === "open" && !r.answers.some((a) => a.by === PLAYER))).toBe(true);
+    expect(mine.some((r) => r.state === "open" && r.by !== PLAYER && !r.answers.some((a) => a.by === PLAYER))).toBe(true);
     expect(mine.some((r) => r.state === "closed" && teamOf(r).lead === PLAYER)).toBe(true);
     // At least one team without the player shows that you only see your own teams.
     expect(teams.some((t) => !teamPeople(t).includes(PLAYER))).toBe(true);

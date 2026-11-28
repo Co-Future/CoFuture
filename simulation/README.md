@@ -33,26 +33,30 @@ pnpm sim:live
 pnpm sim:reset
 ```
 
-1. `sim:setup` baut die Firma auf, in etwa 2 bis 5 Minuten. Danach prüft es aus Sicht jeder Person: wer welche Teams sieht, ob Gäste Runden starten können, ob alle dieselbe Karte sehen und ob Beschlüsse nur im Team sichtbar sind. Am Ende steht, was auf dich wartet.
+1. `sim:setup` baut die Firma auf, in etwa 2 bis 5 Minuten. Danach prüft es aus Sicht jeder Person: wer welche Teams sieht, ob Gäste einen Austausch starten können, ob alle dieselbe Karte sehen und ob Beschlüsse nur im Team sichtbar sind. Am Ende steht, was auf dich wartet.
 2. Melde dich in der App als `alex@nordlicht.example.com` mit `SIMULATION_PASSWORD` an.
-3. `sim:live` lässt die Kolleginnen und Kollegen weiterarbeiten, während du klickst. Zurückgehaltene Antworten treffen ein, jemand ändert die eigene Antwort, Lesebestätigungen kommen. Eine kurze Runde zum Sommerfest läuft bis zur Frist, `pg_cron` schließt sie, danach erscheint die Perspektivenkarte.
+3. `sim:live` lässt die Kolleginnen und Kollegen weiterarbeiten, während du klickst. Zurückgehaltene Antworten treffen ein, jemand ändert die eigene Antwort, Lesebestätigungen kommen. Ein kurzer Austausch zum Sommerfest läuft bis zur Frist, `pg_cron` schließt ihn, danach erscheint die Perspektivenkarte.
 4. `sim:reset` löscht die Organisation und alle simulierten Konten. Danach kannst du neu aufbauen.
+
+**Wie die App:** Die Simulation startet jeden Austausch mit `create_exchange` und speichert Antworten mit `save_answers` (ADR 012). Wer einen Austausch startet, bekommt die Frage nur, wenn das Szenario eine Antwort von ihr oder ihm enthält (`asks_starter`). Staging teilen sich alle: Die Simulation baut deshalb nur die Perspektivenkarten ihrer eigenen Austausche und lässt fremde Jobs in Ruhe.
+
+Meldet `sim:live`, die Simulation stamme aus einer älteren Version, einmal `pnpm sim:reset` und `pnpm sim:setup` laufen lassen.
 
 Die Läufe benutzen das freie Kontingent von Gemini oder Groq. Pro Aufbau sind das 6 Analysen, pro Live-Lauf eine. An die KI gehen nur ausgedachte Texte.
 
 ## Die Firma
 
-**Nordlicht Logistik GmbH (Simulation):** 21 Personen, davon 2 Gäste, in 5 Teams und mit 11 Runden.
+**Nordlicht Logistik GmbH (Simulation):** 21 Personen, davon 2 Gäste, in 5 Teams und mit 11 Austauschen.
 
 | Team | Leitung | Worum es geht |
 | --- | --- | --- |
 | Geschäftsleitung | Sabine Hartmann (Owner) | Investitionsbudget 2027 (beschlossen), Risiken Q1 (offen) |
-| Projekt Lager Süd | **Alex Berger (du)** | Umzugstermin (geschlossen, wartet auf deinen Beschluss), Regalsystem (beschlossen) mit Folgerunde zur Einweisung, Schichtplan (offen) |
+| Projekt Lager Süd | **Alex Berger (du)** | Umzugstermin (geschlossen, wartet auf deinen Beschluss), Regalsystem (beschlossen) mit Folge-Austausch zur Einweisung, Schichtplan (offen) |
 | ERP-Umstellung Atlas | Jonas Wolff | Go-live am 1. März (geschlossen), Schulungen (offen). Gast: Mira Okafor, externe Beratung |
 | Kundenservice | Fatma Yıldız | Hotline bis 20:00 Uhr (beschlossen), Antwortvorlagen (offen, viele Sprachantworten) |
-| AG Hybrides Arbeiten | Carla Romano | Feste Bürotage (geschlossen), in `sim:live` die Runde zum Sommerfest |
+| AG Hybrides Arbeiten | Carla Romano | Feste Bürotage (geschlossen), in `sim:live` der Austausch zum Sommerfest |
 
-In den Runden stecken die schwierigen Fälle, die AsyncMeet sauber lösen muss:
+In den Austauschen stecken die schwierigen Fälle, die AsyncMeet sauber lösen muss:
 
 - **Einzelstimmen:** Alleinerziehender Lagerist ohne Wochenendbetreuung, Teilzeitkraft, für die „2 Bürotage“ zwei Drittel der Woche sind.
 - **Begründeter Widerspruch:** Arbeitssicherheit gegen den Umzugstermin vor der Brandschutzabnahme.
@@ -64,30 +68,30 @@ In den Runden stecken die schwierigen Fälle, die AsyncMeet sauber lösen muss:
 
 Als **Alex Berger**:
 
-1. Dashboard: Welche Runden warten auf deine Antwort? Erwartet: Risiken Q1, Atlas-Schulungen, Schichtplan, Einweisung.
-2. Beantworte die Risiken-Runde per Sprache. Erwartet: Transkript erscheint, Audio ist danach weg.
+1. Dashboard: Welche Austausche warten auf deine Antwort? Erwartet: Risiken Q1, Atlas-Schulungen, Schichtplan. Die Einweisung hast du selbst gestartet, deshalb geht die Frage nicht an dich (ADR 012).
+2. Beantworte den Austausch zu den Risiken per Sprache. Erwartet: Transkript erscheint, Audio ist danach weg.
 3. Umzugstermin: Lies die Perspektivenkarte. Sind die Einwände von Arbeitssicherheit und Betriebsrat und die Einzelstimme aus dem Lager sichtbar? Hat jede Aussage Quellen? Landet der Kaffeeautomat nicht als ernstes Thema?
-4. Beschließe den Umzugstermin mit Begründung und Verweis auf die Themen. Starte dann eine Folgerunde zur Wochenendbetreuung.
+4. Beschließe den Umzugstermin mit Begründung und Verweis auf die Themen. Starte dann einen Folge-Austausch zur Wochenendbetreuung.
 5. Atlas Go-live: Wurde die Prompt-Injection ignoriert? Du kannst hier nicht beschließen, das macht Jonas als Teamleitung.
 6. Kundenservice: Du bist nicht im Team. Du solltest es nirgends sehen.
-7. Starte `sim:live` und lass die Schichtplan-Runde offen. Die Antwortzahl steigt live, ohne Namen.
+7. Starte `sim:live` und lass den Austausch zum Schichtplan offen. Die Antwortzahl steigt live, ohne Namen.
 
 Mit anderen Rollen (gleiches Passwort):
 
 | Anmelden als | Was du prüfst |
 | --- | --- |
 | `sabine@…` (Owner) | Personenverwaltung, Zugangslinks, Rollen ändern. Bei den Auswertungen siehst du nicht mehr als alle anderen. |
-| `mira@…` (Gast) | Nur das Team ERP-Umstellung Atlas. Antworten geht, Runden starten nicht. |
+| `mira@…` (Gast) | Nur das Team ERP-Umstellung Atlas. Antworten geht, einen Austausch starten nicht. |
 | `lukas@…` (Mitglied) | Gleiche Karte wie Alex, eigene Antworten als „deine Antwort“ markiert |
 | `jonas@…` (Teamleitung ERP) | Go-live beschließen, danach steigt die Lesebestätigung bei den anderen |
 
-Was dir auffällt, als Issue mit dem Kürzel der Runde, z. B. `lager-termin`, eintragen.
+Was dir auffällt, als Issue mit dem Kürzel des Austauschs, z. B. `lager-termin`, eintragen.
 
 ## Aufbau
 
 | Datei | Inhalt |
 | --- | --- |
-| `scenario.ts` | Personen, Teams, Runden, Antworten, Beschlüsse. Hier ergänzt du neue Situationen. |
+| `scenario.ts` | Personen, Teams, Austausche (je eine Frage an alle), Antworten, Beschlüsse. Hier ergänzt du neue Situationen. |
 | `plan.ts` | Prüft das Szenario gegen die Datenbankregeln, plant die Live-Ereignisse (ohne Netz, getestet in `tests/unit/simulation.test.ts`) |
 | `engine.ts` | Aufbau, Live-Modus, Aufräumen gegen Supabase |
 | `*.sim.ts` | Einstieg für `pnpm sim:*` (laufen über Vitest, Konfiguration `vitest.simulation.config.mts`) |

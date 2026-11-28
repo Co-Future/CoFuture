@@ -20,36 +20,42 @@ describe(`Simulation „${COMPANY}“`, () => {
     }
   });
 
-  it("guests cannot start rounds", async () => {
+  it("guests cannot start an exchange", async () => {
     const guest = personas.find((p) => p.role === "guest")!;
     const team = teams.find((t) => t.members.includes(guest.slug))!;
-    const { error } = await (await as(guest.slug))
-      .from("rounds")
-      .insert({ team_id: state.teams[team.key]!, question: "Darf ich das?", deadline: new Date(Date.now() + 3_600_000).toISOString() });
+    const { error } = await (await as(guest.slug)).rpc("create_exchange", {
+      p_team_id: state.teams[team.key]!,
+      p_questions: [{ body: "Darf ich das?" }],
+    });
     expect(error).not.toBeNull();
   });
 
-  it("open rounds show the number of answers to all, but never who answered", async () => {
+  it("open exchanges show the number of answers to all, but only your own answer", async () => {
     for (const round of rounds.filter((r) => r.state === "open")) {
       const viewer = await as(teamOf(round).lead);
       const { data: count } = await viewer.rpc("round_response_count", { p_round_id: state.rounds[round.key]! });
       expect(count, round.key).toBe(round.answers.filter((a) => !a.live).length);
-      const { data: visible } = await viewer.from("round_responses").select("pseudonym, is_own").eq("round_id", state.rounds[round.key]!);
+      const { data: visible } = await viewer.from("round_answers").select("pseudonym, is_own").eq("round_id", state.rounds[round.key]!);
       expect(visible?.every((r) => r.is_own), round.key).toBe(true);
     }
   });
 
-  it("closed rounds show every answer with a pseudonym, the same for everyone in the team", async () => {
+  it("closed exchanges show every answer under its question, the same for everyone in the team", async () => {
     for (const round of rounds.filter((r) => r.state !== "open")) {
       const views = await Promise.all(
         teamPeople(teamOf(round)).map(async (slug) => {
-          const { data } = await (await as(slug)).from("round_responses").select("pseudonym, body").eq("round_id", state.rounds[round.key]!).order("pseudonym");
+          const { data } = await (await as(slug))
+            .from("round_answers")
+            .select("question_id, pseudonym, author_name, body")
+            .eq("round_id", state.rounds[round.key]!)
+            .order("pseudonym");
           return JSON.stringify(data);
         }),
       );
       expect(new Set(views).size, round.key).toBe(1);
-      const answers = JSON.parse(views[0]!) as { pseudonym: string }[];
+      const answers = JSON.parse(views[0]!) as { question_id: string; pseudonym: string }[];
       expect(answers.map((a) => a.pseudonym)).toEqual(round.answers.map((_, i) => `A${String(i + 1).padStart(2, "0")}`));
+      expect(answers.every((a) => a.question_id === state.questions[round.key]), round.key).toBe(true);
     }
   });
 
@@ -76,7 +82,8 @@ describe(`Simulation „${COMPANY}“`, () => {
     log("");
     log(`Fertig. Melde dich an als ${emailOf(PLAYER)} mit SIMULATION_PASSWORD aus .env.local.`);
     log("Wartet auf deine Antwort:");
-    for (const r of mine.filter((r) => r.state === "open" && !r.answers.some((a) => a.by === PLAYER))) log(`  - ${r.question}`);
+    // Whoever starts an exchange is not asked their own question (ADR 012), so those are left out.
+    for (const r of mine.filter((r) => r.state === "open" && r.by !== PLAYER && !r.answers.some((a) => a.by === PLAYER))) log(`  - ${r.question}`);
     log("Wartet auf deinen Beschluss:");
     for (const r of mine.filter((r) => r.state === "closed" && (r.by === PLAYER || teamOf(r).lead === PLAYER))) log(`  - ${r.question}`);
     log("Danach: pnpm sim:live, dann antworten die Kolleginnen und Kollegen, während du zuschaust.");
