@@ -54,6 +54,7 @@ Werte für `.env.local` kommen aus den Dashboards von Supabase, Groq und Gemini,
 | `GEMINI_API_KEY` | Perspektivenkarte | für die Karte (sonst nur Groq) |
 | `LLM_PROVIDER` | `groq` stellt Groq vor Gemini | nein |
 | `WORKER_SECRET` | Schutz für `/api/worker`, mindestens 16 Zeichen | nein |
+| `SIMULATION_PASSWORD`, `SIMULATION_MINUTES` | Büro-Simulation: gemeinsames Passwort der simulierten Konten (mindestens 8 Zeichen), Dauer von `sim:live` in Minuten (Standard 15) | nur für die Simulation |
 
 ## Befehle
 
@@ -64,6 +65,7 @@ Werte für `.env.local` kommen aus den Dashboards von Supabase, Groq und Gemini,
 | `pnpm typecheck` | Routen-Typen erzeugen und TypeScript prüfen |
 | `pnpm test` | Unit-Tests, ohne Netz |
 | `pnpm test:integration` | Tests gegen Staging (legt Wegwerf-Nutzer an und löscht sie danach wieder) |
+| `pnpm sim:setup`, `sim:live`, `sim:reset` | Büro-Simulation auf Staging aufbauen, live weiterlaufen lassen, löschen ([`simulation/`](../simulation/README.md)) |
 | `pnpm build` | Produktions-Build |
 | `pnpm docs:check` | Doku, Version und Changelog prüfen (läuft auch in der CI) |
 | `pnpm db:push` | Migrationen nach Staging spielen (braucht `supabase login`) |

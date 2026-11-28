@@ -87,10 +87,11 @@ Stand 18.11.2026, Version 0.11.0. AsyncMeet läuft von Anfang bis Ende: Organisa
 
 - [ ] Prod-Datenbank `cofuture-prod` einrichten. Dort sind noch keine Migrationen, die App läuft gegen Staging.
 - [ ] Vercel-Schutz für Preview-Links ausschalten, damit alle sie ohne Vercel-Login öffnen können.
-- [x] Integrationstests für die Organisations-Funktionen (`tests/integration/organizations.test.ts`, `tests/integration/invitations.test.ts`).
-- [ ] `pg_cron` ruft `/api/worker` als Sicherheitsnetz auf, sobald die Produktions-URL fest steht. Bis dahin startet die Analyse, sobald jemand die Rundenseite öffnet.
-- [ ] `GEMINI_API_KEY` und `LLM_PROVIDER` in Vercel prüfen. Bis 17.11.2026 liefen alle Perspektivenkarten über die Reserve Groq. Warum Gemini ausfällt, steht jetzt im Analyse-Job unter `result.failures`.
-- [ ] Playwright-E2E-Tests im Repo.
+- [x] Integrationstests für die Organisations-Funktionen (`tests/integration/organizations.test.ts`).
+- [ ] `pg_cron` ruft `/api/worker` als Sicherheitsnetz auf, sobald die Produktions-URL fest steht.
+- [x] Büro-Simulation zum Testen in der App: 21 Personen, 5 Teams, 11 Runden, Live-Modus ([`simulation/`](simulation/README.md)).
+- [x] Testszenarien für alle bisherigen Funktionen mit Zuordnung zu den Tests ([`docs/testszenarien.md`](docs/testszenarien.md)).
+- [ ] Playwright-E2E-Tests im Repo (Grundlage: manuelle Szenarien und Demo-Durchlauf in `docs/testszenarien.md`).
 - [ ] Zuständigkeiten im Team festlegen und hier eintragen (wer verantwortet welchen Bereich).
 
 ---
@@ -99,16 +100,147 @@ Stand 18.11.2026, Version 0.11.0. AsyncMeet läuft von Anfang bis Ende: Organisa
 
 | Thema | Link |
 | --- | --- |
-| Übersicht: wo steht was, was muss ich anpassen | [docs/README.md](docs/README.md) |
-| **Tech-Stack** mit Änderungsprotokoll | [docs/tech-stack.md](docs/tech-stack.md) |
-| **Architektur** mit Schaubildern (System, Ablauf, Jobs, Datenmodell) | [docs/architecture.md](docs/architecture.md) |
-| **Geplante Funktionen** und was sie können sollen | [docs/roadmap.md](docs/roadmap.md) |
-| API-Endpunkte | [docs/api.md](docs/api.md) |
-| Architekturentscheidungen (ADR) | [docs/adr/](docs/adr/README.md) |
-| Neu im Team, lokal einrichten | [docs/setup.md](docs/setup.md) |
-| Betrieb: Datenbank, Testkonten, KI-Pipeline | [docs/operations.md](docs/operations.md) |
-| Versionen und Releases | [docs/versioning.md](docs/versioning.md), [CHANGELOG.md](CHANGELOG.md) |
-| Regeln für alle, auch Claude Code | [CLAUDE.md](CLAUDE.md) |
+| Sprache | TypeScript (strict) |
+| Frontend | Next.js 16 (App Router, `cacheComponents`), React 19, Tailwind CSS 4 mit eigenen Design-Tokens, lucide-react |
+| API | Next.js Route Handlers (REST), Zod 4, einheitliches Fehlerformat ([`docs/api.md`](docs/api.md)) |
+| Datenbank | Supabase Postgres (Frankfurt), Row Level Security, `pg_cron`, Realtime |
+| Auth | Supabase Auth (E-Mail und Passwort), `@supabase/ssr`, einmalige Zugangslinks, Schutz über `proxy.ts` |
+| Storage | Supabase Storage, privater Bucket `voice`, Upload direkt aus dem Browser |
+| Jobs | Tabelle `analysis_jobs`, Start per `after()`, Sicherheitsnetz `/api/worker` |
+| Speech-to-Text | Whisper large-v3-turbo über Groq, Reserve Gemini (`lib/stt/`) |
+| Sprachmodell | Gemini 3.5 Flash mit Structured Output, Reserve Groq (`lib/ai/`) |
+| Hosting | Vercel Hobby (Frankfurt) und Supabase Free (EU) |
+| Tests | Vitest (Unit und Integration gegen Staging), GitHub Actions |
+
+Begründungen stehen in den [Architekturentscheidungen](docs/adr/).
+
+### Ablauf einer Runde
+
+```txt
+Browser                         Next.js (Vercel)                    Supabase (Frankfurt)
+───────                         ────────────────                    ────────────────────
+Runde anlegen ───────────────▶  POST /api/teams/{id}/rounds ──────▶ rounds (RLS)
+Text antworten ──────────────▶  PUT  /api/rounds/{id}/response ───▶ responses (Pseudonym A01 …)
+Sprache aufnehmen
+  └─ Upload direkt ──────────────────────────────────────────────▶ Storage-Bucket "voice" (privat)
+  └─ Auftrag ────────────────▶  POST /api/rounds/{id}/voice ──────▶ analysis_jobs (transcribe)
+                                after(): lib/jobs/transcribe.ts
+                                  └─ lib/stt (Groq Whisper, Reserve Gemini)
+                                  └─ Text in Job, Audio löschen
+  ◀── Realtime: Transkript da, korrigieren, speichern ─────────────
+Frist vorbei / Runde schließen                                     pg_cron oder PATCH → rounds.status = closed
+                                                                    Trigger legt analysis_jobs (analyze) an
+Rundenseite öffnen ──────────▶  POST /api/rounds/{id}/analysis
+                                after(): lib/jobs/analyze.ts
+                                  └─ lib/ai/perspective-map.ts (nur Pseudonyme und Texte)
+                                  └─ Quell-IDs prüfen, Rest → "Nicht zugeordnet"
+                                                                    analyses (eine Karte pro Runde)
+  ◀── Realtime: Karte erscheint ohne Neuladen ─────────────────────
+Rückfrage / Folgerunde ──────▶  POST /api/teams/{id}/rounds ──────▶ rounds.parent_round_id
+Beschluss festhalten ────────▶  POST /api/rounds/{id}/decision ───▶ decide_round(): decisions,
+                                                                    rounds.status = decided
+Gelesen bestätigen ──────────▶  POST /api/decisions/{id}/read ────▶ decision_reads (nur eigene)
+```
+
+### Regeln im Code
+
+- **Rechte liegen in der Datenbank.** Jede Tabelle hat Row Level Security. Server-Code mit Admin-Rechten (`lib/db/admin.ts`) nur in Jobs, Worker und Zugangslinks.
+- **Schwere Arbeit läuft als Job.** Transkription und Analyse laufen nie im Request, sondern über `analysis_jobs`. `claim_jobs()` sorgt dafür, dass jeder Auftrag nur einmal läuft.
+- **Mensch entscheidet.** Beschlüsse schreibt immer eine Person (Ersteller der Runde oder Teamleitung). „Entschieden“ gibt es nur zusammen mit einem Beschluss, Beschlüsse sind danach unveränderlich. Lesebestätigungen zählen nur, ohne Namen.
+- **Belegbar.** Jede Aussage der Karte braucht eine gültige Quell-ID. Was das Modell nicht einordnet, landet sichtbar unter „Nicht zugeordnet“. Abdeckung immer 100 %.
+- **Datensparsam.** An die KI gehen nur Pseudonyme und Antworttexte. Audio wird nach der Transkription gelöscht, spätestens nach 24 Stunden. Von Zugangslinks wird nur der Hash gespeichert.
+
+### Repo-Struktur
+
+```txt
+app/
+  (auth)/                login, registrieren (Organisation anlegen), zugang/[token]
+  app/                   geschützter Bereich: Übersicht, Teams, Runden, Organisation, Kommt noch
+  api/                   REST-Endpunkte (docs/api.md)
+components/
+  app-shell/             Seitenleiste, Organisations-Menü, Menüpunkte
+  auth/, organizations/, teams/, rounds/, decisions/
+  perspective-map.tsx    Perspektivenkarte
+  ui/form.tsx            Felder, Buttons, Fehlermeldungen
+lib/
+  ai/, stt/              KI-Adapter (LLM, Speech-to-Text) und Pipeline
+  jobs/                  Hintergrundaufträge: transcribe.ts, analyze.ts
+  db/                    Supabase-Clients (Browser, Server, Admin), Realtime, generierte Typen
+  organizations/, teams/ aktuelle Organisation, Zugangslinks, eigene Teams
+  api/, auth/, validation/
+prompts/v1/              versionierte Prompts
+supabase/migrations/     alle Datenbankänderungen als SQL
+eval/poc/                KI-Proof-of-Concept mit Testdaten und Bericht
+simulation/              Büro-Simulation: erfundene Firma zum Testen in der App
+tests/                   unit/ (mit support/fake-supabase.ts), integration/, fixtures/
+docs/                    adr/, api.md, testszenarien.md
+```
+
+---
+
+## Lokal einrichten
+
+Voraussetzungen: Node.js 22 (`.nvmrc`), pnpm über corepack, Zugang zum Supabase-Projekt `cofuture-staging`.
+
+```bash
+git clone https://github.com/Co-Future/CoFuture.git
+cd CoFuture
+corepack pnpm install
+cp .env.example .env.local
+corepack pnpm dev            # http://localhost:3000
+```
+
+Werte für `.env.local` kommen aus den Dashboards von Supabase, Groq und Gemini, nie ins Repo:
+
+| Variable | Wofür | Pflicht |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Login, Daten lesen und schreiben | ja |
+| `SUPABASE_SECRET_KEY` | Jobs, Worker, Personen anlegen, Zugangslinks (nur Server) | für Sprache, Karte, Organisationen |
+| `GROQ_API_KEY` | Transkription, Reserve-LLM | für Sprache |
+| `GEMINI_API_KEY` | Perspektivenkarte | für die Karte (sonst nur Groq) |
+| `LLM_PROVIDER` | `groq` stellt Groq vor Gemini | nein |
+| `WORKER_SECRET` | Schutz für `/api/worker`, mindestens 16 Zeichen | nein |
+
+| Befehl | Zweck |
+| --- | --- |
+| `pnpm dev` | Dev-Server |
+| `pnpm lint` | ESLint |
+| `pnpm typecheck` | Routen-Typen erzeugen und TypeScript prüfen |
+| `pnpm test` | Unit-Tests, ohne Netz (Routen und Jobs mit nachgebautem Supabase-Client) |
+| `pnpm test:integration` | Tests gegen Staging (legt Wegwerf-Nutzer an und löscht sie danach wieder) |
+| `pnpm sim:setup`, `sim:live`, `sim:reset` | Büro-Simulation auf Staging aufbauen, live weiterlaufen lassen, löschen ([`simulation/`](simulation/README.md)) |
+| `pnpm build` | Produktions-Build |
+| `pnpm db:push` | Migrationen nach Staging spielen (braucht `supabase login`) |
+| `pnpm db:types` | `lib/db/types.ts` aus Staging neu erzeugen |
+
+> **Repo im iCloud-Ordner?** iCloud lagert Dateien aus `node_modules` aus, dann hängen Lint und Build. Abhilfe steht in [`CLAUDE.md`](CLAUDE.md#repo-im-icloud-ordner). Besser: außerhalb von iCloud klonen.
+
+---
+
+## Betrieb
+
+| Umgebung | Code | Datenbank |
+| --- | --- | --- |
+| Produktion | `main`, automatisch über Vercel | derzeit `cofuture-staging` |
+| Preview | jeder PR bekommt eine eigene Vercel-URL | `cofuture-staging` |
+| Prod-Datenbank | – | `cofuture-prod` (noch nicht eingerichtet) |
+
+**Datenbank ändern**
+
+1. Neue Datei `supabase/migrations/<JJJJMMTTHHMMSS>_<name>.sql` anlegen. Bestehende Migrationen nie ändern.
+2. Auf Staging einspielen (`pnpm db:push` oder über den Supabase-Connector), danach Typen neu erzeugen.
+3. Liegt die Version in Supabase anders als der Dateiname, die Datei auf die Version umbenennen.
+4. RLS für jede neue Tabelle mitliefern und in `tests/integration/` testen.
+5. Migration einspielen, **bevor** der Code auf `main` geht.
+
+**Testkonten:** Integrationstests legen Konten `cofuture.test+…@gmail.com` an und löschen sie nach jedem Testfile wieder (braucht `SUPABASE_SECRET_KEY`). Als Sicherheitsnetz löscht der `pg_cron`-Job `purge-test-users` stündlich alle Testkonten, die älter als eine Stunde sind.
+
+**KI-Pipeline erweitern**
+
+- Prompts nie überschreiben: neue Version unter `prompts/v2/` anlegen. Jede Analyse speichert ihre `prompt_version`.
+- Anbieter und Modelle nur in `lib/ai/llm.ts` bzw. `lib/stt/index.ts` ändern.
+- Ausgaben laufen durch `lib/ai/schema.ts` und `finalizeMap()`, Tests in `tests/unit/analysis.test.ts`.
+- An Gratis-Tarife gehen nur ausgedachte Testdaten.
 
 ---
 
