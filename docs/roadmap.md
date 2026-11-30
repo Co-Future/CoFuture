@@ -15,7 +15,7 @@ Die Ideen aus dem Team (Tom, #47) sind hier eingearbeitet: neue Einträge für B
 | [7c](#7c-asyncmeet-ausbauen-mehrere-fragen-gewichtung-beschlussvorschläge) | AsyncMeet ausbauen | mehrere Fragen, Gewichtung der Sichten, Beschlussvorschläge mit Belegen | MVP | fertig |
 | [8](#8-wissensspeicher-mvp) | Wissensspeicher | Beschlüsse und Ergebnisse durchsuchen, Fragen mit Belegen beantworten | MVP | fertig |
 | [9](#9-rückkanal-mvp) | Rückkanal | Fragen und Hinweise an die Leitung, Antworten für alle sichtbar | MVP | fertig |
-| [10](#10-formen-anonyme-runden-und-nachvollziehbare-beschlüsse) | Formen und anonyme Runden | Frage, Austausch, Abfrage und Abstimmung, mit Namen oder anonym, Beschlüsse mit ihrem Weg | Danach | Konzept freigegeben |
+| [10](#10-formen-anonyme-runden-und-nachvollziehbare-beschlüsse) | Formen und anonyme Runden | Frage, Austausch, Abfrage und Abstimmung, mit Namen oder anonym, Beschlüsse mit ihrem Weg | Danach | 10a umgesetzt, 10b und **10c (Pflicht)** offen |
 | [–](#benachrichtigungen) | Benachrichtigungen | Hinweise zu neuen Austauschen, Fristen und Beschlüssen in der App und per E-Mail | Danach | offen |
 | [–](#statusrunden) | Statusrunden | wiederkehrende Kurzrunden mit Zusammenfassung zu Fortschritt und Blockern | Danach | offen |
 | [–](#ki-pipeline-für-prozesse-und-anforderungen) | KI-Pipeline erweitern | Prozesse, Use Cases, Probleme und Anforderungen erkennen, Deutung als solche markiert | Danach | offen |
@@ -77,19 +77,40 @@ Festgelegt (Luca, 30.11.2026): Alle im Team dürfen antworten, Antworten der Tea
 
 ### 10. Formen, anonyme Runden und nachvollziehbare Beschlüsse
 
-Konzept freigegeben (Constantin, 30.11.2026), noch nicht umgesetzt. Alle Regeln stehen in [ADR 014](adr/014-formen-anonyme-runden.md).
+Konzept freigegeben (Constantin, 30.11.2026). Alle Regeln stehen in [ADR 014](adr/014-formen-anonyme-runden.md).
 
-- Vier Formen: Frage, Austausch, Abfrage und Abstimmung
-- Austausch, Abfrage und Abstimmung mit Namen oder anonym, Ergebnisse anonymer Runden erst ab 5 Teilnehmenden und 5 Antworten je Frage
-- Beteiligung wie „8 von 10“ mit fester Zahl der Gefragten, getrennt von Auswahl, Stimmen und Erwähnungen
-- Abstimmungen mit fester Mehrheitsregel und Mindestbeteiligung
-- Jeder Beschluss zeigt, wie er zustande kam
-- Schritte bauen aufeinander auf und sind in beide Richtungen verlinkt
-- Der Wissensspeicher nimmt auch Ergebnisse von Abfragen und Abstimmungen auf, auch abgelehnte Vorschläge. Bei Beschlüssen steht, wie sie zustande kamen. Einzelne Antworten und Stimmen kommen nicht hinein.
+#### 10a. Vier Formen mit Namen
 
-**Vorher nötig:** Zugriffsrechte prüfen und bei Bedarf korrigieren. Ohne diesen Schritt gibt es keine anonymen Runden.
+- Vier Formen: Frage, Austausch, Abfrage und Abstimmung, Auswahl über „Was möchtest du erreichen?“ *Fertig.*
+- Beteiligung wie „8 von 10“ mit fester Zahl der Gefragten, getrennt von Auswahl, Stimmen und Erwähnungen *Fertig.*
+- Abstimmungen mit fester Mehrheitsregel und Mindestbeteiligung. Nur angenommene Vorschläge werden zum Beschluss, der Text bleibt wie abgestimmt. *Fertig.*
+- „So kam der Beschluss zustande“. Bei älteren Beschlüssen steht „nicht erfasst“. *Fertig.*
+- Schritte in beide Richtungen verlinkt, offene Punkte aus der Zusammenfassung lassen sich übernehmen *Fertig.*
+- Beschlussvorschläge von AsyncMeet und Antworten aus Abfragen direkt als Vorschlag für eine Abstimmung übernehmen *(offen)*
 
-**Umsetzung:** Supabase mit RLS für Rechte, Zählung im Code. Datenmodell, API und kleine PRs vor dem Start festlegen.
+#### 10b. Anonyme Runden (offen)
+
+- Austausch, Abfrage und Abstimmung wahlweise anonym, Ergebnisse erst ab 5 Teilnehmenden und 5 Antworten je Frage
+- Abstimmungen sind dann standardmäßig anonym. Bis dahin laufen alle Formen mit Namen, das steht vor dem Antworten dabei.
+- **Vorher nötig:** Zugriffsrechte abschließend prüfen. Ein Beschluss darf in einem gemischten Austausch keine Inhalte gezielter Fragen zeigen. Backups, Protokolle und Transkriptions-Jobs klären.
+- **Achtung:** Die alte Spalte `rounds.anonymous` steht überall auf `true`, obwohl Namen sichtbar sind. Sie sagt nichts über die Anonymität aus und darf dafür nicht verwendet werden.
+
+#### 10c. Wissensspeicher (Pflicht, offen)
+
+**Diese Aufgabe muss noch jemand übernehmen, sie ist niemandem zugeteilt.** Ohne sie fehlen die Ergebnisse von Abfragen und Abstimmungen in Suche und KI-Antworten. Festgehaltene Beschlüsse werden wie bisher aufgenommen, aber ohne Zahlen und ohne ihren Weg. Die Regeln stehen in [ADR 014](adr/014-formen-anonyme-runden.md#wissensspeicher).
+
+- [ ] Abfragen: ein Eintrag je Frage mit Auswahl, Zahl der Antworten und Beteiligung
+- [ ] Abstimmungen: ein Eintrag mit Vorschlag, Stimmen, Regel und Ergebnis, **auch wenn der Vorschlag nicht angenommen wurde**
+- [ ] Beschlüsse: aufnehmen, wie sie zustande kamen, und mit ihrer Abstimmung verlinken
+- [ ] Keine Einträge aus Fragen. Keine einzelnen Antworten oder Stimmen, keine Namen von Teilnehmenden, keine Kommentare, keine leeren Ergebnisse.
+- [ ] Sichtbarkeit genau wie im Original. Bereits geschlossene Abfragen und Abstimmungen nachtragen, ohne Zahlen zu schätzen.
+- [ ] KI-Antworten: Der Code gleicht Zahlen und Ergebnisse mit der zitierten Quelle ab und verwirft Abweichungen.
+- [ ] Neue Arten in Suche, Anzeige und KI-Antworten, dazu Integrationstests für Rechte und Inhalte
+- [ ] Sobald es anonyme Runden gibt: Die Datenbank prüft die 5er-Schwellen **vor** dem Speichern.
+
+**Einstieg:** Die festen Zahlen stehen in `rounds` (`asked_count`, `answered_count`, `vote_accepted`, `majority`, `quorum_percent`), `round_questions` (`options`, `option_counts`, `answered_count`) und `decisions` (`path` und Zahlen). `freeze_round_result()` speichert die Ergebnisse beim Schließen. Anpassen: Enum `knowledge_kind`, Aufnahme per Trigger wie in `sync_analysis_knowledge()` und `on_decision_knowledge()`, `can_see_knowledge()`, `lib/knowledge/search.ts`, `lib/ai/knowledge-answer.ts` und `components/knowledge/`.
+
+**Fertig, wenn:** Die Frage „Wie wurde das beschlossen?“ die richtigen Zahlen mit Quelle liefert, abgelehnte Vorschläge zu finden sind und Integrationstests zeigen, dass niemand mehr sieht als im Original.
 
 ### Benachrichtigungen
 

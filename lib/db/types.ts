@@ -202,34 +202,58 @@ export type Database = {
       }
       decisions: {
         Row: {
+          answered_count: number | null
+          asked_count: number | null
           body: string
           cluster_refs: number[]
           created_at: string
           decided_by: string | null
           id: string
+          majority: Database["public"]["Enums"]["majority_rule"] | null
+          path: Database["public"]["Enums"]["round_form"] | null
+          quorum_percent: number | null
           rationale: string
           round_id: string
           team_id: string
+          votes_abstain: number | null
+          votes_no: number | null
+          votes_yes: number | null
         }
         Insert: {
+          answered_count?: number | null
+          asked_count?: number | null
           body: string
           cluster_refs?: number[]
           created_at?: string
           decided_by?: string | null
           id?: string
+          majority?: Database["public"]["Enums"]["majority_rule"] | null
+          path?: Database["public"]["Enums"]["round_form"] | null
+          quorum_percent?: number | null
           rationale: string
           round_id: string
           team_id: string
+          votes_abstain?: number | null
+          votes_no?: number | null
+          votes_yes?: number | null
         }
         Update: {
+          answered_count?: number | null
+          asked_count?: number | null
           body?: string
           cluster_refs?: number[]
           created_at?: string
           decided_by?: string | null
           id?: string
+          majority?: Database["public"]["Enums"]["majority_rule"] | null
+          path?: Database["public"]["Enums"]["round_form"] | null
+          quorum_percent?: number | null
           rationale?: string
           round_id?: string
           team_id?: string
+          votes_abstain?: number | null
+          votes_no?: number | null
+          votes_yes?: number | null
         }
         Relationships: [
           {
@@ -757,6 +781,8 @@ export type Database = {
       response_answers: {
         Row: {
           body: string
+          choice: number[] | null
+          comment: string | null
           id: string
           question_id: string
           response_id: string
@@ -764,6 +790,8 @@ export type Database = {
         }
         Insert: {
           body: string
+          choice?: number[] | null
+          comment?: string | null
           id?: string
           question_id: string
           response_id: string
@@ -771,6 +799,8 @@ export type Database = {
         }
         Update: {
           body?: string
+          choice?: number[] | null
+          comment?: string | null
           id?: string
           question_id?: string
           response_id?: string
@@ -913,6 +943,36 @@ export type Database = {
           },
         ]
       }
+      round_question_asked: {
+        Row: {
+          question_id: string
+          user_id: string
+        }
+        Insert: {
+          question_id: string
+          user_id: string
+        }
+        Update: {
+          question_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "round_question_asked_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "round_questions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "round_question_asked_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       round_question_targets: {
         Row: {
           question_id: string
@@ -945,26 +1005,41 @@ export type Database = {
       }
       round_questions: {
         Row: {
+          answer_type: Database["public"]["Enums"]["answer_type"]
+          answered_count: number | null
+          asked_count: number | null
           asks_starter: boolean
           body: string
           created_at: string
           id: string
+          option_counts: number[] | null
+          options: string[]
           position: number
           round_id: string
         }
         Insert: {
+          answer_type?: Database["public"]["Enums"]["answer_type"]
+          answered_count?: number | null
+          asked_count?: number | null
           asks_starter?: boolean
           body: string
           created_at?: string
           id?: string
+          option_counts?: number[] | null
+          options?: string[]
           position: number
           round_id: string
         }
         Update: {
+          answer_type?: Database["public"]["Enums"]["answer_type"]
+          answered_count?: number | null
+          asked_count?: number | null
           asks_starter?: boolean
           body?: string
           created_at?: string
           id?: string
+          option_counts?: number[] | null
+          options?: string[]
           position?: number
           round_id?: string
         }
@@ -981,42 +1056,60 @@ export type Database = {
       rounds: {
         Row: {
           anonymous: boolean
+          answered_count: number | null
+          asked_count: number | null
           closed_at: string | null
           context: string | null
           created_at: string
           created_by: string | null
           deadline: string | null
+          form: Database["public"]["Enums"]["round_form"]
           id: string
+          majority: Database["public"]["Enums"]["majority_rule"] | null
           parent_round_id: string | null
           question: string
+          quorum_percent: number | null
           status: Database["public"]["Enums"]["round_status"]
           team_id: string
+          vote_accepted: boolean | null
         }
         Insert: {
           anonymous?: boolean
+          answered_count?: number | null
+          asked_count?: number | null
           closed_at?: string | null
           context?: string | null
           created_at?: string
           created_by?: string | null
           deadline?: string | null
+          form?: Database["public"]["Enums"]["round_form"]
           id?: string
+          majority?: Database["public"]["Enums"]["majority_rule"] | null
           parent_round_id?: string | null
           question: string
+          quorum_percent?: number | null
           status?: Database["public"]["Enums"]["round_status"]
           team_id: string
+          vote_accepted?: boolean | null
         }
         Update: {
           anonymous?: boolean
+          answered_count?: number | null
+          asked_count?: number | null
           closed_at?: string | null
           context?: string | null
           created_at?: string
           created_by?: string | null
           deadline?: string | null
+          form?: Database["public"]["Enums"]["round_form"]
           id?: string
+          majority?: Database["public"]["Enums"]["majority_rule"] | null
           parent_round_id?: string | null
           question?: string
+          quorum_percent?: number | null
           status?: Database["public"]["Enums"]["round_status"]
           team_id?: string
+          vote_accepted?: boolean | null
         }
         Relationships: [
           {
@@ -1126,6 +1219,8 @@ export type Database = {
         Row: {
           author_name: string | null
           body: string | null
+          choice: number[] | null
+          comment: string | null
           id: string | null
           is_own: boolean | null
           pseudonym: string | null
@@ -1308,6 +1403,19 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      create_round: {
+        Args: {
+          p_context?: string
+          p_deadline?: string
+          p_form: Database["public"]["Enums"]["round_form"]
+          p_majority?: Database["public"]["Enums"]["majority_rule"]
+          p_parent_round_id?: string
+          p_questions: Json
+          p_quorum_percent?: number
+          p_team_id: string
+        }
+        Returns: string
+      }
       create_team: {
         Args: { p_name: string; p_organization_id?: string }
         Returns: {
@@ -1332,14 +1440,22 @@ export type Database = {
           p_round_id: string
         }
         Returns: {
+          answered_count: number | null
+          asked_count: number | null
           body: string
           cluster_refs: number[]
           created_at: string
           decided_by: string | null
           id: string
+          majority: Database["public"]["Enums"]["majority_rule"] | null
+          path: Database["public"]["Enums"]["round_form"] | null
+          quorum_percent: number | null
           rationale: string
           round_id: string
           team_id: string
+          votes_abstain: number | null
+          votes_no: number | null
+          votes_yes: number | null
         }
         SetofOptions: {
           from: "*"
@@ -1391,6 +1507,7 @@ export type Database = {
           team_names: string[]
         }[]
       }
+      my_waiting_rounds: { Args: never; Returns: string[] }
       organization_invitations_list: {
         Args: { p_org_id: string }
         Returns: {
@@ -1442,8 +1559,27 @@ export type Database = {
         Args: { p_round_id: string }
         Returns: boolean
       }
+      round_participation: {
+        Args: { p_round_ids: string[] }
+        Returns: {
+          answered: number
+          asked: number
+          round_id: string
+        }[]
+      }
       round_response_count: { Args: { p_round_id: string }; Returns: number }
       round_safe_title: { Args: { p_round_id: string }; Returns: string }
+      round_steps_before: {
+        Args: { p_round_id: string }
+        Returns: {
+          answered_count: number
+          asked_count: number
+          depth: number
+          form: Database["public"]["Enums"]["round_form"]
+          id: string
+          question: string
+        }[]
+      }
       save_answers: {
         Args: {
           p_answers: Json
@@ -1518,15 +1654,29 @@ export type Database = {
         Args: { p_team_id: string; p_user_id: string }
         Returns: undefined
       }
+      vote_is_accepted: {
+        Args: {
+          p_abstain: number
+          p_asked: number
+          p_majority: Database["public"]["Enums"]["majority_rule"]
+          p_no: number
+          p_quorum_percent: number
+          p_yes: number
+        }
+        Returns: boolean
+      }
     }
     Enums: {
+      answer_type: "text" | "yes_no" | "single" | "multiple" | "scale" | "vote"
       feedback_kind: "question" | "hint"
       feedback_status: "open" | "answered"
       job_kind: "transcribe" | "analyze"
       job_status: "pending" | "running" | "done" | "failed"
       knowledge_kind: "overview" | "cluster" | "decision"
+      majority_rule: "simple" | "two_thirds" | "unanimous"
       org_role: "owner" | "member" | "guest"
       response_source: "text" | "voice"
+      round_form: "question" | "exchange" | "poll" | "vote"
       round_status: "open" | "closed" | "decided"
       team_role: "lead" | "member"
     }
@@ -1656,13 +1806,16 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      answer_type: ["text", "yes_no", "single", "multiple", "scale", "vote"],
       feedback_kind: ["question", "hint"],
       feedback_status: ["open", "answered"],
       job_kind: ["transcribe", "analyze"],
       job_status: ["pending", "running", "done", "failed"],
       knowledge_kind: ["overview", "cluster", "decision"],
+      majority_rule: ["simple", "two_thirds", "unanimous"],
       org_role: ["owner", "member", "guest"],
       response_source: ["text", "voice"],
+      round_form: ["question", "exchange", "poll", "vote"],
       round_status: ["open", "closed", "decided"],
       team_role: ["lead", "member"],
     },

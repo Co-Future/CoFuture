@@ -6,15 +6,24 @@ Die Versionen bis 0.10.1 wurden am 19.11.2026 nachträglich aus der Git-Historie
 
 ## [Unreleased]
 
+### Neu
+
+- Vier Formen (10a, ADR 014): Beim Start wählst du, was du erreichen möchtest. **Frage** geht an einzelne Personen, die Antworten sind sofort für die Beteiligten sichtbar. **Austausch** läuft wie bisher. **Abfrage** zählt Ja/Nein, Auswahl oder eine Skala. **Abstimmung** entscheidet über einen Vorschlag, mit Mehrheitsregel und Mindestbeteiligung. Alle Formen laufen vorerst mit Namen, anonyme Runden folgen
+- „So kam der Beschluss zustande“: Weg, Beteiligung, Stimmen, Regel und vorherige Schritte, fest mit dem Beschluss gespeichert. Nach einer Abstimmung bleibt der Text wie abgestimmt, abgelehnte Vorschläge werden kein Beschluss
+- Runden sind in beide Richtungen verlinkt, offene Punkte aus der Zusammenfassung lassen sich in den nächsten Schritt übernehmen
+
 ### Geändert
 
 - Wissen: ein Suchfeld für Suchbegriffe und Fragen, wie bei einer Suchmaschine. Oben steht die Übersicht von AsyncMeet mit nummerierten Quellen, darunter die Ergebnisse. Die Ergebnisse erscheinen sofort, die Übersicht lädt nach. Die Zahlen führen zum passenden Ergebnis. Der Knopf „Frage beantworten“ entfällt
-- „Kommt noch“ zeigt die geplanten Formen Frage, Austausch, Abfrage und Abstimmung, anonyme Runden, nachvollziehbare Beschlüsse und neue Ergebnisse im Wissensspeicher. Das Konzept steht in ADR 014, umgesetzt ist es noch nicht
+- „8 von 10“ bezieht sich auf die Personen, die beim Start gefragt wurden. Wer später ins Team kommt, verändert die Zahl nicht und antwortet in dieser Runde nicht mehr mit. Beim Schließen werden die Zahlen fest gespeichert
+- Listen zeigen Form, „Mit Namen“ und Beteiligung
+- „Kommt noch“ zeigt anonyme Runden sowie Abfragen und Abstimmungen im Wissensspeicher
 
 ### Behoben
 
 - Antworten, KI-Rohdaten und Titel gezielter Fragen sind auch über die Datenbank-Schnittstelle nur für Personen lesbar, die sie sehen dürfen. Runden und Antworten lassen sich nur noch über geprüfte Funktionen anlegen
 - Wenn jemand alle Antworten entfernt hat, können andere wieder neu antworten
+- „Wartet auf deine Antwort“ zeigt nur Runden mit Fragen an dich
 
 ## [0.12.0] – 30.11.2026
 

@@ -3,12 +3,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { DecisionPath } from "@/components/decisions/decision-path";
 import { DecisionForm } from "@/components/decisions/decision-form";
 import { KIND_LABELS } from "@/components/decisions/kind-labels";
 import { ReadReceipt } from "@/components/decisions/read-receipt";
+import { VoteDecisionForm } from "@/components/decisions/vote-decision-form";
 import type { MapKind } from "@/components/perspective-map";
 import { AnalysisStatus } from "@/components/rounds/analysis-status";
 import { AnswerEditor } from "@/components/rounds/answer-editor";
+import { ChoiceEditor } from "@/components/rounds/choice-editor";
+import { ChoiceResults, VoteVerdict } from "@/components/rounds/choice-results";
 import { Clarifications } from "@/components/rounds/clarifications";
 import { CloseRoundButton } from "@/components/rounds/close-round-button";
 import { Countdown } from "@/components/rounds/countdown";
@@ -16,14 +20,16 @@ import { AnswerBox, Audience, Avatar, Card, QuestionNumber } from "@/components/
 import { RoundsLiveRefresh } from "@/components/rounds/live-refresh";
 import { QuestionSummary, type SummaryPoint } from "@/components/rounds/question-summary";
 import { participationLabel } from "@/lib/exchange/weights";
+import { RoundFacts } from "@/components/rounds/round-list";
 import { StatusBadge } from "@/components/rounds/status-badge";
 import { buttonStyles } from "@/components/ui/form";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { createClient } from "@/lib/db/server";
 import { formatDateTime, isPast } from "@/lib/format";
+import { FORM_LABELS, MAJORITY_HINTS, MAJORITY_LABELS } from "@/lib/rounds/forms";
 import { uuidSchema } from "@/lib/validation/team";
 
-export const metadata: Metadata = { title: "Austausch – CoFuture" };
+export const metadata: Metadata = { title: "Runde – CoFuture" };
 
 type Tagged = { question_id?: string };
 type AnalysisMap = {
@@ -40,7 +46,7 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
   const supabase = await createClient();
   const { data: round } = await supabase
     .from("rounds")
-    .select("id, team_id, question, context, deadline, status, created_by, closed_at, parent_round_id, teams(name)")
+    .select("id, team_id, question, context, deadline, status, created_by, closed_at, parent_round_id, form, majority, quorum_percent, asked_count, vote_accepted, teams(name)")
     .eq("id", roundId)
     .maybeSingle();
   if (!round) notFound();
@@ -55,11 +61,14 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
     { data: job },
     { data: clarificationRows },
     { data: isGuest },
-    { data: parent },
+    { data: earlier },
+    { data: later },
   ] = await Promise.all([
     supabase
       .from("round_questions")
-      .select("id, position, body, asks_starter, round_question_targets(user_id)")
+      .select(
+        "id, position, body, asks_starter, answer_type, options, asked_count, answered_count, option_counts, round_question_targets(user_id), round_question_asked(user_id)",
+      )
       .eq("round_id", round.id)
       .order("position"),
     supabase.from("team_members").select("user_id, profiles(display_name)").eq("team_id", round.team_id),
@@ -74,7 +83,7 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
     // Your own answers while open; after closing all answers to questions you may see.
     supabase
       .from("round_answers")
-      .select("id, question_id, pseudonym, author_name, body, is_own, source")
+      .select("id, question_id, pseudonym, author_name, body, is_own, source, choice, comment")
       .eq("round_id", round.id),
     // Filtered in the database: parts of questions you may not see are left out.
     supabase.rpc("round_analysis", { p_round_id: round.id }).maybeSingle(),
@@ -88,15 +97,17 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
       .maybeSingle(),
     supabase.from("round_clarifications_public").select("*").eq("round_id", round.id).order("created_at"),
     supabase.rpc("is_guest_for_team", { p_team_id: round.team_id }),
-    round.parent_round_id
-      ? supabase.from("rounds").select("id, question").eq("id", round.parent_round_id).maybeSingle()
-      : Promise.resolve({ data: null }),
+    // Both directions, only steps this person may see.
+    supabase.rpc("round_steps_before", { p_round_id: round.id }),
+    supabase.from("rounds").select("id, question, form").eq("parent_round_id", round.id).order("created_at"),
   ]);
 
   // Decision of this exchange (RLS: like the exchange itself), with read receipts as numbers only.
   const { data: decision } = await supabase
     .from("decisions")
-    .select("id, body, rationale, cluster_refs, created_at, profiles!decisions_decided_by_fkey(display_name)")
+    .select(
+      "id, body, rationale, cluster_refs, created_at, path, asked_count, answered_count, votes_yes, votes_no, votes_abstain, majority, quorum_percent, profiles!decisions_decided_by_fkey(display_name)",
+    )
     .eq("round_id", round.id)
     .maybeSingle();
   const [{ data: readCounts }, { data: ownRead }] = decision
@@ -106,20 +117,30 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
       ])
     : [{ data: null }, { data: null }];
 
+  const form = round.form;
+  const isExchange = form === "exchange";
+  const parent = earlier?.[0] ?? null;
   const isCreator = round.created_by === user.id;
   const people = (members ?? [])
     .map((m) => ({ userId: m.user_id, name: m.profiles?.display_name ?? "Unbekannt" }))
     .sort((x, y) => x.name.localeCompare(y.name, "de"));
   const nameOf = (id: string) => (id === user.id ? "Du" : (people.find((p) => p.userId === id)?.name ?? "Ehemaliges Mitglied"));
   // Same rule as question_is_for_me in the database.
-  const isFor = (q: { targets: string[]; asksStarter: boolean }, id: string) =>
-    q.targets.includes(id) || (id === round.created_by ? q.asksStarter : q.targets.length === 0);
+  const isFor = (q: { asked: string[] | null; targets: string[]; asksStarter: boolean }, id: string) =>
+    q.asked ? q.asked.includes(id) : q.targets.includes(id) || (id === round.created_by ? q.asksStarter : q.targets.length === 0);
   const questions = (questionRows ?? []).map((q, i) => ({
     id: q.id,
     number: i + 1,
     body: q.body,
     targets: q.round_question_targets.map((t) => t.user_id),
     asksStarter: q.asks_starter,
+    // Stored at the start; null for rounds from before ADR 014.
+    asked: q.asked_count === null ? null : q.round_question_asked.map((a) => a.user_id),
+    askedCount: q.asked_count,
+    answeredCount: q.answered_count,
+    type: q.answer_type,
+    options: q.options,
+    counts: q.option_counts ?? [],
   }));
   const firstQuestionId = questions[0]?.id;
 
@@ -134,12 +155,17 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
             body: a.body,
             isOwn: Boolean(a.is_own),
             voice: a.source === "voice",
+            choice: a.choice ?? [],
+            comment: a.comment,
           },
         ]
       : [],
   );
   const names = Object.fromEntries(answers.map((a) => [a.key, a.name]));
   const ownAnswers = Object.fromEntries(answers.filter((a) => a.isOwn).map((a) => [a.questionId, a.body]));
+  const ownChoices = Object.fromEntries(
+    answers.filter((a) => a.isOwn).map((a) => [a.questionId, { choice: a.choice, comment: a.comment ?? "" }]),
+  );
   const clarifications = (clarificationRows ?? []).flatMap((c) =>
     c.id && c.body && c.created_at
       ? [
@@ -165,11 +191,17 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
   const canAnswer = isOpen && !deadlinePassed;
   const canClose = isOpen && (isCreator || Boolean(lead));
   const canFollowUp = !isOpen && !isGuest;
-  const canDecide = round.status === "closed" && !decision && !isGuest && (isCreator || Boolean(lead));
+  const canDecide =
+    round.status === "closed" &&
+    !decision &&
+    !isGuest &&
+    (isCreator || Boolean(lead)) &&
+    form !== "question" &&
+    (form !== "vote" || round.vote_accepted === true);
   const myQuestions = questions.filter((q) => isFor(q, user.id));
   const otherQuestions = questions.filter((q) => !isFor(q, user.id));
   const listed = canAnswer ? otherQuestions : questions;
-  const title = questions.length > 1 ? `${questions.length} Fragen an das Team` : (questions[0]?.body ?? round.question);
+  const title = questions.length > 1 ? `${questions.length} Fragen${isExchange ? " an das Team" : ""}` : (questions[0]?.body ?? round.question);
 
   // Clusters the decision can refer to: positions in the map, labelled with their question.
   const numberOf = (qId?: string) => questions.find((q) => q.id === (qId ?? firstQuestionId))?.number;
@@ -214,23 +246,42 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
       />
 
       <header className="mb-8 flex flex-col gap-3">
-        <p className="text-label text-ink-muted">Austausch · {round.teams?.name ?? "Team"}</p>
+        <p className="text-label text-ink-muted">{FORM_LABELS[form]} · {round.teams?.name ?? "Team"}</p>
         <h1 className="text-h1">{title}</h1>
         <div className="flex flex-wrap items-center gap-3 text-body-sm text-ink-muted">
-          <StatusBadge status={round.status} />
-          <span>{round.deadline ? `${isOpen ? "Frist" : "Frist war"} ${formatDateTime(round.deadline)}` : "Ohne Frist"}</span>
+          <StatusBadge status={round.status} form={form} accepted={round.vote_accepted} />
+          {form === "question" ? null : (
+            <span>{round.deadline ? `${isOpen ? "Frist" : "Frist war"} ${formatDateTime(round.deadline)}` : "Ohne Frist"}</span>
+          )}
           {isOpen && round.deadline ? <Countdown deadline={round.deadline} /> : null}
-          <span>{(count ?? 0) === 1 ? "1 Person hat geantwortet" : `${count ?? 0} Personen haben geantwortet`}</span>
+          <RoundFacts form={form} participation={{ round_id: round.id, answered: count ?? 0, asked: round.asked_count }} />
         </div>
         {parent ? (
           <p className="flex items-start gap-2 text-body-sm text-ink-muted">
             <CornerDownRight aria-hidden size={20} strokeWidth={1.75} className="shrink-0" />
             <span>
-              Folgt auf{" "}
+              Folgt auf {FORM_LABELS[parent.form]}:{" "}
               <Link href={`/app/runden/${parent.id}`} className="text-primary underline">
                 {parent.question}
               </Link>
             </span>
+          </p>
+        ) : null}
+        {(later ?? []).map((next) => (
+          <p key={next.id} className="flex items-start gap-2 text-body-sm text-ink-muted">
+            <CornerDownRight aria-hidden size={20} strokeWidth={1.75} className="shrink-0" />
+            <span>
+              Weiter mit {FORM_LABELS[next.form]}:{" "}
+              <Link href={`/app/runden/${next.id}`} className="text-primary underline">
+                {next.question}
+              </Link>
+            </span>
+          </p>
+        ))}
+        {form === "vote" && round.majority && isOpen ? (
+          <p className="max-w-[680px] text-body text-ink">
+            <span className="font-semibold">{MAJORITY_LABELS[round.majority]}:</span> {MAJORITY_HINTS[round.majority]} Mindestens{" "}
+            {round.quorum_percent} % müssen mitmachen, sonst ist der Vorschlag nicht angenommen.
           </p>
         ) : null}
         {round.context ? <p className="max-w-[680px] whitespace-pre-line text-body-lg text-ink-muted">{round.context}</p> : null}
@@ -243,26 +294,36 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
               {canAnswer && myQuestions.length > 0 ? (
                 <section aria-labelledby="answer-heading">
                   <h2 id="answer-heading" className="mb-4 text-h2">
-                    Deine Fragen
+                    {form === "vote" ? "Deine Stimme" : form === "question" ? "Deine Antwort" : "Deine Fragen"}
                   </h2>
-                  <AnswerEditor
-                    roundId={round.id}
-                    questions={myQuestions.map((q) => ({ id: q.id, number: q.number, body: q.body }))}
-                    saved={ownAnswers}
-                  />
+                  {form === "poll" || form === "vote" ? (
+                    <ChoiceEditor
+                      roundId={round.id}
+                      form={form}
+                      questions={myQuestions.map((q) => ({ id: q.id, number: q.number, body: q.body, type: q.type, options: q.options }))}
+                      saved={ownChoices}
+                    />
+                  ) : (
+                    <AnswerEditor
+                      roundId={round.id}
+                      questions={myQuestions.map((q) => ({ id: q.id, number: q.number, body: q.body }))}
+                      saved={ownAnswers}
+                      visibleNow={form === "question"}
+                    />
+                  )}
                 </section>
               ) : null}
 
               {deadlinePassed ? (
                 <p className="rounded-md bg-warning-soft px-3 py-2 text-body text-warning-ink">
-                  Die Frist ist abgelaufen. Der Austausch wird in Kürze geschlossen, danach siehst du alle Antworten.
+                  Die Frist ist abgelaufen. Die Runde wird in Kürze geschlossen, danach siehst du das Ergebnis.
                 </p>
               ) : null}
 
               {listed.length > 0 ? (
                 <section aria-labelledby="questions-heading">
                   <h2 id="questions-heading" className="mb-4 text-h2">
-                    {canAnswer && myQuestions.length > 0 ? "Weitere Fragen in diesem Austausch" : "Fragen"}
+                    {canAnswer && myQuestions.length > 0 ? "Weitere Fragen in dieser Runde" : form === "vote" ? "Vorschlag" : questions.length === 1 ? "Frage" : "Fragen"}
                   </h2>
                   <ol className="flex flex-col gap-3">
                     {listed.map((q) => (
@@ -280,8 +341,49 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
                 </section>
               ) : null}
             </>
-          ) : (
-            <>
+          ) : form === "poll" || form === "vote" ? (
+            <section aria-labelledby="result-heading" className="flex flex-col gap-4">
+              <h2 id="result-heading" className="text-h2">
+                Ergebnis
+              </h2>
+              {form === "vote" && round.majority && round.quorum_percent !== null && round.vote_accepted !== null && questions[0] ? (
+                <VoteVerdict
+                  accepted={round.vote_accepted}
+                  numbers={{
+                    yes: questions[0].counts[0] ?? 0,
+                    no: questions[0].counts[1] ?? 0,
+                    abstain: questions[0].counts[2] ?? 0,
+                    asked: round.asked_count ?? 0,
+                    majority: round.majority,
+                    quorumPercent: round.quorum_percent,
+                  }}
+                />
+              ) : null}
+              <ol className="flex flex-col gap-4">
+                {questions.map((q) => (
+                  <li key={q.id}>
+                    <Card className="flex flex-col gap-4">
+                      <div className="flex items-start gap-3">
+                        {form === "poll" ? <QuestionNumber n={q.number} /> : null}
+                        <div className="flex min-w-0 flex-1 flex-col gap-2">
+                          <p className="font-display text-h3 text-ink">{q.body}</p>
+                          <p className="text-body-sm text-ink-muted">{participationLabel(q.answeredCount ?? 0, q.askedCount ?? 0)}</p>
+                        </div>
+                      </div>
+                      <ChoiceResults
+                        options={q.options}
+                        counts={q.counts}
+                        answered={q.answeredCount ?? 0}
+                        answers={answers.filter((a) => a.questionId === q.id)}
+                        multiple={q.type === "multiple"}
+                        unit={form === "vote" ? "Stimmen" : "Antworten"}
+                      />
+                    </Card>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          ) : isExchange ? (
               <section aria-labelledby="summary-heading" className="flex flex-col gap-4">
                 <div>
                   <h2 id="summary-heading" className="text-h2">
@@ -296,7 +398,7 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
                 <ol className="flex flex-col gap-4">
                   {questions.map((q) => {
                     const qAnswers = answers.filter((a) => a.questionId === q.id);
-                    const asked = people.filter((p) => isFor(q, p.userId)).length;
+                    const asked = q.askedCount ?? people.filter((p) => isFor(q, p.userId)).length;
                     const points = (map?.clusters ?? []).flatMap((c) => (c && belongs(c, q.id) ? [c] : []));
                     const overview = (map?.overviews ?? []).find((v) => belongs(v, q.id)) ?? null;
                     return (
@@ -306,7 +408,7 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
                             <QuestionNumber n={q.number} />
                             <div className="flex min-w-0 flex-1 flex-col gap-2">
                               <p className="font-display text-h3 text-ink">{q.body}</p>
-                              <p className="text-body-sm text-ink-muted">{participationLabel(qAnswers.length, asked)}</p>
+                              <p className="text-body-sm text-ink-muted">{participationLabel(q.answeredCount ?? qAnswers.length, asked)}</p>
                             </div>
                           </div>
                           {qAnswers.length === 0 ? (
@@ -319,7 +421,18 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
                             <QuestionSummary
                               overview={overview}
                               points={points}
-                              openQuestions={(map?.open_questions ?? []).filter((o) => belongs(o, q.id))}
+                              openQuestions={(map?.open_questions ?? []).flatMap((o, index) =>
+                                belongs(o, q.id)
+                                  ? [
+                                      {
+                                        ...o,
+                                        href: canFollowUp
+                                          ? `/app/teams/${round.team_id}/runden/neu?von=${round.id}&punkt=${index}`
+                                          : undefined,
+                                      },
+                                    ]
+                                  : [],
+                              )}
                               names={names}
                               answerIds={qAnswers.map((a) => a.key)}
                             />
@@ -330,7 +443,26 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
                   })}
                 </ol>
               </section>
+          ) : null}
 
+          {form === "question" ? (
+            <section aria-labelledby="question-answers-heading" className="flex flex-col gap-4">
+              <h2 id="question-answers-heading" className="text-h2">
+                Antworten
+              </h2>
+              {answers.length === 0 ? (
+                <p className="text-body text-ink-muted">Noch keine Antwort. Nur die Beteiligten sehen sie hier, sobald sie da ist.</p>
+              ) : (
+                answers.map((a) => (
+                  <AnswerBox key={a.id} label={a.voice ? `${a.name}, eingesprochen` : a.name}>
+                    <p className="whitespace-pre-line">{a.body}</p>
+                  </AnswerBox>
+                ))
+              )}
+            </section>
+          ) : null}
+
+          {!isOpen && form !== "question" ? (
               <section aria-labelledby="decision-heading" className="flex flex-col gap-4">
                 <h2 id="decision-heading" className="flex items-center gap-2 text-h2">
                   <Gavel aria-hidden size={20} strokeWidth={1.75} />
@@ -339,7 +471,7 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
                 {decision ? (
                   <Card className="flex flex-col gap-4">
                     <p className="text-caption text-ink-muted">
-                      Beschlossen am {formatDateTime(decision.created_at)}
+                      Festgehalten am {formatDateTime(decision.created_at)}
                       {decision.profiles?.display_name ? ` von ${decision.profiles.display_name}` : ""}
                     </p>
                     <p className="whitespace-pre-line text-body-lg font-semibold">{decision.body}</p>
@@ -365,6 +497,11 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
                         </ul>
                       </div>
                     ) : null}
+                    <DecisionPath
+                      decision={decision}
+                      decidedBy={decision.profiles?.display_name ?? null}
+                      steps={[...(earlier ?? [])].reverse()}
+                    />
                     <ReadReceipt
                       decisionId={decision.id}
                       hasRead={Boolean(ownRead)}
@@ -372,16 +509,25 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
                       memberCount={readCounts?.[0]?.member_count ?? 0}
                     />
                   </Card>
+                ) : form === "vote" && round.vote_accepted !== true ? (
+                  <p className="text-body text-ink-muted">
+                    Der Vorschlag wurde nicht angenommen. Daraus entsteht kein Beschluss. Ihr könnt einen neuen Vorschlag abstimmen.
+                  </p>
+                ) : canDecide && form === "vote" && questions[0] ? (
+                  <VoteDecisionForm roundId={round.id} proposal={questions[0].body} />
                 ) : canDecide ? (
                   <DecisionForm roundId={round.id} clusters={decisionClusters} />
                 ) : (
                   <p className="text-body text-ink-muted">
-                    Noch kein Beschluss. Festhalten kann ihn, wer den Austausch gestartet hat, oder die Teamleitung. Nicht jeder
-                    Austausch braucht einen.
+                    {form === "vote"
+                      ? "Angenommen, aber noch nicht festgehalten. Das macht, wer die Abstimmung gestartet hat, oder die Teamleitung."
+                      : "Noch kein Beschluss. Festhalten kann ihn, wer die Runde gestartet hat, oder die Teamleitung. Nicht jede Runde braucht einen."}
                   </p>
                 )}
               </section>
+          ) : null}
 
+          {!isOpen && isExchange ? (
               <section aria-labelledby="people-answers-heading" className="flex flex-col gap-4">
                 <h2 id="people-answers-heading" className="text-h2">
                   Antworten je Person
@@ -433,8 +579,7 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
                   ))
                 )}
               </section>
-            </>
-          )}
+          ) : null}
 
           {isOpen || clarifications.length > 0 ? (
             <section aria-labelledby="clarifications-heading">
@@ -444,7 +589,7 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
               <p className="mb-4 text-body-sm text-ink-muted">
                 {isCreator
                   ? "Rückfragen an dich. Nur du und die fragende Person sehen sie."
-                  : "Fragen an die Person, die den Austausch gestartet hat. Nur ihr beide seht sie."}
+                  : "Fragen an die Person, die die Runde gestartet hat. Nur ihr beide seht sie."}
               </p>
               <Clarifications
                 roundId={round.id}
@@ -458,11 +603,11 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
 
           {canClose || canFollowUp ? (
             <div className="flex flex-wrap gap-3">
-              {canClose ? <CloseRoundButton roundId={round.id} /> : null}
+              {canClose ? <CloseRoundButton roundId={round.id} form={form} /> : null}
               {canFollowUp ? (
                 <Link href={`/app/teams/${round.team_id}/runden/neu?von=${round.id}`} className={buttonStyles.secondary}>
                   <CornerDownRight aria-hidden size={20} strokeWidth={1.75} />
-                  Folge-Austausch starten
+                  Nächsten Schritt starten
                 </Link>
               ) : null}
             </div>

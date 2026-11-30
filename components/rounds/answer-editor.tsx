@@ -14,6 +14,8 @@ type Props = {
   /** Only the questions addressed to you. */
   questions: Question[];
   saved: Record<string, string>;
+  /** A "Frage": the people involved see the answer right away. */
+  visibleNow?: boolean;
 };
 
 /**
@@ -21,7 +23,7 @@ type Props = {
  * or write and supplement each card. The cards are saved right after a recording (the audio is deleted
  * after transcription) and whenever you press save. Others see them only after the exchange closes.
  */
-export function AnswerEditor({ roundId, questions, saved }: Props) {
+export function AnswerEditor({ roundId, questions, saved, visibleNow = false }: Props) {
   const router = useRouter();
   const [answers, setAnswers] = useState<Record<string, string>>(saved);
   const [unassigned, setUnassigned] = useState("");
@@ -53,12 +55,14 @@ export function AnswerEditor({ roundId, questions, saved }: Props) {
       }
       setStatus(
         result.data.pseudonym
-          ? "Antworten gespeichert. Bis zum Schließen kannst du alles ändern, sichtbar werden sie erst danach."
+          ? visibleNow
+            ? "Antwort gespeichert. Sie ist sofort für alle Beteiligten sichtbar."
+            : "Antworten gespeichert. Bis zum Schließen kannst du alles ändern, sichtbar werden sie erst danach."
           : "Deine Antworten sind entfernt.",
       );
       router.refresh();
     },
-    [roundId, questions, router],
+    [roundId, questions, router, visibleNow],
   );
 
   const handleAll = useCallback(
@@ -97,6 +101,13 @@ export function AnswerEditor({ roundId, questions, saved }: Props) {
 
   return (
     <div className="flex flex-col gap-6">
+      {visibleNow ? (
+        <p className="rounded-md bg-primary-soft px-3 py-2 text-body text-ink">
+          <span className="font-semibold">Mit Namen, sofort sichtbar.</span> Alle Beteiligten sehen deine Antwort, sobald sie
+          gespeichert ist. Eine Aufnahme wird nach dem Auswerten gleich gespeichert.
+        </p>
+      ) : null}
+      {visibleNow ? null : (
       <Card className="flex flex-col gap-4">
         <div>
           <h3 className="text-h3">Alles auf einmal einsprechen</h3>
@@ -146,6 +157,7 @@ export function AnswerEditor({ roundId, questions, saved }: Props) {
           </div>
         ) : null}
       </Card>
+      )}
 
       {error ? <FormError>{error}</FormError> : null}
 
@@ -175,7 +187,7 @@ export function AnswerEditor({ roundId, questions, saved }: Props) {
                 endpoint={`/api/rounds/${roundId}/voice`}
                 label=""
                 compact
-                startLabel="Diese Antwort per Sprache ergänzen"
+                startLabel={visibleNow ? "Antwort einsprechen" : "Diese Antwort per Sprache ergänzen"}
                 onTranscript={handleOne[q.id]}
                 extraBody={() => ({ scope: "question", questionId: q.id })}
               />
@@ -189,7 +201,7 @@ export function AnswerEditor({ roundId, questions, saved }: Props) {
           {pending ? "Wird gespeichert …" : "Antworten speichern"}
         </Button>
         <p role="status" className="text-body-sm text-success-ink">
-          {status ?? (saved && Object.keys(saved).length > 0 ? "Gespeichert. Sichtbar werden deine Antworten erst, wenn der Austausch schließt." : null)}
+          {status ?? (saved && Object.keys(saved).length > 0 ? (visibleNow ? "Gespeichert und für alle Beteiligten sichtbar." : "Gespeichert. Sichtbar werden deine Antworten erst, wenn der Austausch schließt.") : null)}
         </p>
       </div>
     </div>
