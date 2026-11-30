@@ -153,6 +153,7 @@ erDiagram
   rounds ||--o{ round_clarifications : Rückfragen
   rounds ||--o{ analysis_jobs : Aufträge
   teams ||--o{ analysis_jobs : "Fragen einsprechen"
+  analysis_jobs ||--o| analysis_job_details : "Rohantwort (nur Server)"
   rounds ||--o| analyses : Perspektivenkarte
   rounds ||--o| decisions : Beschluss
   decisions ||--o{ decision_reads : Lesebestätigung
@@ -179,6 +180,7 @@ erDiagram
 | `responses`, `response_answers` | eine Antwort je Person (Pseudonym A01 …) und ihre Teile je Frage |
 | `round_clarifications` | Rückfragen an die Leitung, sichtbar nur für Beteiligte |
 | `analysis_jobs` | Hintergrundaufträge `transcribe` und `analyze` mit Status, Versuchen, Ergebnis und Fehler |
+| `analysis_job_details` | Rohantwort des Modells zu einem Analyse-Job, nur für den Server lesbar |
 | `analyses` | Perspektivenkarte je Runde mit `prompt_version` |
 | `decisions`, `decision_reads` | Beschluss mit Begründung und Lesebestätigungen ohne Namen |
 | `feedback_threads`, `feedback_owners`, `feedback_replies` | Rückkanal: Fragen und Hinweise ans Team, Antworten, Status offen oder beantwortet. Bei anonymen Beiträgen steht kein Autor in `feedback_threads`; wer schrieb, steht nur in `feedback_owners` und ist nur für die Person selbst lesbar |
@@ -231,6 +233,7 @@ Größere Änderungen an der Architektur, neueste oben. Kleinere stehen nur im [
 
 | Datum | Version | Änderung | ADR / PR |
 | --- | --- | --- | --- |
+| 30.11.2026 | – | Zugriffsrechte: Volltexte, KI-Rohdaten (`analysis_job_details`) und Titel gezielter Fragen geschützt. Runden und Antworten werden nur über Funktionen angelegt und geändert, Schließen und Frist ändern bleiben geschützte Updates | [014](adr/014-formen-anonyme-runden.md), dieser PR |
 | 30.11.2026 | 0.12.0 | Rückkanal (9b): Tabellen `feedback_briefings` und `feedback_bundles`, neuer KI-Schritt `lib/ai/feedback-bundle.ts` im Request (wie Beschlussvorschläge), Gemini mit `thinking: "low"` | #51 |
 | 30.11.2026 | 0.12.0 | Rückkanal (9a): Tabellen `feedback_threads`, `feedback_owners`, `feedback_replies`, Schreiben nur über Funktionen, Realtime auf Beiträge und Antworten | #50 |
 | 25.11.2026 | 0.12.0 | Beschlussvorschläge und Beschluss einsprechen (7c): Vorschlag im Request über `lib/ai/decision.ts`, Diktat als Transkriptions-Job mit `purpose: decision`, RLS-Regel `jobs_insert_transcribe_decision` | #46 |
