@@ -58,6 +58,7 @@ Jede Änderung am Stack bekommt eine Zeile, neueste oben: neuer oder entfernter 
 
 | Datum | Version | Änderung | ADR / PR |
 | --- | --- | --- | --- |
+| 30.11.2026 | – | `pg_cron`-Jobs `notify-deadlines` (alle 15 Minuten) und `purge-notifications` (täglich) für Benachrichtigungen | dieser PR |
 | 30.11.2026 | 0.12.0 | Gemini 3.5 Flash mit kurzer Denkzeit (`thinkingLevel: low`) für alle KI-Schritte | #52, #53 |
 | 24.11.2026 | 0.12.0 | pgvector-Erweiterung aktiviert, Gemini `gemini-embedding-2` für den Wissensspeicher | [013](adr/013-wissensspeicher.md), #40 |
 | 19.11.2026 | 0.12.0 | Semantic Versioning mit `CHANGELOG.md` und Git-Tags eingeführt, Doku-Prüfung in der CI | #39 |

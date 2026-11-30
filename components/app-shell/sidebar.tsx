@@ -1,9 +1,12 @@
-import { BookOpen, LayoutDashboard, Mail, Plus, Sparkles, Users } from "lucide-react";
+import { Bell, BookOpen, LayoutDashboard, Mail, Plus, Sparkles, Users } from "lucide-react";
 import Link from "next/link";
 import { NavLink } from "@/components/app-shell/nav-link";
 import { OrgSwitcher } from "@/components/app-shell/org-switcher";
 import { SidebarFrame } from "@/components/app-shell/sidebar-frame";
 import { SignOutButton } from "@/components/auth/sign-out-button";
+import { NotificationsLive } from "@/components/notifications/notifications-live";
+import { createClient } from "@/lib/db/server";
+import { unreadNotificationCount } from "@/lib/notifications/load";
 import { phaseLabel, plannedFeatures } from "@/components/teams/planned-features";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { getMyTeams, teamDotClass } from "@/lib/teams/my-teams";
@@ -22,20 +25,43 @@ function SectionLabel({ children, action }: { children: React.ReactNode; action?
 /** Main navigation: organization menu, personal overview, teams, organization and planned features. */
 export async function Sidebar() {
   const user = await getCurrentUser();
-  const [organizations, current, invitations] = await Promise.all([
+  const [organizations, current, invitations, unread] = await Promise.all([
     getMyOrganizations(user.id),
     getCurrentOrganization(user.id),
     getMyInvitations(),
+    createClient().then(unreadNotificationCount),
   ]);
+  const unreadBadge =
+    unread > 0 ? (
+      <span className="rounded-full bg-primary px-2 text-caption font-semibold text-on-primary">
+        {unread > 99 ? "99+" : unread}
+        <span className="sr-only"> ungelesen</span>
+      </span>
+    ) : null;
   const teams = await getMyTeams(user.id, current?.id ?? null);
 
   return (
-    <SidebarFrame>
+    <SidebarFrame
+      mobileAction={
+        <Link
+          href="/app/benachrichtigungen"
+          aria-label={unread > 0 ? `Benachrichtigungen, ${unread} ungelesen` : "Benachrichtigungen"}
+          className="relative inline-flex min-h-11 min-w-11 items-center justify-center rounded-md hover:bg-sunken"
+        >
+          <Bell size={20} strokeWidth={1.75} aria-hidden />
+          {unread > 0 ? <span aria-hidden className="absolute top-2 right-2 size-2.5 rounded-full bg-primary" /> : null}
+        </Link>
+      }
+    >
+      <NotificationsLive userId={user.id} />
       <OrgSwitcher organizations={organizations} currentId={current?.id ?? null} />
 
       <nav aria-label="Bereiche" className="mt-4 flex flex-col">
         <NavLink href="/app" icon={<LayoutDashboard size={20} strokeWidth={1.75} aria-hidden />} exact>
           Übersicht
+        </NavLink>
+        <NavLink href="/app/benachrichtigungen" icon={<Bell size={20} strokeWidth={1.75} aria-hidden />} trailing={unreadBadge}>
+          Benachrichtigungen
         </NavLink>
         {current ? (
           <NavLink href="/app/wissen" icon={<BookOpen size={20} strokeWidth={1.75} aria-hidden />}>
@@ -61,13 +87,13 @@ export async function Sidebar() {
         <SectionLabel
           action={
             current?.role === "guest" ? null : (
-            <Link
-              href="/app/teams/neu"
-              aria-label="Team anlegen"
-              className="inline-flex min-h-8 min-w-8 items-center justify-center rounded-md text-ink-muted hover:bg-sunken hover:text-ink"
-            >
-              <Plus size={16} strokeWidth={1.75} aria-hidden />
-            </Link>
+              <Link
+                href="/app/teams/neu"
+                aria-label="Team anlegen"
+                className="inline-flex min-h-8 min-w-8 items-center justify-center rounded-md text-ink-muted hover:bg-sunken hover:text-ink"
+              >
+                <Plus size={16} strokeWidth={1.75} aria-hidden />
+              </Link>
             )
           }
         >
