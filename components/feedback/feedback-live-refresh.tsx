@@ -6,7 +6,7 @@ import { createClient } from "@/lib/db/client";
 import { subscribeToChanges } from "@/lib/db/realtime";
 
 /**
- * Keeps the Rückkanal of a team live: new threads, status changes and replies arrive without a reload.
+ * Keeps the Rückkanal of a team live: threads, replies, briefings and bundles arrive without a reload.
  * RLS limits the events to teams you are in. Renders nothing.
  */
 export function FeedbackLiveRefresh({ teamId }: { teamId: string }) {
@@ -32,10 +32,24 @@ export function FeedbackLiveRefresh({ teamId }: { teamId: string }) {
     const onVisible = () => {
       if (document.visibilityState === "visible") refresh();
     };
+    const offBriefings = subscribeToChanges(
+      supabase,
+      `feedback:briefings:${teamId}`,
+      { table: "feedback_briefings", filter: `team_id=eq.${teamId}` },
+      refresh,
+    );
+    const offBundles = subscribeToChanges(
+      supabase,
+      `feedback:bundles:${teamId}`,
+      { table: "feedback_bundles", filter: `team_id=eq.${teamId}` },
+      refresh,
+    );
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       offThreads();
       offReplies();
+      offBriefings();
+      offBundles();
       document.removeEventListener("visibilitychange", onVisible);
     };
   }, [router, teamId]);

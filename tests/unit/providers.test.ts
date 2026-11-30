@@ -52,6 +52,15 @@ describe("LLM providers", () => {
     expect(JSON.parse(String(init.body))).toMatchObject({ generationConfig: { responseMimeType: "application/json" } });
   });
 
+  it("Gemini sends a thinking level only when asked for one", async () => {
+    const [gemini] = llmProviders();
+    fetchMock.mockImplementation(async () => json({ candidates: [{ content: { parts: [{ text: "{}" }] } }] }));
+    await gemini!.run(request);
+    expect(JSON.parse(String(lastCall().init.body)).generationConfig.thinkingConfig).toBeUndefined();
+    await gemini!.run({ ...request, thinking: "low" });
+    expect(JSON.parse(String(lastCall().init.body)).generationConfig.thinkingConfig).toEqual({ thinkingLevel: "low" });
+  });
+
   it("Groq sends a bearer token and reads the first choice", async () => {
     const groq = llmProviders()[1]!;
     fetchMock.mockResolvedValueOnce(json({ choices: [{ message: { content: '{"ok":true}' } }] }));

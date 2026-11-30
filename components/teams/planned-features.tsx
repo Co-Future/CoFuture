@@ -8,7 +8,6 @@ import {
   Headset,
   ListChecks,
   Mail,
-  MessagesSquare,
   Smile,
   type LucideIcon,
 } from "lucide-react";
@@ -29,15 +28,6 @@ export type PlannedFeature = {
 
 // Same content as docs/roadmap.md. Remove an entry once the feature ships.
 export const plannedFeatures: PlannedFeature[] = [
-  {
-    id: "rueckkanal",
-    title: "Rückkanal ausbauen",
-    description: "Fragen und Antworten gibt es schon. Als Nächstes bündelt AsyncMeet ähnliche Fragen und die Leitung kann Briefings schreiben.",
-    phase: "mvp",
-    Icon: MessagesSquare,
-    functions: ["Ähnliche Fragen werden gebündelt, mit Quellen", "Briefings der Leitung mit Rückfragen"],
-    stack: "Bündeln als Job über lib/ai, an die KI gehen nur Texte ohne Namen",
-  },
   {
     id: "benachrichtigungen",
     title: "Benachrichtigungen",

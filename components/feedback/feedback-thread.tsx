@@ -51,7 +51,11 @@ export function FeedbackThreadCard({ thread, canLead, canModerate, canReply }: P
 
   const author = thread.authorName ?? "Anonym";
   return (
-    <article aria-labelledby={`feedback-${thread.id}`} className="flex flex-col gap-3 rounded-lg border border-line bg-card p-4 shadow-card">
+    <article
+      id={`beitrag-${thread.id}`}
+      aria-labelledby={`feedback-${thread.id}`}
+      className="flex scroll-mt-24 flex-col gap-3 rounded-lg border border-line bg-card p-4 shadow-card target:border-primary"
+    >
       <p className="flex flex-wrap items-center gap-2 text-body-sm text-ink-muted">
         <span className="inline-flex items-center gap-1 rounded-full bg-sunken px-2 py-0.5">
           <KindIcon size={16} strokeWidth={1.75} aria-hidden />
@@ -68,6 +72,14 @@ export function FeedbackThreadCard({ thread, canLead, canModerate, canReply }: P
           {thread.isOwn ? " (du)" : ""} · {formatDateTime(thread.createdAt)}
         </span>
       </p>
+      {thread.briefing ? (
+        <p className="text-body-sm text-ink-muted">
+          Rückfrage zum Briefing{" "}
+          <a href={`#briefing-${thread.briefing.id}`} className="text-primary underline">
+            {thread.briefing.title}
+          </a>
+        </p>
+      ) : null}
       <p id={`feedback-${thread.id}`} className="whitespace-pre-line text-body">
         {thread.body}
       </p>

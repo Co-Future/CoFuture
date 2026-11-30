@@ -98,4 +98,60 @@ describe("feedback", () => {
     const gone = await member.client.from("feedback_threads").select("id").eq("id", answered);
     expect(gone.data).toHaveLength(0);
   });
+
+  it("lets only the lead write briefings, questions can refer to them", async () => {
+    const byMember = await member.client.rpc("create_briefing", { p_team_id: teamId, p_title: "Neue Schichtpläne", p_body: "Ab Januar gilt …" });
+    expect(byMember.error?.code).toBe("42501");
+    const briefing = await owner.client.rpc("create_briefing", { p_team_id: teamId, p_title: "Neue Schichtpläne", p_body: "Ab Januar gilt der neue Plan." });
+    expect(briefing.error).toBeNull();
+    const seen = await guest.client.from("feedback_briefings").select("title").eq("id", briefing.data!).single();
+    expect(seen.data?.title).toBe("Neue Schichtpläne");
+    expect((await outsider.client.from("feedback_briefings").select("id").eq("id", briefing.data!)).data).toHaveLength(0);
+
+    const question = await asker.client.rpc("create_feedback", {
+      p_team_id: teamId,
+      p_body: "Gilt das auch für Teilzeit?",
+      p_anonymous: true,
+      p_briefing_id: briefing.data!,
+    });
+    expect(question.error).toBeNull();
+    const row = await member.client.from("feedback_threads").select("briefing_id, author_id").eq("id", question.data!).single();
+    expect(row.data).toEqual({ briefing_id: briefing.data, author_id: null });
+
+    expect((await member.client.rpc("delete_briefing", { p_briefing_id: briefing.data! })).error?.code).toBe("42501");
+    expect((await owner.client.rpc("delete_briefing", { p_briefing_id: briefing.data! })).error).toBeNull();
+    const kept = await member.client.from("feedback_threads").select("briefing_id").eq("id", question.data!).single();
+    expect(kept.data?.briefing_id).toBeNull();
+  });
+
+  it("refuses a briefing of another team", async () => {
+    const other = await setUpTeam(outsider, [], "Anderes Team");
+    const foreign = await outsider.client.rpc("create_briefing", { p_team_id: other.teamId, p_title: "Fremd", p_body: "Fremdes Briefing" });
+    const res = await asker.client.rpc("create_feedback", { p_team_id: teamId, p_body: "Und jetzt?", p_briefing_id: foreign.data! });
+    expect(res.error?.hint).toBe("invalid_briefing");
+  });
+
+  it("stores one bundle per team for everyone, only with threads of the team, not by guests", async () => {
+    const a = (await ask(asker, false, "Warum wurde das Budget gekürzt?")).data!;
+    const b = (await ask(member, true, "Gibt es noch Geld für Schulungen?")).data!;
+    const save = (by: TestUser, ids: string[]) =>
+      by.client.rpc("save_feedback_bundle", {
+        p_team_id: teamId,
+        p_groups: [{ title: "Budget für Weiterbildung", summary: "Zwei Fragen nach Geld.", thread_ids: ids }] as never,
+        p_thread_count: 2,
+        p_provider: "test",
+        p_model: "test",
+        p_prompt_version: "feedback-bundle-v1",
+      });
+    expect((await save(guest, [a, b])).error?.code).toBe("42501");
+    expect((await save(member, [a, "00000000-0000-4000-8000-000000000000"])).error?.hint).toBe("invalid_groups");
+    expect((await save(member, [a, b])).error).toBeNull();
+    expect((await save(asker, [b, a])).error).toBeNull();
+
+    const rows = await guest.client.from("feedback_bundles").select("groups, thread_count").eq("team_id", teamId);
+    expect(rows.data).toHaveLength(1);
+    expect((rows.data![0].groups as { thread_ids: string[] }[])[0].thread_ids).toEqual([b, a]);
+    expect((await outsider.client.from("feedback_bundles").select("team_id").eq("team_id", teamId)).data).toHaveLength(0);
+    expect((await member.client.from("feedback_bundles").insert({ team_id: teamId })).error).not.toBeNull();
+  });
 });
