@@ -126,7 +126,6 @@ Konzept freigegeben (Constantin, 30.11.2026). Alle Regeln stehen in [ADR 014](ad
 **Warum:** Statt 45 Minuten Jour fixe beantworten alle drei feste Fragen per Sprache oder Text, AsyncMeet fasst Blocker und Fristen mit Quellen zusammen. Kommunikation nimmt 57 % des Arbeitstags ein (Microsoft), Teams mit meetingfreien Tagen berichten deutlich mehr Produktivität (MIT SMR, 2022).
 
 - Wiederkehrende Kurzrunde mit festen Fragen, zum Beispiel montags 9:00 Uhr
-- Erinnerung im Dashboard unter „Wartet auf deine Antwort“
 - Zusammenfassung zu Fortschritt, Blockern und Fristen
 - Offene Aufgaben mit Frist
 
@@ -134,10 +133,10 @@ Konzept freigegeben (Constantin, 30.11.2026). Alle Regeln stehen in [ADR 014](ad
 
 ### KI-Pipeline für Prozesse und Anforderungen
 
-Heute zerlegt die Pipeline Antworten in Aussagen (extract), bündelt sie zu Themen (cluster) und bewertet sie als Konsens, Dissens oder Einzelstimme (assess). Sie erkennt Meinungen, Ideen, Risiken und Fragen, aber keine Abläufe oder Anforderungen. Ziel: auch Prozesse, Use Cases und Probleme herauslesen, genauso belegt wie bisher, dazu eine Zusammenfassung als Text.
+Heute fasst AsyncMeet die Antworten je Frage in einem Schritt zusammen: eine Zusammenfassung als Text, Themen als Konsens, Dissens oder Einzelstimme und offene Fragen, alles mit Quellen. Abläufe und Anforderungen erkennt es nicht eigens. Ziel: auch Prozesse, Use Cases und Probleme herauslesen, genauso belegt wie bisher.
 
-- **Extract-Schema erweitern** (größter Hebel): neue Aussagetypen *Prozess* (Auslöser, Schritte, Beteiligte, Schmerzpunkt), *Use Case* (Akteur, Ziel, Nutzen), *Problem* und *Anforderung*. Jede Aussage ist als *wörtlich* oder *abgeleitet* markiert, Deutung bleibt erkennbar.
-- **Mehr Kontext:** Frage des Austauschs, Glossar des Teams, annotierte Beispielantworten, eigener Prompt je Art des Austauschs (Prozessaufnahme, Ideensammlung)
+- **Schema erweitern** (größter Hebel): neue Aussagetypen *Prozess* (Auslöser, Schritte, Beteiligte, Schmerzpunkt), *Use Case* (Akteur, Ziel, Nutzen), *Problem* und *Anforderung*. Jede Aussage ist als *wörtlich* oder *abgeleitet* markiert, Deutung bleibt erkennbar.
+- **Mehr Kontext:** Glossar des Teams, annotierte Beispielantworten, eigener Prompt je Art des Austauschs (Prozessaufnahme, Ideensammlung)
 - **Synthese-Schritt:** Aussagen aus mehreren Antworten zu Abläufen mit Varianten und zu User Stories zusammenführen, priorisiert nach Häufigkeit und Schwere. Beim Clustern erst Themen vorschlagen, dann zuordnen.
 - **Qualität absichern:** Prüfschritt gegen die Originalantworten, Code prüft wörtliche Zitate und vollständige Prozesse, je Schritt ein passendes Modell
 - **Wirkung messen:** Golden Dataset um Prozesse und Use Cases ergänzen, Prompt v1 gegen v2 vergleichen (Trefferquote, Genauigkeit, Belege, Stabilität)
@@ -153,7 +152,7 @@ Heute zerlegt die Pipeline Antworten in Aussagen (extract), bündelt sie zu Them
 - Original bleibt als Quelle sichtbar, Übersetzung ist als solche markiert
 - Einstellung im Profil
 
-**Umsetzung:** Spalte für die Sprache im Profil, Übersetzung als Job über `lib/ai/`, Whisper erkennt die Sprache bereits.
+**Umsetzung:** Spalte für die Sprache im Profil, Übersetzung als Job über `lib/ai/`. Die Transkription ist heute fest auf Deutsch eingestellt (`lib/stt/index.ts`).
 
 ### Besprechungen
 

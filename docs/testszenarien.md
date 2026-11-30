@@ -118,7 +118,7 @@ Integrationstests legen eigene Wegwerf-Konten an (`cofuture.test+…`) und lösc
 | --- | --- | --- | --- |
 | V1 | Aufnahme im Browser, Upload in den eigenen Ordner | Job wird angelegt, Transkription startet direkt nach der Antwort | U `routes-rounds` · I `voice` · M |
 | V2 | Pfad im Ordner einer anderen Person | 403, kein Job | U `routes-rounds`, `stt` · I `voice` |
-| V3 | Falsches Format, Pfadtricks, über 2 Minuten | Abgelehnt | U `stt` |
+| V3 | Falsches Format, Pfadtricks, über 10 Minuten | Abgelehnt | U `stt` |
 | V4 | Transkription klappt | Text steht im Job, Audio wird sofort gelöscht | U `jobs` · I `voice` |
 | V5 | Groq ausgelastet (429, 5xx) oder Netzfehler | Gemini übernimmt | U `stt`, `providers` |
 | V6 | Dienst ausgelastet, Versuch 1 oder 2 | „Versuch es gleich noch einmal.“, Audio bleibt für den neuen Versuch | U `jobs` |
