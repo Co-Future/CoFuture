@@ -19,13 +19,14 @@ Die Versionen bis 0.10.1 wurden am 19.11.2026 nachträglich aus der Git-Historie
 - Wissen: ein Suchfeld für Suchbegriffe und Fragen, wie bei einer Suchmaschine. Oben steht die Übersicht von AsyncMeet mit nummerierten Quellen, darunter die Ergebnisse. Die Ergebnisse erscheinen sofort, die Übersicht lädt nach. Die Zahlen führen zum passenden Ergebnis. Der Knopf „Frage beantworten“ entfällt. Unter der Übersicht lassen sich bis zu 5 Nachfragen stellen („Wer hat das entschieden?“), jede Antwort mit eigenen Quellen
 - „8 von 10“ bezieht sich auf die Personen, die beim Start gefragt wurden. Wer später ins Team kommt, verändert die Zahl nicht und antwortet in dieser Runde nicht mehr mit. Beim Schließen werden die Zahlen fest gespeichert
 - Listen zeigen Form, „Mit Namen“ und Beteiligung
-- „Kommt noch“ zeigt anonyme Runden sowie Abfragen und Abstimmungen im Wissensspeicher
+- „Kommt noch“ zeigt anonyme Runden sowie Abfragen und Abstimmungen im Wissensspeicher. Was es schon gibt, steht nicht mehr dabei
 
 ### Behoben
 
 - Antworten, KI-Rohdaten und Titel gezielter Fragen sind auch über die Datenbank-Schnittstelle nur für Personen lesbar, die sie sehen dürfen. Runden und Antworten lassen sich nur noch über geprüfte Funktionen anlegen
 - Wenn jemand alle Antworten entfernt hat, können andere wieder neu antworten
 - „Wartet auf deine Antwort“ zeigt nur Runden mit Fragen an dich
+- Eine Aufnahme im Austausch löscht keine Antworten mehr. „Antworten ersetzen“ (vorher „Alle neu einsprechen“) ändert nur Antworten, zu denen die Aufnahme etwas enthält. Erkennt AsyncMeet keine Antwort, bleibt alles gespeichert, und der Text der Aufnahme bleibt sichtbar
 
 ## [0.12.0] – 30.11.2026
 

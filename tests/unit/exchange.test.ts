@@ -144,14 +144,29 @@ describe("applySpokenAnswers", () => {
     expect(answers).toEqual({ q1: "Alt.\n\nNeu.", q2: "Bleibt." });
   });
 
-  it("replaces everything in replace mode", () => {
-    const { answers } = applySpokenAnswers({ q1: "Alt.", q2: "Weg." }, { text: "", structured }, "replace", ["q1", "q2"]);
-    expect(answers).toEqual({ q1: "Neu." });
+  it("replaces only the questions the recording answers", () => {
+    const result = applySpokenAnswers({ q1: "Alt.", q2: "Bleibt." }, { text: "", structured }, "replace", ["q1", "q2"]);
+    expect(result).toMatchObject({ answers: { q1: "Neu.", q2: "Bleibt." }, assigned: 1 });
+    expect(result.note).toContain("Die anderen Antworten bleiben unverändert.");
+  });
+
+  it("joins several parts for one question without the old answer", () => {
+    const parts = { answers: [{ questionId: "q1", text: "Eins." }, { questionId: "q1", text: "Zwei." }], unassigned: "" };
+    const result = applySpokenAnswers({ q1: "Alt." }, { text: "", structured: parts }, "replace", ["q1"]);
+    expect(result).toMatchObject({ answers: { q1: "Eins.\n\nZwei." }, assigned: 1 });
+  });
+
+  it.each(["replace", "merge"] as const)("keeps all answers when nothing could be assigned (%s)", (mode) => {
+    const current = { q1: "Alt.", q2: "Bleibt." };
+    for (const answers of [[], [{ questionId: "q1", text: "  " }], [{ questionId: "fremd", text: "x" }]]) {
+      const result = applySpokenAnswers(current, { text: "Nur geräuspert.", structured: { answers, unassigned: "" } }, mode, ["q1", "q2"]);
+      expect(result).toMatchObject({ answers: current, unassigned: "Nur geräuspert.", assigned: 0 });
+    }
   });
 
   it("keeps the whole transcript visible when AsyncMeet failed", () => {
     const result = applySpokenAnswers({ q1: "Alt." }, { text: "Alles in einem.", structured: null }, "merge", ["q1"]);
-    expect(result).toMatchObject({ answers: { q1: "Alt." }, unassigned: "Alles in einem." });
+    expect(result).toMatchObject({ answers: { q1: "Alt." }, unassigned: "Alles in einem.", assigned: 0 });
   });
 
   it("appends a spoken supplement to one card", () => {

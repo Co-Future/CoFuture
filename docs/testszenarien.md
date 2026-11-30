@@ -118,7 +118,7 @@ Integrationstests legen eigene Wegwerf-Konten an (`cofuture.test+…`) und lösc
 | --- | --- | --- | --- |
 | V1 | Aufnahme im Browser, Upload in den eigenen Ordner | Job wird angelegt, Transkription startet direkt nach der Antwort | U `routes-rounds` · I `voice` · M |
 | V2 | Pfad im Ordner einer anderen Person | 403, kein Job | U `routes-rounds`, `stt` · I `voice` |
-| V3 | Falsches Format, Pfadtricks, über 2 Minuten | Abgelehnt | U `stt` |
+| V3 | Falsches Format, Pfadtricks, über 10 Minuten | Abgelehnt | U `stt` |
 | V4 | Transkription klappt | Text steht im Job, Audio wird sofort gelöscht | U `jobs` · I `voice` |
 | V5 | Groq ausgelastet (429, 5xx) oder Netzfehler | Gemini übernimmt | U `stt`, `providers` |
 | V6 | Dienst ausgelastet, Versuch 1 oder 2 | „Versuch es gleich noch einmal.“, Audio bleibt für den neuen Versuch | U `jobs` |
@@ -128,6 +128,7 @@ Integrationstests legen eigene Wegwerf-Konten an (`cofuture.test+…`) und lösc
 | V10 | Audio, das nie verarbeitet wurde | Wird nach 24 Stunden gelöscht | U `jobs` |
 | V11 | Audio zurücklesen | Niemand kann Audio herunterladen, auch nicht die eigene Datei | I `voice` |
 | V12 | Mikrofon verweigert oder nicht vorhanden | Hinweis, Textantwort bleibt möglich | M |
+| V13 | „Antworten ersetzen“ oder „Antworten ergänzen“, die Aufnahme enthält zu keiner oder nur zu einigen Fragen etwas | Nur diese Antworten ändern sich, keine wird gelöscht. Ohne Treffer wird nichts gespeichert, und der Text der Aufnahme bleibt sichtbar | U `exchange` · M |
 
 ## 8. Perspektivenkarte
 

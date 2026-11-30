@@ -38,6 +38,8 @@ Asynchroner **Austausch** statt Live-Meetings ([ADR 012](docs/adr/012-austausch-
 6. AsyncMeet schlägt Beschlüsse mit Belegen vor. Das Team beschließt mit Begründung, der Beschluss geht an alle. Offene Punkte klärt ein Folge-Austausch.
 7. Zusammenfassungen und Beschlüsse landen im **Wissensspeicher**. Alle können ihn durchsuchen und Fragen stellen, die Antwort kommt mit Quellen.
 
+Neben dem Austausch gibt es drei weitere Formen: **Frage** an einzelne Personen, **Abfrage** mit gezählten Antworten und **Abstimmung** über einen Vorschlag. Jeder Beschluss zeigt, wie er zustande kam, bei älteren steht „nicht erfasst“ ([ADR 014](docs/adr/014-formen-anonyme-runden.md)).
+
 ### Gestaltungsprinzipien
 
 | Prinzip | Bedeutung |
@@ -55,7 +57,7 @@ Asynchroner **Austausch** statt Live-Meetings ([ADR 012](docs/adr/012-austausch-
 | | Inhalt |
 | --- | --- |
 | **MVP** | Login, Organisationen und Teams, Dialogrunden, Antworten per Sprache und Text, Perspektivenkarte mit Quellen, Beschlüsse, Wissensspeicher, Rückkanal |
-| **Danach** (MoSCoW) | Formen und anonyme Runden, Benachrichtigungen, Statusrunden, KI-Pipeline für Prozesse und Anforderungen, Mehrsprachigkeit, Besprechungen, E-Mail-Zusammenfassung, Kundenkontakt, Webseiten-Anfragen, Stimmungsbild, Anbindung an Slack und Teams ([Roadmap](docs/roadmap.md)) |
+| **Danach** (MoSCoW) | Schon umgesetzt: vier Formen mit Namen und nachvollziehbare Beschlüsse. Offen: anonyme Runden, Abfragen und Abstimmungen im Wissensspeicher (Pflicht), Benachrichtigungen, Statusrunden, KI-Pipeline für Prozesse und Anforderungen, Mehrsprachigkeit, Besprechungen, E-Mail-Zusammenfassung, Kundenkontakt, Webseiten-Anfragen, Stimmungsbild, Anbindung an Slack und Teams ([Roadmap](docs/roadmap.md)) |
 | **Mandanten** | Organisationen bündeln Personen und Teams. Eine Person kann in mehreren sein, mit der Rolle Owner, Mitglied oder Gast ([ADR 011](docs/adr/011-zugang-organisationen-einladungen.md)). |
 | **Nicht geplant** | Native Apps, SSO, Zahlungen |
 | **Erfolgskriterien** | End-to-End-Demo läuft, Analyse von 30 Antworten unter 60 s, 100 % der Antworten in der Karte abgedeckt, DSGVO-konform |
@@ -65,7 +67,7 @@ Asynchroner **Austausch** statt Live-Meetings ([ADR 012](docs/adr/012-austausch-
 
 ## Stand
 
-Stand 30.11.2026, Version 0.12.0 ([`CHANGELOG.md`](CHANGELOG.md)). AsyncMeet läuft von Anfang bis Ende: Organisation anlegen, Personen aufnehmen, Team anlegen, Austausch mit einer oder mehreren Fragen starten, per Text oder Sprache antworten, AsyncMeet fasst je Frage mit Quellen und Gewichtung zusammen, schlägt Beschlüsse vor, das Team beschließt mit Begründung. Zusammenfassungen und Beschlüsse landen im Wissensspeicher und lassen sich durchsuchen und befragen. Im Rückkanal stellt das Team Fragen und Hinweise, auf Wunsch anonym, die Leitung schreibt Briefings, und AsyncMeet bündelt ähnliche Fragen. Damit sind alle Schritte des MVP umgesetzt.
+Stand 30.11.2026, Version 0.12.0 ([`CHANGELOG.md`](CHANGELOG.md)). AsyncMeet läuft von Anfang bis Ende: Organisation anlegen, Personen aufnehmen, Team anlegen, Austausch mit einer oder mehreren Fragen starten, per Text oder Sprache antworten, AsyncMeet fasst je Frage mit Quellen und Gewichtung zusammen, schlägt Beschlüsse vor, das Team beschließt mit Begründung. Zusammenfassungen und Beschlüsse landen im Wissensspeicher und lassen sich durchsuchen und befragen. Im Rückkanal stellt das Team Fragen und Hinweise, auf Wunsch anonym, die Leitung schreibt Briefings, und AsyncMeet bündelt ähnliche Fragen. Damit sind alle Schritte des MVP umgesetzt. Nach 0.12.0 kamen auf `main` die vier Formen mit Namen, nachvollziehbare Beschlüsse, strengere Zugriffsrechte und die neue Wissenssuche dazu. Sie sind noch nicht Teil eines Releases.
 
 | Schritt | Inhalt | Status |
 | --- | --- | --- |
@@ -94,12 +96,15 @@ Stand 30.11.2026, Version 0.12.0 ([`CHANGELOG.md`](CHANGELOG.md)). AsyncMeet lä
 - [ ] Groq als Reserve reicht nicht für mehrere Fragen: Der Gratis-Tarif erlaubt nur 1.000 Ausgabe-Token pro Minute, eine Karte braucht etwa 700. Mit Gemini als Erstem und dem bezahlten Tarif ab 07.01.2027 prüfen, ob das noch auftritt.
 - [x] Release 0.12.0 mit allen Schritten bis 9 ([Ablauf](docs/versioning.md#release)).
 - [ ] **Pflicht, noch niemand zugeteilt: Abfragen und Abstimmungen in den Wissensspeicher bringen (Schritt 10c).** Heute landen ihre Ergebnisse dort nicht. Nur festgehaltene Beschlüsse werden wie bisher übernommen, ohne Zahlen und ohne ihren Weg. Aufgabe und Abnahme stehen in der [Roadmap](docs/roadmap.md#10c-wissensspeicher-pflicht-offen).
-- [ ] Vor anonymen Runden (10b): verhindern, dass ein Beschluss in einem gemischten Austausch Inhalte gezielter Fragen für andere sichtbar macht ([ADR 014](docs/adr/014-formen-anonyme-runden.md)). Die übrigen geplanten Korrekturen an den Zugriffsrechten sind in der Migration `round_access` enthalten. Vor 10b alle Rechte noch einmal prüfen.
+- [x] Zugriffsrechte für Antworten, KI-Rohdaten und Titel gezielter Fragen korrigiert (#58, Migration `round_access`).
+- [ ] **In Arbeit, Freigabe des Lösungswegs steht aus:** Vor anonymen Runden (10b) verhindern, dass ein Beschluss in einem gemischten Austausch Inhalte gezielter Fragen für andere sichtbar macht, auch im Wissensspeicher ([ADR 014](docs/adr/014-formen-anonyme-runden.md)). Danach alle Rechte noch einmal prüfen.
+- [ ] Zugriffsrechte und vier Formen fertig testen: Integrationstests `round-access` und `forms` gegen Staging (die CI führt sie nicht aus) und jede Form im Browser. Beides war beim Merge von #57 und #58 noch offen.
 - [ ] Vercel-Schutz für Preview-Links ausschalten, damit alle sie ohne Vercel-Login öffnen können.
 - [x] Integrationstests für die Organisations-Funktionen (`tests/integration/organizations.test.ts`).
 - [ ] `pg_cron` ruft `/api/worker` als Sicherheitsnetz auf, sobald die Produktions-URL fest steht.
 - [x] Büro-Simulation zum Testen in der App: 21 Personen, 5 Teams, 11 Runden, Live-Modus ([`simulation/`](simulation/README.md)).
-- [x] Testszenarien für alle bisherigen Funktionen mit Zuordnung zu den Tests ([`docs/testszenarien.md`](docs/testszenarien.md)).
+- [x] Testszenarien mit Zuordnung zu den Tests angelegt ([`docs/testszenarien.md`](docs/testszenarien.md)).
+- [ ] Testszenarien ergänzen: Es fehlen unter anderem Abfrage, Abstimmung, gezielte Fragen, Gewichtung, Beschlussvorschläge und die Wissenssuche.
 - [ ] Playwright-E2E-Tests im Repo (Grundlage: manuelle Szenarien und Demo-Durchlauf in `docs/testszenarien.md`).
 - [ ] Messung: Auswertung von 30 Antworten unter 60 s (Erfolgskriterium), zum Beispiel mit der Büro-Simulation.
 - [x] Zuständigkeiten: Jede Person übernimmt, was als Nächstes ansteht (siehe oben).
