@@ -88,8 +88,8 @@ Stand 30.11.2026, Version 0.11.0 plus die Einträge unter `[Unreleased]` im [`CH
 
 **Zuständigkeit:** Wer frei ist, übernimmt die nächste offene Aufgabe von oben (zuerst diese Liste, dann der nächste Schritt der [Roadmap](docs/roadmap.md#übersicht)). Vorher kurz im Teamchat sagen, was man nimmt, damit niemand doppelt arbeitet.
 
-- [x] Gemini lief fast nie: Ohne kurze Denkzeit brauchte es bis zu 95 s und lief ins Zeitlimit. Behoben mit `thinking: "low"` (#52).
-- [ ] Groq als Reserve reicht nicht für mehrere Fragen: Der Gratis-Tarif erlaubt nur 1.000 Ausgabe-Token pro Minute, eine Karte braucht etwa 700. Mit Gemini als Erstem (#52) und dem bezahlten Tarif ab 07.01.2027 prüfen, ob das noch auftritt.
+- [x] Gemini lief fast nie: Ohne kurze Denkzeit brauchte es bis zu 95 s und lief ins Zeitlimit. Behoben mit `thinking: "low"`.
+- [ ] Groq als Reserve reicht nicht für mehrere Fragen: Der Gratis-Tarif erlaubt nur 1.000 Ausgabe-Token pro Minute, eine Karte braucht etwa 700. Mit Gemini als Erstem und dem bezahlten Tarif ab 07.01.2027 prüfen, ob das noch auftritt.
 - [ ] Release 0.12.0 (Beschlüsse, Wissensspeicher, Gewichtung, Beschlussvorschläge, Simulation), nur nach OK von Constantin oder Luca ([Ablauf](docs/versioning.md#release)).
 - [ ] Prod-Datenbank `cofuture-prod` einrichten. Dort sind noch keine Migrationen, die App läuft gegen Staging.
 - [ ] Vercel-Schutz für Preview-Links ausschalten, damit alle sie ohne Vercel-Login öffnen können.
