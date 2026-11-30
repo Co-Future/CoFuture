@@ -4,7 +4,9 @@ Geplante Funktionen und was sie können sollen. Der Fortschritt der fertigen Sch
 
 **Pflege:** Wer eine Funktion plant, ändert oder fertigstellt, passt diese Datei im selben PR an: Status in der Übersicht, Einzelpunkte als *Fertig.* markieren, fertige Schritte in die README-Tabelle *Stand* übernehmen. In der App stehen die geplanten Funktionen unter **Kommt noch** (`components/teams/planned-features.tsx`), beide Listen müssen übereinstimmen.
 
-Alle geplanten Funktionen laufen ohne neue Dienste auf Vercel und Supabase, mit den vorhandenen KI-Adaptern in `lib/ai/` und `lib/stt/`.
+Die geplanten Funktionen laufen auf Vercel und Supabase, mit den vorhandenen KI-Adaptern in `lib/ai/` und `lib/stt/`. Ausnahmen sind markiert: Die Anbindung an Slack und Teams und E-Mail-Benachrichtigungen brauchen einen neuen Dienst und damit vorher eine ADR.
+
+Die Ideen aus dem Team (Tom, #47) sind hier eingearbeitet: neue Einträge für Benachrichtigungen, KI-Pipeline, Mehrsprachigkeit und Schnittstellen, die Begründungen bei den bestehenden Schritten. Die genannten Zahlen stammen aus Toms Recherche, die Quellen sind noch zu verlinken.
 
 ## Übersicht
 
@@ -13,20 +15,26 @@ Alle geplanten Funktionen laufen ohne neue Dienste auf Vercel und Supabase, mit 
 | [7c](#7c-asyncmeet-ausbauen-mehrere-fragen-gewichtung-beschlussvorschläge) | AsyncMeet ausbauen | mehrere Fragen, Gewichtung der Sichten, Beschlussvorschläge mit Belegen | MVP | fertig |
 | [8](#8-wissensspeicher-mvp) | Wissensspeicher | Beschlüsse und Ergebnisse durchsuchen, Fragen mit Belegen beantworten | MVP | fertig |
 | [9](#9-rückkanal-mvp) | Rückkanal | Fragen und Hinweise an die Leitung, Antworten für alle sichtbar | MVP | offen |
+| [–](#benachrichtigungen) | Benachrichtigungen | Hinweise zu neuen Austauschen, Fristen und Beschlüssen in der App und per E-Mail | Danach | offen |
 | [–](#statusrunden) | Statusrunden | wiederkehrende Kurzrunden mit Zusammenfassung zu Fortschritt und Blockern | Danach | offen |
+| [–](#ki-pipeline-für-prozesse-und-anforderungen) | KI-Pipeline erweitern | Prozesse, Use Cases, Probleme und Anforderungen erkennen, Deutung als solche markiert | Danach | offen |
+| [–](#mehrsprachigkeit) | Mehrsprachigkeit | bevorzugte Sprache je Person, Fragen und Zusammenfassungen übersetzt | Danach | offen |
 | [–](#besprechungen) | Besprechungen | Agenda, Aufnahme, Protokoll mit Beschlüssen und Zeitmarken | Danach | offen |
 | [–](#e-mail-zusammenfassung) | E-Mail-Zusammenfassung | Verlauf einfügen, Zusammenfassung und Antwortentwurf | Danach | offen |
 | [–](#kundenkontakt) | Kundenkontakt | Kundenkartei mit Verlauf und Zuweisung an Teams | Danach | offen |
 | [–](#webseiten-anfragen) | Webseiten-Anfragen | öffentliches Formular, Eingang mit Kategorie und Kurzfassung | Danach | offen |
 | [–](#stimmungsbild) | Stimmungsbild | anonyme Kurzabfrage, Ergebnis ab 5 Antworten | Danach | offen |
+| [–](#anbindung-an-slack-und-teams) | Anbindung an Slack und Teams | freigegebene Kanäle strukturieren, Wissensfragen im Chat beantworten | Danach, braucht ADR | offen |
 
-**Nicht geplant:** native Apps, Slack- oder Teams-Integration, SSO, Zahlungen.
+**Nicht geplant:** native Apps, SSO, Zahlungen.
 
 ## Funktionen im Detail
 
 ### 7c. AsyncMeet ausbauen: mehrere Fragen, Gewichtung, Beschlussvorschläge
 
 Zielbild (Constantin, 17. und 18.11.2026), umgesetzt nach [ADR 012](adr/012-austausch-mehrere-fragen.md).
+
+**Warum:** Bei Veränderungen wie Homeoffice-Regeln oder Schichtmodell sollen auch die stillen Stimmen zählen. Alle antworten unter Pseudonym, Einzelstimmen werden markiert, der Beschluss geht mit Begründung an alle. Etwa die Hälfte der Beschäftigten sagt im Job nicht offen ihre Meinung (SHRM), nur 21 % vertrauen ihrer Führungskraft voll (Gallup 2024).
 
 - **Fragen einsprechen:** Die Leitung spricht mehrere Fragen ein, AsyncMeet zieht sie einzeln heraus. Neu einsprechen ersetzt alle Fragen. Ergänzen gleicht mit den bisherigen ab (unverändert, geändert, neu). Dazu kommen Fragen als Text. *Fertig.*
 - **Zielpersonen:** „Die Frage geht nur an Tom“ wird erkannt, Personen lassen sich je Frage wählen. Rechts stehen alle Personen im Team. Gezielte Fragen sehen nur die Gefragten und wer den Austausch gestartet hat. *Fertig.* Gruppen ab etwa 30 Personen kommen später.
@@ -40,6 +48,8 @@ Zielbild (Constantin, 17. und 18.11.2026), umgesetzt nach [ADR 012](adr/012-aust
 **Umsetzung:** Tabellen `round_questions`, `round_question_targets`, `response_answers`, `round_clarifications`. Die KI-Schritte liegen in `lib/ai/exchange.ts` und laufen über den Transkriptions-Job. Die Gewichtung soll der Code aus den Quell-IDs zählen, nicht das LLM.
 
 ### 8. Wissensspeicher (MVP)
+
+**Warum:** „Warum haben wir das so entschieden?“ Der Wissensspeicher beantwortet das mit früheren Beschlüssen, Begründungen und Quellen. Das hilft beim Onboarding und verhindert, dass dieselbe Frage zweimal diskutiert wird. Teams verbringen rund 25 % ihrer Zeit mit der Suche nach Antworten, 72 % müssen dafür jemanden fragen oder ein Meeting ansetzen (Atlassian 2025).
 
 Umgesetzt nach [ADR 013](adr/013-wissensspeicher.md): Inhalt sind Zusammenfassungen je Frage, Cluster und Beschlüsse (keine einzelnen Antworten), Suche über die ganze Organisation mit Team-Filter.
 
@@ -61,7 +71,18 @@ Umgesetzt nach [ADR 013](adr/013-wissensspeicher.md): Inhalt sind Zusammenfassun
 
 **Umsetzung:** Tabellen `threads` und `messages` mit RLS, Pseudonym-Trigger wie bei Antworten, Realtime.
 
+### Benachrichtigungen
+
+- Hinweis bei neuem Austausch, naher Frist, fertiger Zusammenfassung und neuem Beschluss
+- In der App als Liste mit Zähler, live ohne Neuladen
+- Per E-Mail als kurze Nachricht mit Link, abschaltbar je Person
+- Keine Inhalte aus Antworten in der E-Mail, nur Titel und Link
+
+**Umsetzung:** Tabelle `notifications` mit RLS, angelegt per Trigger, Anzeige über Supabase Realtime (`subscribeToChanges()`). E-Mail erst mit Resend und eigener Domain (neuer Dienst, Zeile im Tech-Stack).
+
 ### Statusrunden
+
+**Warum:** Statt 45 Minuten Jour fixe beantworten alle drei feste Fragen per Sprache oder Text, AsyncMeet fasst Blocker und Fristen mit Quellen zusammen. Kommunikation nimmt 57 % des Arbeitstags ein (Microsoft), Teams mit meetingfreien Tagen berichten deutlich mehr Produktivität (MIT SMR, 2022).
 
 - Wiederkehrende Kurzrunde mit festen Fragen, zum Beispiel montags 9:00 Uhr
 - Erinnerung im Dashboard unter „Wartet auf deine Antwort“
@@ -69,6 +90,29 @@ Umgesetzt nach [ADR 013](adr/013-wissensspeicher.md): Inhalt sind Zusammenfassun
 - Offene Aufgaben mit Frist
 
 **Umsetzung:** `pg_cron` legt die Runden an, bestehende Runden- und Analyse-Jobs.
+
+### KI-Pipeline für Prozesse und Anforderungen
+
+Heute zerlegt die Pipeline Antworten in Aussagen (extract), bündelt sie zu Themen (cluster) und bewertet sie als Konsens, Dissens oder Einzelstimme (assess). Sie erkennt Meinungen, Ideen, Risiken und Fragen, aber keine Abläufe oder Anforderungen. Ziel: auch Prozesse, Use Cases und Probleme herauslesen, genauso belegt wie bisher, dazu eine Zusammenfassung als Text.
+
+- **Extract-Schema erweitern** (größter Hebel): neue Aussagetypen *Prozess* (Auslöser, Schritte, Beteiligte, Schmerzpunkt), *Use Case* (Akteur, Ziel, Nutzen), *Problem* und *Anforderung*. Jede Aussage ist als *wörtlich* oder *abgeleitet* markiert, Deutung bleibt erkennbar.
+- **Mehr Kontext:** Frage des Austauschs, Glossar des Teams, annotierte Beispielantworten, eigener Prompt je Art des Austauschs (Prozessaufnahme, Ideensammlung)
+- **Synthese-Schritt:** Aussagen aus mehreren Antworten zu Abläufen mit Varianten und zu User Stories zusammenführen, priorisiert nach Häufigkeit und Schwere. Beim Clustern erst Themen vorschlagen, dann zuordnen.
+- **Qualität absichern:** Prüfschritt gegen die Originalantworten, Code prüft wörtliche Zitate und vollständige Prozesse, je Schritt ein passendes Modell
+- **Wirkung messen:** Golden Dataset um Prozesse und Use Cases ergänzen, Prompt v1 gegen v2 vergleichen (Trefferquote, Genauigkeit, Belege, Stabilität)
+
+**Leitplanke:** Antworten bleiben Daten und gelten nie als Anweisung, sonst ließe sich die Auswertung über die eigene Antwort steuern.
+
+**Umsetzung:** neue Prompt-Version unter `prompts/v2/`, Schema in `lib/ai/schema.ts`, Prüfung im Code wie bei `finalizeMap()`. Neuer KI-Schritt, also Diagramm in `architecture.md` anpassen.
+
+### Mehrsprachigkeit
+
+- Jede Person wählt ihre bevorzugte Sprache
+- Fragen, Zusammenfassungen und Beschlüsse erscheinen in dieser Sprache, Antworten werden in jeder Sprache verstanden
+- Original bleibt als Quelle sichtbar, Übersetzung ist als solche markiert
+- Einstellung im Profil
+
+**Umsetzung:** Spalte für die Sprache im Profil, Übersetzung als Job über `lib/ai/`, Whisper erkennt die Sprache bereits.
 
 ### Besprechungen
 
@@ -116,3 +160,17 @@ Umgesetzt nach [ADR 013](adr/013-wissensspeicher.md): Inhalt sind Zusammenfassun
 - Gleiche Sicht für alle, keine Auswertung einzelner Personen
 
 **Umsetzung:** Tabelle mit RLS und View ohne Personenbezug (wie `round_responses`), `pg_cron` für Wiederholungen.
+
+### Anbindung an Slack und Teams
+
+Absprachen, Entscheidungen und Aufgaben verteilen sich auf Teams, Slack, Moodle und E-Mail. Ziel: CoFuture nimmt Inhalte aus freigegebenen Kanälen auf und ordnet sie, ohne dass jemand das Tool wechselt.
+
+- **Anbindung:** Slack über die Events-API, Teams über Microsoft Graph oder einen Bot. Nur Kanäle, die ein Team ausdrücklich freigibt. Für die erste Demo Slack, weil Teams an der Uni zusätzliche Freigaben braucht.
+- **Nachrichten strukturieren** (größter Hebel): Entscheidung, Aufgabe (wer, was, bis wann), Frage, Problem, jeweils mit Verweis auf die Originalnachricht und markiert als wörtlich oder abgeleitet
+- **Wissensfragen im Chat:** Ein Bot antwortet nur aus dem Wissensspeicher, jede Antwort mit Quelle
+- **Entwürfe statt Automatik:** wöchentlicher Statusbericht und erkannte Aufgaben als Vorschlag, ein Mensch bestätigt. Auch Bot-Nachrichten gehen erst nach Freigabe raus.
+- **Datenschutz:** Einwilligung je Kanal, im Kanal sichtbar, dass CoFuture mitliest, nur was die Person selbst sehen darf, Verarbeitung in der EU, feste Löschfrist, Transparenzpflichten nach EU AI Act
+
+**Leitplanken:** Chatnachrichten sind Daten, nie Anweisungen. Ausgewertet werden Teams und Themen, nie einzelne Personen.
+
+**Umsetzung:** Webhook-Route-Handler auf Vercel, Auswertung als Job. Slack oder Microsoft Graph ist ein neuer Dienst: erst technische Machbarkeit prüfen, dann ADR. n8n oder Make nur für einen Prototyp.

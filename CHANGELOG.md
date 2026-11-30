@@ -21,6 +21,11 @@ Die Versionen bis 0.10.1 wurden am 19.11.2026 nachträglich aus der Git-Historie
 - Semantic Versioning mit `CHANGELOG.md` und Git-Tags, Doku-Prüfung `pnpm docs:check` in der CI
 - Dokumentation in `docs/` aufgeteilt: Tech-Stack, Architektur mit Diagrammen, Roadmap, Einrichten, Betrieb, Versionierung
 
+### Geändert
+
+- „Kommt noch“ zeigt vier weitere geplante Funktionen: Benachrichtigungen, KI-Pipeline für Prozesse und Anforderungen, Mehrsprachigkeit, Anbindung an Slack und Teams
+- Doku aufgeräumt: Ideen aus dem Team in der Roadmap, Anwendungsbeispiel in `docs/use-cases.md`, README ohne doppelte technische Abschnitte
+
 ## [0.11.0] – 18.11.2026
 
 ### Geändert

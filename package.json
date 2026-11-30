@@ -10,6 +10,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:integration": "vitest run --config vitest.integration.config.mts",
+    "docs:check": "node scripts/check-docs.mjs",
     "sim:setup": "vitest run --config vitest.simulation.config.mts setup",
     "sim:live": "vitest run --config vitest.simulation.config.mts live",
     "sim:reset": "vitest run --config vitest.simulation.config.mts reset",
