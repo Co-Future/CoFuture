@@ -8,6 +8,8 @@ Die Versionen bis 0.10.1 wurden am 19.11.2026 nachträglich aus der Git-Historie
 
 ### Neu
 
+- Rückkanal (9a): Jedes Team hat unter „Rückkanal“ Fragen und Hinweise an die Leitung und das Team, mit Anzeigenamen oder anonym. Anonym heißt: Niemand sieht den Absender, auch die Leitung nicht. Alle im Team antworten, Antworten der Leitung sind markiert. Status offen oder beantwortet mit Filter, Live-Updates, Link mit Zahl der offenen Fragen auf der Teamseite
+
 - Büro-Simulation für Tests (`pnpm sim:setup`, `sim:live`, `sim:reset`): eine erfundene Firma mit 21 Personen, 5 Teams und 11 Austauschen auf Staging. Sie startet Austausche und speichert Antworten wie die App (`create_exchange`, `save_answers`) und arbeitet nur ihre eigenen Analyse-Jobs ab
 - Testszenarien in `docs/testszenarien.md` und Unit-Tests für Routen, Jobs, Anbieter und Zugangslinks
 

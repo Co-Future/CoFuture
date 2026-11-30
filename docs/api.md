@@ -134,4 +134,22 @@ Zusammenfassungen, Themengruppen und Beschlüsse, durchsuchbar über die ganze a
 - **Frage mit Belegen:** sucht die 8 besten Treffer und lässt AsyncMeet nur daraus antworten (`lib/ai/knowledge-answer.ts`, Prompt `prompts/v1/knowledge-answer.ts`). Jede Aussage in `statements` hat `sources` (Treffer aus `consulted`), Aussagen ohne gültige Quelle werden verworfen. Ohne Treffer ruft die App kein Modell auf, `statements` ist dann leer. Fehler `answer_failed` (503), wenn alle KI-Anbieter ausfallen.
 - Die Seite `/app/wissen` nutzt dieselben Funktionen direkt (`lib/knowledge/search.ts`).
 
+## Rückkanal
+
+Fragen und Hinweise an die Leitung und das ganze Team. Alle im Team sehen Beiträge und Antworten.
+
+| Methode | Pfad | Body | Antwort | Wer |
+| --- | --- | --- | --- | --- |
+| `POST` | `/api/teams/{teamId}/feedback` | `{ "body": string (3 bis 2.000), "kind"?: "question" \| "hint", "anonymous"?: boolean }` | `201 { id }` | Teammitglieder, keine Gäste |
+| `POST` | `/api/feedback/{threadId}/replies` | `{ "body": string (1 bis 4.000) }` | `201 { id }` | Teammitglieder, keine Gäste |
+| `PATCH` | `/api/feedback/{threadId}` | `{ "status": "open" \| "answered" }` | `200` | wer den Beitrag schrieb, Teamleitung, Owner der Organisation |
+| `DELETE` | `/api/feedback/{threadId}` | – | `204` | wer den Beitrag schrieb, solange keine Antwort da ist; Owner der Organisation immer |
+
+Fehler: `forbidden` (403), `not_found` (404), `has_replies` (409).
+
+- **Anonym:** `feedback_threads.author_id` bleibt leer, wer schrieb, steht nur in `feedback_owners` (RLS: nur die eigene Zeile). So verrät weder die API noch Realtime den Absender, auch nicht der Leitung.
+- Antworten erscheinen immer mit Anzeigenamen. Antworten von Teamleitungen markiert die Seite mit „Leitung“.
+- Geschrieben wird nur über `create_feedback()`, `reply_feedback()`, `set_feedback_status()` und `delete_feedback()`; direkte Inserts sind gesperrt.
+- Gelesen wird direkt in der Seite `/app/teams/{teamId}/rueckkanal` (`lib/feedback/load.ts`), live über Realtime.
+
 Lesen (Organisationen, Teams, Mitglieder, Runden, Antworten) läuft direkt in Server Components über Supabase mit RLS, ohne eigenen Endpunkt.

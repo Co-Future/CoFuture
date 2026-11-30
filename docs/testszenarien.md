@@ -162,6 +162,18 @@ Integrationstests legen eigene Wegwerf-Konten an (`cofuture.test+…`) und lösc
 | D9 | Lesebestätigung | Nur die eigene, mehrfach klicken zählt einmal, Anzahl ohne Namen | U `routes-rounds` · I `decisions` |
 | D10 | Beschluss eines fremden Teams bestätigen | 404 | U `routes-rounds` · I `decisions` |
 
+## 9b. Rückkanal
+
+| ID | Szenario | Erwartung | Abgedeckt |
+| --- | --- | --- | --- |
+| F1 | Mitglied stellt eine Frage mit Anzeigenamen | Alle im Team sehen sie mit Namen, außenstehende Personen nicht | U `routes-feedback` · I `feedback` |
+| F2 | Mitglied stellt eine Frage anonym | Niemand sieht den Absender, auch Leitung und Owner nicht; die Person sieht „Anonym (du)“ | I `feedback` · E2E manuell |
+| F3 | Gast oder außenstehende Person schreibt oder antwortet | 403, Gäste lesen nur mit | U `routes-feedback` · I `feedback` |
+| F4 | Mitglied antwortet | Antwort mit Anzeigenamen, Antwort der Leitung als „Leitung“ markiert, kommt live an | I `feedback` · E2E manuell |
+| F5 | Status setzen | Wer schrieb (auch anonym) und die Leitung; andere 403 | U `routes-feedback` · I `feedback` |
+| F6 | Beitrag löschen | Wer schrieb, solange keine Antwort da ist (sonst 409); Owner der Organisation immer | U `routes-feedback` · I `feedback` |
+| F7 | Direkt in die Tabellen schreiben | Gesperrt | I `feedback` |
+
 ## 10. Gestaltungsprinzipien
 
 Querschnitt: Diese Szenarien prüfen die nicht verhandelbaren Regeln aus der README.
