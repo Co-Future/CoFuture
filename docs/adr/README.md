@@ -25,3 +25,4 @@ Eine ADR gilt, sobald Constantin oder Luca sie freigeben. Eine Zustimmung des ga
 | [011](011-zugang-organisationen-einladungen.md) | Zugang | Organisationen + einmaliger Zugangslink |
 | [012](012-austausch-mehrere-fragen.md) | Austausch | Mehrere Fragen, Zielpersonen, Rückfragen |
 | [013](013-wissensspeicher.md) | Wissensspeicher | `knowledge_items`, Gemini Embedding, Hybridsuche |
+| [014](014-formen-anonyme-runden.md) | Formen und Beschlüsse | Vier Formen, anonyme Runden, Weg zum Beschluss (Konzept) |

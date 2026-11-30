@@ -1,6 +1,6 @@
 # ADR 013: Wissensspeicher mit Gemini Embedding und Hybridsuche
 
-**Status:** Vorgeschlagen und umgesetzt (8a bis 8c), 24.11.2026 (Freigabe durch Constantin oder Luca). Ergänzt [ADR 006](006-vektorsuche-pgvector.md).
+**Status:** Vorgeschlagen und umgesetzt (8a bis 8c), 24.11.2026 (Freigabe durch Constantin oder Luca). Ergänzt [ADR 006](006-vektorsuche-pgvector.md). Geplante Erweiterung um Abfragen, Abstimmungen und anonyme Runden: [ADR 014](014-formen-anonyme-runden.md#wissensspeicher).
 
 ## Kontext
 

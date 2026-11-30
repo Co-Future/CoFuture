@@ -15,6 +15,7 @@ Die Ideen aus dem Team (Tom, #47) sind hier eingearbeitet: neue Einträge für B
 | [7c](#7c-asyncmeet-ausbauen-mehrere-fragen-gewichtung-beschlussvorschläge) | AsyncMeet ausbauen | mehrere Fragen, Gewichtung der Sichten, Beschlussvorschläge mit Belegen | MVP | fertig |
 | [8](#8-wissensspeicher-mvp) | Wissensspeicher | Beschlüsse und Ergebnisse durchsuchen, Fragen mit Belegen beantworten | MVP | fertig |
 | [9](#9-rückkanal-mvp) | Rückkanal | Fragen und Hinweise an die Leitung, Antworten für alle sichtbar | MVP | fertig |
+| [10](#10-formen-anonyme-runden-und-nachvollziehbare-beschlüsse) | Formen und anonyme Runden | Frage, Austausch, Abfrage und Abstimmung, mit Namen oder anonym, Beschlüsse mit ihrem Weg | Danach | Konzept freigegeben |
 | [–](#benachrichtigungen) | Benachrichtigungen | Hinweise zu neuen Austauschen, Fristen und Beschlüssen in der App und per E-Mail | Danach | offen |
 | [–](#statusrunden) | Statusrunden | wiederkehrende Kurzrunden mit Zusammenfassung zu Fortschritt und Blockern | Danach | offen |
 | [–](#ki-pipeline-für-prozesse-und-anforderungen) | KI-Pipeline erweitern | Prozesse, Use Cases, Probleme und Anforderungen erkennen, Deutung als solche markiert | Danach | offen |
@@ -73,6 +74,22 @@ Festgelegt (Luca, 30.11.2026): Alle im Team dürfen antworten, Antworten der Tea
 - Briefings der Leitung mit Rückfragen, auch anonym *(fertig, 9b)*
 
 **Umsetzung:** Tabellen `feedback_threads`, `feedback_owners` (privat, wer schrieb) und `feedback_replies` mit RLS, Schreiben nur über Funktionen, Realtime *(9a)*. 9b: Tabellen `feedback_briefings` und `feedback_bundles` (ein Ergebnis je Team, für alle gleich), Bündeln auf Knopfdruck im Request über `lib/ai/feedback-bundle.ts` (Prompt `prompts/v1/feedback-bundle.ts`, Gemini mit kurzer Denkzeit, Reserve Groq), an die KI gehen nur Art und Text der offenen Beiträge, keine Namen. *Fertig.*
+
+### 10. Formen, anonyme Runden und nachvollziehbare Beschlüsse
+
+Konzept freigegeben (Constantin, 30.11.2026), noch nicht umgesetzt. Alle Regeln stehen in [ADR 014](adr/014-formen-anonyme-runden.md).
+
+- Vier Formen: Frage, Austausch, Abfrage und Abstimmung
+- Austausch, Abfrage und Abstimmung mit Namen oder anonym, Ergebnisse anonymer Runden erst ab 5 Teilnehmenden und 5 Antworten je Frage
+- Beteiligung wie „8 von 10“ mit fester Zahl der Gefragten, getrennt von Auswahl, Stimmen und Erwähnungen
+- Abstimmungen mit fester Mehrheitsregel und Mindestbeteiligung
+- Jeder Beschluss zeigt, wie er zustande kam
+- Schritte bauen aufeinander auf und sind in beide Richtungen verlinkt
+- Der Wissensspeicher nimmt auch Ergebnisse von Abfragen und Abstimmungen auf, auch abgelehnte Vorschläge. Bei Beschlüssen steht, wie sie zustande kamen. Einzelne Antworten und Stimmen kommen nicht hinein.
+
+**Vorher nötig:** Zugriffsrechte prüfen und bei Bedarf korrigieren. Ohne diesen Schritt gibt es keine anonymen Runden.
+
+**Umsetzung:** Supabase mit RLS für Rechte, Zählung im Code. Datenmodell, API und kleine PRs vor dem Start festlegen.
 
 ### Benachrichtigungen
 
@@ -157,12 +174,14 @@ Heute zerlegt die Pipeline Antworten in Aussagen (extract), bündelt sie zu Them
 
 ### Stimmungsbild
 
+Baut auf der anonymen Abfrage aus [Schritt 10](#10-formen-anonyme-runden-und-nachvollziehbare-beschlüsse) auf und ergänzt Wiederholung und Verlauf.
+
 - Kurze anonyme Abfrage mit Skala und optionalem Text
 - Ergebnis erst ab 5 Antworten sichtbar
 - Verlauf über die Zeit für das ganze Team
 - Gleiche Sicht für alle, keine Auswertung einzelner Personen
 
-**Umsetzung:** Tabelle mit RLS und View ohne Personenbezug (wie `round_responses`), `pg_cron` für Wiederholungen.
+**Umsetzung:** anonyme Abfrage nach ADR 014, `pg_cron` für Wiederholungen.
 
 ### Anbindung an Slack und Teams
 
