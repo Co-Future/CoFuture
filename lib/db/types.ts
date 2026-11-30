@@ -229,6 +229,123 @@ export type Database = {
           },
         ]
       }
+      feedback_owners: {
+        Row: {
+          thread_id: string
+          user_id: string
+        }
+        Insert: {
+          thread_id: string
+          user_id: string
+        }
+        Update: {
+          thread_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "feedback_owners_thread_id_fkey"
+            columns: ["thread_id"]
+            isOneToOne: true
+            referencedRelation: "feedback_threads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "feedback_owners_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      feedback_replies: {
+        Row: {
+          author_id: string | null
+          body: string
+          created_at: string
+          id: string
+          thread_id: string
+        }
+        Insert: {
+          author_id?: string | null
+          body: string
+          created_at?: string
+          id?: string
+          thread_id: string
+        }
+        Update: {
+          author_id?: string | null
+          body?: string
+          created_at?: string
+          id?: string
+          thread_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "feedback_replies_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "feedback_replies_thread_id_fkey"
+            columns: ["thread_id"]
+            isOneToOne: false
+            referencedRelation: "feedback_threads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      feedback_threads: {
+        Row: {
+          answered_at: string | null
+          author_id: string | null
+          body: string
+          created_at: string
+          id: string
+          kind: Database["public"]["Enums"]["feedback_kind"]
+          status: Database["public"]["Enums"]["feedback_status"]
+          team_id: string
+        }
+        Insert: {
+          answered_at?: string | null
+          author_id?: string | null
+          body: string
+          created_at?: string
+          id?: string
+          kind?: Database["public"]["Enums"]["feedback_kind"]
+          status?: Database["public"]["Enums"]["feedback_status"]
+          team_id: string
+        }
+        Update: {
+          answered_at?: string | null
+          author_id?: string | null
+          body?: string
+          created_at?: string
+          id?: string
+          kind?: Database["public"]["Enums"]["feedback_kind"]
+          status?: Database["public"]["Enums"]["feedback_status"]
+          team_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "feedback_threads_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "feedback_threads_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       invites: {
         Row: {
           created_at: string
@@ -1046,6 +1163,15 @@ export type Database = {
         }
         Returns: string
       }
+      create_feedback: {
+        Args: {
+          p_anonymous?: boolean
+          p_body: string
+          p_kind?: Database["public"]["Enums"]["feedback_kind"]
+          p_team_id: string
+        }
+        Returns: string
+      }
       create_organization: {
         Args: { p_name: string }
         Returns: {
@@ -1108,6 +1234,7 @@ export type Database = {
           read_count: number
         }[]
       }
+      delete_feedback: { Args: { p_thread_id: string }; Returns: undefined }
       delete_organization: { Args: { p_org_id: string }; Returns: undefined }
       delete_organization_invitation: {
         Args: { p_invitation_id: string }
@@ -1129,6 +1256,7 @@ export type Database = {
       is_org_member: { Args: { p_org_id: string }; Returns: boolean }
       is_team_lead: { Args: { p_team_id: string }; Returns: boolean }
       is_team_member: { Args: { p_team_id: string }; Returns: boolean }
+      leads_team: { Args: { p_team_id: string }; Returns: boolean }
       my_organization_invitations: {
         Args: never
         Returns: {
@@ -1173,6 +1301,10 @@ export type Database = {
       remove_organization_member: {
         Args: { p_org_id: string; p_user_id: string }
         Returns: undefined
+      }
+      reply_feedback: {
+        Args: { p_body: string; p_thread_id: string }
+        Returns: string
       }
       round_accepts_answers: { Args: { p_round_id: string }; Returns: boolean }
       round_analysis: {
@@ -1223,6 +1355,13 @@ export type Database = {
           title: string
         }[]
       }
+      set_feedback_status: {
+        Args: {
+          p_status: Database["public"]["Enums"]["feedback_status"]
+          p_thread_id: string
+        }
+        Returns: undefined
+      }
       set_organization_role: {
         Args: {
           p_org_id: string
@@ -1247,6 +1386,8 @@ export type Database = {
       }
     }
     Enums: {
+      feedback_kind: "question" | "hint"
+      feedback_status: "open" | "answered"
       job_kind: "transcribe" | "analyze"
       job_status: "pending" | "running" | "done" | "failed"
       knowledge_kind: "overview" | "cluster" | "decision"
@@ -1381,6 +1522,8 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      feedback_kind: ["question", "hint"],
+      feedback_status: ["open", "answered"],
       job_kind: ["transcribe", "analyze"],
       job_status: ["pending", "running", "done", "failed"],
       knowledge_kind: ["overview", "cluster", "decision"],

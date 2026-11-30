@@ -14,7 +14,7 @@ Die Ideen aus dem Team (Tom, #47) sind hier eingearbeitet: neue Einträge für B
 | --- | --- | --- | --- | --- |
 | [7c](#7c-asyncmeet-ausbauen-mehrere-fragen-gewichtung-beschlussvorschläge) | AsyncMeet ausbauen | mehrere Fragen, Gewichtung der Sichten, Beschlussvorschläge mit Belegen | MVP | fertig |
 | [8](#8-wissensspeicher-mvp) | Wissensspeicher | Beschlüsse und Ergebnisse durchsuchen, Fragen mit Belegen beantworten | MVP | fertig |
-| [9](#9-rückkanal-mvp) | Rückkanal | Fragen und Hinweise an die Leitung, Antworten für alle sichtbar | MVP | offen |
+| [9](#9-rückkanal-mvp) | Rückkanal | Fragen und Hinweise an die Leitung, Antworten für alle sichtbar | MVP | 9a fertig, 9b offen |
 | [–](#benachrichtigungen) | Benachrichtigungen | Hinweise zu neuen Austauschen, Fristen und Beschlüssen in der App und per E-Mail | Danach | offen |
 | [–](#statusrunden) | Statusrunden | wiederkehrende Kurzrunden mit Zusammenfassung zu Fortschritt und Blockern | Danach | offen |
 | [–](#ki-pipeline-für-prozesse-und-anforderungen) | KI-Pipeline erweitern | Prozesse, Use Cases, Probleme und Anforderungen erkennen, Deutung als solche markiert | Danach | offen |
@@ -63,13 +63,15 @@ Umgesetzt nach [ADR 013](adr/013-wissensspeicher.md): Inhalt sind Zusammenfassun
 
 ### 9. Rückkanal (MVP)
 
-- Frage oder Hinweis an die Leitung, pseudonym oder mit Namen
-- Antworten der Leitung sind für alle im Team sichtbar
-- Ähnliche Fragen werden gebündelt, mit Quellen
-- Briefings der Leitung mit Rückfragen
-- Status offen oder beantwortet
+Festgelegt (Luca, 30.11.2026): Alle im Team dürfen antworten, Antworten der Teamleitung sind markiert. Beiträge gehen mit Anzeigenamen oder auf Wunsch anonym, dann sieht niemand den Absender, auch die Leitung nicht.
 
-**Umsetzung:** Tabellen `threads` und `messages` mit RLS, Pseudonym-Trigger wie bei Antworten, Realtime.
+- Frage oder Hinweis an die Leitung und das Team, mit Anzeigenamen oder anonym *(fertig, 9a)*
+- Antworten sind für alle im Team sichtbar, Antworten der Leitung markiert *(fertig, 9a)*
+- Status offen oder beantwortet, Filter danach, Live-Updates *(fertig, 9a)*
+- Ähnliche Fragen werden gebündelt, mit Quellen *(9b)*
+- Briefings der Leitung mit Rückfragen *(9b)*
+
+**Umsetzung:** Tabellen `feedback_threads`, `feedback_owners` (privat, wer schrieb) und `feedback_replies` mit RLS, Schreiben nur über Funktionen, Realtime *(9a)*. 9b: Bündeln als Job über `lib/ai/`, an die KI gehen nur Texte ohne Namen.
 
 ### Benachrichtigungen
 

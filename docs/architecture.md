@@ -159,6 +159,9 @@ erDiagram
   analyses ||--o{ knowledge_items : "Zusammenfassung, Cluster"
   decisions ||--o| knowledge_items : Beschluss
   round_questions ||--o{ knowledge_items : "Sichtbarkeit je Frage"
+  teams ||--o{ feedback_threads : Rückkanal
+  feedback_threads ||--o| feedback_owners : "wer schrieb (privat)"
+  feedback_threads ||--o{ feedback_replies : Antworten
 ```
 
 | Tabelle | Zweck |
@@ -175,6 +178,7 @@ erDiagram
 | `analysis_jobs` | Hintergrundaufträge `transcribe` und `analyze` mit Status, Versuchen, Ergebnis und Fehler |
 | `analyses` | Perspektivenkarte je Runde mit `prompt_version` |
 | `decisions`, `decision_reads` | Beschluss mit Begründung und Lesebestätigungen ohne Namen |
+| `feedback_threads`, `feedback_owners`, `feedback_replies` | Rückkanal: Fragen und Hinweise ans Team, Antworten, Status offen oder beantwortet. Bei anonymen Beiträgen steht kein Autor in `feedback_threads`; wer schrieb, steht nur in `feedback_owners` und ist nur für die Person selbst lesbar |
 | `knowledge_items` | Wissensspeicher: Zusammenfassungen, Cluster und Beschlüsse mit Volltext-Index und Vektor, Sichtbarkeit wie das Original ([ADR 013](adr/013-wissensspeicher.md)) |
 
 ## Regeln im Code
@@ -222,6 +226,7 @@ Größere Änderungen an der Architektur, neueste oben. Kleinere stehen nur im [
 
 | Datum | Version | Änderung | ADR / PR |
 | --- | --- | --- | --- |
+| 30.11.2026 | – | Rückkanal (9a): Tabellen `feedback_threads`, `feedback_owners`, `feedback_replies`, Schreiben nur über Funktionen, Realtime auf Beiträge und Antworten | dieser PR |
 | 25.11.2026 | – | Beschlussvorschläge und Beschluss einsprechen (7c): Vorschlag im Request über `lib/ai/decision.ts`, Diktat als Transkriptions-Job mit `purpose: decision`, RLS-Regel `jobs_insert_transcribe_decision` | dieser PR |
 | 24.11.2026 | – | Frage mit Belegen (8c): Hybridsuche, dann Antwort über `lib/ai/knowledge-answer.ts` mit Quellenprüfung, im Request, `POST /api/knowledge/ask` | [013](adr/013-wissensspeicher.md), dieser PR |
 | 24.11.2026 | – | Wissenssuche (8b): `search_knowledge()` (Volltext und Vektor, Reciprocal Rank Fusion, mit den Rechten der Person), Seite `/app/wissen`, `GET /api/knowledge` | [013](adr/013-wissensspeicher.md), dieser PR |

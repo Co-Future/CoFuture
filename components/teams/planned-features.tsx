@@ -31,18 +31,12 @@ export type PlannedFeature = {
 export const plannedFeatures: PlannedFeature[] = [
   {
     id: "rueckkanal",
-    title: "Rückkanal",
-    description: "Fragen und Hinweise an die Leitung, auf Wunsch pseudonym. Antworten sehen alle.",
+    title: "Rückkanal ausbauen",
+    description: "Fragen und Antworten gibt es schon. Als Nächstes bündelt AsyncMeet ähnliche Fragen und die Leitung kann Briefings schreiben.",
     phase: "mvp",
     Icon: MessagesSquare,
-    functions: [
-      "Frage oder Hinweis an die Leitung, pseudonym oder mit Namen",
-      "Antworten der Leitung sind für alle im Team sichtbar",
-      "Ähnliche Fragen werden gebündelt, mit Quellen",
-      "Briefings der Leitung mit Rückfragen",
-      "Status offen oder beantwortet",
-    ],
-    stack: "Tabellen threads und messages mit RLS, Pseudonym-Trigger wie bei Antworten, Realtime",
+    functions: ["Ähnliche Fragen werden gebündelt, mit Quellen", "Briefings der Leitung mit Rückfragen"],
+    stack: "Bündeln als Job über lib/ai, an die KI gehen nur Texte ohne Namen",
   },
   {
     id: "benachrichtigungen",
