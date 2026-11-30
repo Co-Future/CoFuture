@@ -65,7 +65,7 @@ Asynchroner **Austausch** statt Live-Meetings ([ADR 012](docs/adr/012-austausch-
 
 ## Stand
 
-Stand 30.11.2026, Version 0.11.0 plus die Einträge unter `[Unreleased]` im [`CHANGELOG.md`](CHANGELOG.md). AsyncMeet läuft von Anfang bis Ende: Organisation anlegen, Personen aufnehmen, Team anlegen, Austausch mit einer oder mehreren Fragen starten, per Text oder Sprache antworten, AsyncMeet fasst je Frage mit Quellen und Gewichtung zusammen, schlägt Beschlüsse vor, das Team beschließt mit Begründung. Zusammenfassungen und Beschlüsse landen im Wissensspeicher und lassen sich durchsuchen und befragen. Im Rückkanal stellt das Team Fragen und Hinweise, auf Wunsch anonym. Vom MVP fehlen noch das Bündeln ähnlicher Fragen und Briefings (9b).
+Stand 30.11.2026, Version 0.11.0 plus die Einträge unter `[Unreleased]` im [`CHANGELOG.md`](CHANGELOG.md). AsyncMeet läuft von Anfang bis Ende: Organisation anlegen, Personen aufnehmen, Team anlegen, Austausch mit einer oder mehreren Fragen starten, per Text oder Sprache antworten, AsyncMeet fasst je Frage mit Quellen und Gewichtung zusammen, schlägt Beschlüsse vor, das Team beschließt mit Begründung. Zusammenfassungen und Beschlüsse landen im Wissensspeicher und lassen sich durchsuchen und befragen. Im Rückkanal stellt das Team Fragen und Hinweise, auf Wunsch anonym, die Leitung schreibt Briefings, und AsyncMeet bündelt ähnliche Fragen. Damit sind alle Schritte des MVP umgesetzt.
 
 | Schritt | Inhalt | Status |
 | --- | --- | --- |
@@ -82,7 +82,7 @@ Stand 30.11.2026, Version 0.11.0 plus die Einträge unter `[Unreleased]` im [`CH
 | 7 | Beschlüsse: Beschluss mit Begründung, Folgerunden, Lesebestätigung, Oberfläche | fertig |
 | 7c | Austausch mit mehreren Fragen: einsprechen und abgleichen, mehrere Zielpersonen je Frage, Prüfschritt mit eigenen Fragen, Antworten je Frage zusammengefasst, Rückfragen, Zusammenfassung je Frage und Antworten je Person, Frist optional, Gewichtung je Punkt, Beschlüsse mit Vorschlag von AsyncMeet und Diktat ([ADR 012](docs/adr/012-austausch-mehrere-fragen.md)) | fertig |
 | 8 | Wissensspeicher: Speicher mit Rechten wie im Original, Suche nach Stichwort und Bedeutung über die Organisation, Frage mit Belegen (Seite „Wissen“) ([Roadmap](docs/roadmap.md#8-wissensspeicher-mvp), [ADR 013](docs/adr/013-wissensspeicher.md)) | fertig |
-| 9 | Rückkanal: Fragen und Hinweise ans Team mit Anzeigenamen oder anonym, Antworten für alle sichtbar, Status offen oder beantwortet, live (9a). Offen: ähnliche Fragen bündeln, Briefings (9b) ([Roadmap](docs/roadmap.md#9-rückkanal-mvp)) | 9a fertig |
+| 9 | Rückkanal: Fragen und Hinweise ans Team mit Anzeigenamen oder anonym, Antworten für alle sichtbar, Status offen oder beantwortet, live (9a). Briefings der Leitung mit Rückfragen, AsyncMeet bündelt ähnliche offene Fragen mit Belegen (9b) ([Roadmap](docs/roadmap.md#9-rückkanal-mvp)) | fertig |
 
 ### Offene Aufgaben im Betrieb
 

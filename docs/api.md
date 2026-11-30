@@ -145,7 +145,14 @@ Fragen und Hinweise an die Leitung und das ganze Team. Alle im Team sehen Beitr�
 | `PATCH` | `/api/feedback/{threadId}` | `{ "status": "open" \| "answered" }` | `200` | wer den Beitrag schrieb, Teamleitung, Owner der Organisation |
 | `DELETE` | `/api/feedback/{threadId}` | – | `204` | wer den Beitrag schrieb, solange keine Antwort da ist; Owner der Organisation immer |
 
-Fehler: `forbidden` (403), `not_found` (404), `has_replies` (409).
+| `POST` | `/api/teams/{teamId}/briefings` | `{ "title": string (3 bis 200), "body": string (3 bis 8.000) }` | `201 { id }` | Teamleitung, Owner der Organisation |
+| `DELETE` | `/api/briefings/{briefingId}` | – | `204` | wer das Briefing schrieb, Owner der Organisation; Rückfragen bleiben |
+| `POST` | `/api/teams/{teamId}/feedback/bundle` | – | `200 { groups, threadCount }` | Teammitglieder, keine Gäste |
+
+Fehler: `forbidden` (403), `not_found` (404), `has_replies` (409), `invalid_briefing` (400, Briefing aus einem anderen Team), `bundle_failed` (503, alle KI-Anbieter ausgefallen).
+
+- **Rückfrage zu einem Briefing:** `POST /api/teams/{teamId}/feedback` mit `briefingId`.
+- **Bündeln:** liest bis zu 60 offene Beiträge des Teams, an die KI gehen nur Art und Text (`lib/ai/feedback-bundle.ts`, Prompt `prompts/v1/feedback-bundle.ts`). Jedes Thema braucht mindestens zwei gültige Beiträge, jeder Beitrag steht in höchstens einem Thema. Das Ergebnis speichert `save_feedback_bundle()` in `feedback_bundles`, je Team eins, für alle gleich. Bei weniger als zwei offenen Beiträgen ruft die App kein Modell auf.
 
 - **Anonym:** `feedback_threads.author_id` bleibt leer, wer schrieb, steht nur in `feedback_owners` (RLS: nur die eigene Zeile). So verrät weder die API noch Realtime den Absender, auch nicht der Leitung.
 - Antworten erscheinen immer mit Anzeigenamen. Antworten von Teamleitungen markiert die Seite mit „Leitung“.

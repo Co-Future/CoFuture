@@ -229,6 +229,86 @@ export type Database = {
           },
         ]
       }
+      feedback_briefings: {
+        Row: {
+          author_id: string | null
+          body: string
+          created_at: string
+          id: string
+          team_id: string
+          title: string
+        }
+        Insert: {
+          author_id?: string | null
+          body: string
+          created_at?: string
+          id?: string
+          team_id: string
+          title: string
+        }
+        Update: {
+          author_id?: string | null
+          body?: string
+          created_at?: string
+          id?: string
+          team_id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "feedback_briefings_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "feedback_briefings_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      feedback_bundles: {
+        Row: {
+          created_at: string
+          groups: Json
+          model: string | null
+          prompt_version: string | null
+          provider: string | null
+          team_id: string
+          thread_count: number
+        }
+        Insert: {
+          created_at?: string
+          groups?: Json
+          model?: string | null
+          prompt_version?: string | null
+          provider?: string | null
+          team_id: string
+          thread_count?: number
+        }
+        Update: {
+          created_at?: string
+          groups?: Json
+          model?: string | null
+          prompt_version?: string | null
+          provider?: string | null
+          team_id?: string
+          thread_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "feedback_bundles_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: true
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       feedback_owners: {
         Row: {
           thread_id: string
@@ -303,6 +383,7 @@ export type Database = {
           answered_at: string | null
           author_id: string | null
           body: string
+          briefing_id: string | null
           created_at: string
           id: string
           kind: Database["public"]["Enums"]["feedback_kind"]
@@ -313,6 +394,7 @@ export type Database = {
           answered_at?: string | null
           author_id?: string | null
           body: string
+          briefing_id?: string | null
           created_at?: string
           id?: string
           kind?: Database["public"]["Enums"]["feedback_kind"]
@@ -323,6 +405,7 @@ export type Database = {
           answered_at?: string | null
           author_id?: string | null
           body?: string
+          briefing_id?: string | null
           created_at?: string
           id?: string
           kind?: Database["public"]["Enums"]["feedback_kind"]
@@ -335,6 +418,13 @@ export type Database = {
             columns: ["author_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "feedback_threads_briefing_id_fkey"
+            columns: ["briefing_id"]
+            isOneToOne: false
+            referencedRelation: "feedback_briefings"
             referencedColumns: ["id"]
           },
           {
@@ -1153,6 +1243,10 @@ export type Database = {
         }[]
       }
       close_expired_rounds: { Args: never; Returns: number }
+      create_briefing: {
+        Args: { p_body: string; p_team_id: string; p_title: string }
+        Returns: string
+      }
       create_exchange: {
         Args: {
           p_context?: string
@@ -1167,6 +1261,7 @@ export type Database = {
         Args: {
           p_anonymous?: boolean
           p_body: string
+          p_briefing_id?: string
           p_kind?: Database["public"]["Enums"]["feedback_kind"]
           p_team_id: string
         }
@@ -1234,6 +1329,7 @@ export type Database = {
           read_count: number
         }[]
       }
+      delete_briefing: { Args: { p_briefing_id: string }; Returns: undefined }
       delete_feedback: { Args: { p_thread_id: string }; Returns: undefined }
       delete_organization: { Args: { p_org_id: string }; Returns: undefined }
       delete_organization_invitation: {
@@ -1328,6 +1424,17 @@ export type Database = {
           p_source?: Database["public"]["Enums"]["response_source"]
         }
         Returns: string
+      }
+      save_feedback_bundle: {
+        Args: {
+          p_groups: Json
+          p_model: string
+          p_prompt_version: string
+          p_provider: string
+          p_team_id: string
+          p_thread_count: number
+        }
+        Returns: undefined
       }
       search_knowledge: {
         Args: {

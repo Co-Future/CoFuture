@@ -4,7 +4,7 @@ import { createFeedbackSchema } from "@/lib/validation/feedback";
 import { uuidSchema } from "@/lib/validation/team";
 
 /**
- * POST /api/teams/{teamId}/feedback { body, kind?, anonymous? } → 201 { id }.
+ * POST /api/teams/{teamId}/feedback { body, kind?, anonymous?, briefingId? } → 201 { id }.
  * A question or hint to the team (Rückkanal). Anonymous: nobody sees who wrote it, the lead included.
  */
 export async function POST(request: Request, ctx: RouteContext<"/api/teams/[teamId]/feedback">) {
@@ -23,7 +23,9 @@ export async function POST(request: Request, ctx: RouteContext<"/api/teams/[team
     p_body: body.data.body,
     p_kind: body.data.kind,
     p_anonymous: body.data.anonymous,
+    p_briefing_id: body.data.briefingId,
   });
+  if (error?.hint === "invalid_briefing") return apiError(400, "invalid_briefing", "Das Briefing gehört nicht zu diesem Team.");
   if (error?.code === "42501") return apiError(403, "forbidden", "Schreiben können Mitglieder des Teams, Gäste nicht.");
   if (error || !data) return apiError(500, "create_failed", "Der Beitrag konnte nicht gespeichert werden.");
   return Response.json({ id: data }, { status: 201 });

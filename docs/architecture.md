@@ -162,6 +162,9 @@ erDiagram
   teams ||--o{ feedback_threads : Rückkanal
   feedback_threads ||--o| feedback_owners : "wer schrieb (privat)"
   feedback_threads ||--o{ feedback_replies : Antworten
+  teams ||--o{ feedback_briefings : Briefings
+  feedback_briefings ||--o{ feedback_threads : Rückfragen
+  teams ||--o| feedback_bundles : "ähnliche Fragen"
 ```
 
 | Tabelle | Zweck |
@@ -179,6 +182,8 @@ erDiagram
 | `analyses` | Perspektivenkarte je Runde mit `prompt_version` |
 | `decisions`, `decision_reads` | Beschluss mit Begründung und Lesebestätigungen ohne Namen |
 | `feedback_threads`, `feedback_owners`, `feedback_replies` | Rückkanal: Fragen und Hinweise ans Team, Antworten, Status offen oder beantwortet. Bei anonymen Beiträgen steht kein Autor in `feedback_threads`; wer schrieb, steht nur in `feedback_owners` und ist nur für die Person selbst lesbar |
+| `feedback_briefings` | Briefings der Leitung, Rückfragen dazu sind Beiträge mit `briefing_id` |
+| `feedback_bundles` | ein Ergebnis je Team: ähnliche offene Beiträge, von AsyncMeet zu Themen gebündelt, mit den Ids der Beiträge |
 | `knowledge_items` | Wissensspeicher: Zusammenfassungen, Cluster und Beschlüsse mit Volltext-Index und Vektor, Sichtbarkeit wie das Original ([ADR 013](adr/013-wissensspeicher.md)) |
 
 ## Regeln im Code
@@ -226,6 +231,7 @@ Größere Änderungen an der Architektur, neueste oben. Kleinere stehen nur im [
 
 | Datum | Version | Änderung | ADR / PR |
 | --- | --- | --- | --- |
+| 30.11.2026 | – | Rückkanal (9b): Tabellen `feedback_briefings` und `feedback_bundles`, neuer KI-Schritt `lib/ai/feedback-bundle.ts` im Request (wie Beschlussvorschläge), Gemini mit `thinking: "low"` | dieser PR |
 | 30.11.2026 | – | Rückkanal (9a): Tabellen `feedback_threads`, `feedback_owners`, `feedback_replies`, Schreiben nur über Funktionen, Realtime auf Beiträge und Antworten | dieser PR |
 | 25.11.2026 | – | Beschlussvorschläge und Beschluss einsprechen (7c): Vorschlag im Request über `lib/ai/decision.ts`, Diktat als Transkriptions-Job mit `purpose: decision`, RLS-Regel `jobs_insert_transcribe_decision` | dieser PR |
 | 24.11.2026 | – | Frage mit Belegen (8c): Hybridsuche, dann Antwort über `lib/ai/knowledge-answer.ts` mit Quellenprüfung, im Request, `POST /api/knowledge/ask` | [013](adr/013-wissensspeicher.md), dieser PR |

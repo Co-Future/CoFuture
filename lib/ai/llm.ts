@@ -32,6 +32,11 @@ type Request = {
   jsonSchema: object;
   /** Per provider. After this the next provider takes over, so nothing hangs until Vercel kills the function. */
   timeoutMs?: number;
+  /**
+   * Gemini only: how long the model may think. Unset keeps the model default, which took up to 95 s on
+   * staging (30.11.2026). "low" answers in 1 to 2 s; use it for calls someone waits for.
+   */
+  thinking?: "low" | "high";
 };
 type Provider = {
   name: StructuredResult<unknown>["provider"];
@@ -69,7 +74,7 @@ function gemini(apiKey: string): Provider {
   return {
     name: "gemini",
     model: GEMINI_MODEL,
-    async run({ system, user, jsonSchema }, signal) {
+    async run({ system, user, jsonSchema, thinking }, signal) {
       const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`, {
         method: "POST",
         signal,
@@ -77,7 +82,12 @@ function gemini(apiKey: string): Provider {
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: system }] },
           contents: [{ role: "user", parts: [{ text: user }] }],
-          generationConfig: { temperature: 0.1, responseMimeType: "application/json", responseJsonSchema: jsonSchema },
+          generationConfig: {
+            temperature: 0.1,
+            responseMimeType: "application/json",
+            responseJsonSchema: jsonSchema,
+            ...(thinking ? { thinkingConfig: { thinkingLevel: thinking } } : {}),
+          },
         }),
       });
       if (!res.ok) throw httpError("gemini", res.status, await res.text());

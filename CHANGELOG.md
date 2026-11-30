@@ -8,6 +8,8 @@ Die Versionen bis 0.10.1 wurden am 19.11.2026 nachträglich aus der Git-Historie
 
 ### Neu
 
+- Rückkanal (9b): Die Leitung schreibt Briefings, alle im Team stellen dazu Rückfragen, auch anonym. „Ähnliche Fragen bündeln“ lässt AsyncMeet offene Beiträge mit demselben Anliegen zu Themen zusammenfassen, jedes Thema mit den Beiträgen, aus denen es entsteht. Das Ergebnis ist für alle im Team gleich und kommt live an. An die KI gehen nur die Texte, keine Namen
+
 - Rückkanal (9a): Jedes Team hat unter „Rückkanal“ Fragen und Hinweise an die Leitung und das Team, mit Anzeigenamen oder anonym. Anonym heißt: Niemand sieht den Absender, auch die Leitung nicht. Alle im Team antworten, Antworten der Leitung sind markiert. Status offen oder beantwortet mit Filter, Live-Updates, Link mit Zahl der offenen Fragen auf der Teamseite
 
 - Büro-Simulation für Tests (`pnpm sim:setup`, `sim:live`, `sim:reset`): eine erfundene Firma mit 21 Personen, 5 Teams und 11 Austauschen auf Staging. Sie startet Austausche und speichert Antworten wie die App (`create_exchange`, `save_answers`) und arbeitet nur ihre eigenen Analyse-Jobs ab
@@ -24,6 +26,8 @@ Die Versionen bis 0.10.1 wurden am 19.11.2026 nachträglich aus der Git-Historie
 - Dokumentation in `docs/` aufgeteilt: Tech-Stack, Architektur mit Diagrammen, Roadmap, Einrichten, Betrieb, Versionierung
 
 ### Geändert
+
+- KI-Adapter: Gemini lässt sich je Aufruf mit kurzer Denkzeit aufrufen (`thinking: "low"`). Ohne diese Einstellung brauchte Gemini 3.5 Flash auf Staging bis zu 95 s, mit ihr meist 1 bis 2 s
 
 - „Kommt noch“ zeigt vier weitere geplante Funktionen: Benachrichtigungen, KI-Pipeline für Prozesse und Anforderungen, Mehrsprachigkeit, Anbindung an Slack und Teams
 - Doku aufgeräumt: Ideen aus dem Team in der Roadmap, Anwendungsbeispiel in `docs/use-cases.md`, README ohne doppelte technische Abschnitte

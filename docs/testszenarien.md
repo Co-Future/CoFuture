@@ -173,6 +173,10 @@ Integrationstests legen eigene Wegwerf-Konten an (`cofuture.test+…`) und lösc
 | F5 | Status setzen | Wer schrieb (auch anonym) und die Leitung; andere 403 | U `routes-feedback` · I `feedback` |
 | F6 | Beitrag löschen | Wer schrieb, solange keine Antwort da ist (sonst 409); Owner der Organisation immer | U `routes-feedback` · I `feedback` |
 | F7 | Direkt in die Tabellen schreiben | Gesperrt | I `feedback` |
+| F8 | Leitung schreibt ein Briefing, Mitglied stellt eine Rückfrage | Nur die Leitung schreibt Briefings; Rückfrage verweist auf das Briefing, auch anonym; Briefing eines fremden Teams 400 | U `routes-feedback` · I `feedback` · E2E manuell |
+| F9 | Briefing löschen | Wer es schrieb oder der Owner; Rückfragen bleiben ohne Verweis | U `routes-feedback` · I `feedback` |
+| F10 | Ähnliche Fragen bündeln | Themen mit mindestens zwei Beiträgen, unbekannte Nummern verworfen, ein Beitrag in höchstens einem Thema, Ergebnis für alle gleich und live | U `feedback-bundle`, `routes-feedback` · I `feedback` · E2E manuell |
+| F11 | Bündeln als Gast, mit Beiträgen eines fremden Teams, bei Ausfall aller KI-Anbieter | 403, `invalid_groups`, 503 | U `routes-feedback` · I `feedback` |
 
 ## 10. Gestaltungsprinzipien
 
