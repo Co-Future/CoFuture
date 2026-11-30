@@ -231,12 +231,12 @@ Größere Änderungen an der Architektur, neueste oben. Kleinere stehen nur im [
 
 | Datum | Version | Änderung | ADR / PR |
 | --- | --- | --- | --- |
-| 30.11.2026 | – | Rückkanal (9b): Tabellen `feedback_briefings` und `feedback_bundles`, neuer KI-Schritt `lib/ai/feedback-bundle.ts` im Request (wie Beschlussvorschläge), Gemini mit `thinking: "low"` | dieser PR |
-| 30.11.2026 | – | Rückkanal (9a): Tabellen `feedback_threads`, `feedback_owners`, `feedback_replies`, Schreiben nur über Funktionen, Realtime auf Beiträge und Antworten | dieser PR |
-| 25.11.2026 | – | Beschlussvorschläge und Beschluss einsprechen (7c): Vorschlag im Request über `lib/ai/decision.ts`, Diktat als Transkriptions-Job mit `purpose: decision`, RLS-Regel `jobs_insert_transcribe_decision` | dieser PR |
-| 24.11.2026 | – | Frage mit Belegen (8c): Hybridsuche, dann Antwort über `lib/ai/knowledge-answer.ts` mit Quellenprüfung, im Request, `POST /api/knowledge/ask` | [013](adr/013-wissensspeicher.md), dieser PR |
-| 24.11.2026 | – | Wissenssuche (8b): `search_knowledge()` (Volltext und Vektor, Reciprocal Rank Fusion, mit den Rechten der Person), Seite `/app/wissen`, `GET /api/knowledge` | [013](adr/013-wissensspeicher.md), dieser PR |
-| 24.11.2026 | – | Wissensspeicher (8a): `knowledge_items` mit pgvector und Volltext, Trigger auf `analyses` und `decisions`, Embedding-Job | [013](adr/013-wissensspeicher.md), dieser PR |
+| 30.11.2026 | 0.12.0 | Rückkanal (9b): Tabellen `feedback_briefings` und `feedback_bundles`, neuer KI-Schritt `lib/ai/feedback-bundle.ts` im Request (wie Beschlussvorschläge), Gemini mit `thinking: "low"` | #51 |
+| 30.11.2026 | 0.12.0 | Rückkanal (9a): Tabellen `feedback_threads`, `feedback_owners`, `feedback_replies`, Schreiben nur über Funktionen, Realtime auf Beiträge und Antworten | #50 |
+| 25.11.2026 | 0.12.0 | Beschlussvorschläge und Beschluss einsprechen (7c): Vorschlag im Request über `lib/ai/decision.ts`, Diktat als Transkriptions-Job mit `purpose: decision`, RLS-Regel `jobs_insert_transcribe_decision` | #46 |
+| 24.11.2026 | 0.12.0 | Frage mit Belegen (8c): Hybridsuche, dann Antwort über `lib/ai/knowledge-answer.ts` mit Quellenprüfung, im Request, `POST /api/knowledge/ask` | [013](adr/013-wissensspeicher.md), #44 |
+| 24.11.2026 | 0.12.0 | Wissenssuche (8b): `search_knowledge()` (Volltext und Vektor, Reciprocal Rank Fusion, mit den Rechten der Person), Seite `/app/wissen`, `GET /api/knowledge` | [013](adr/013-wissensspeicher.md), #43 |
+| 24.11.2026 | 0.12.0 | Wissensspeicher (8a): `knowledge_items` mit pgvector und Volltext, Trigger auf `analyses` und `decisions`, Embedding-Job | [013](adr/013-wissensspeicher.md), #40 |
 | 18.11.2026 | 0.10.0 | Austausch mit mehreren Fragen, Zielpersonen und Rückfragen: neue Tabellen `round_questions`, `round_question_targets`, `response_answers`, `round_clarifications` | [012](adr/012-austausch-mehrere-fragen.md), #36 |
 | 18.11.2026 | 0.9.0 | Einladungen mit Bestätigung: `organization_invitations` | #32 |
 | 17.11.2026 | 0.9.0 | Fragen einsprechen: Transkriptions-Job auch für Teams (`analysis_jobs.team_id`) | #33 |
