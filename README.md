@@ -65,7 +65,7 @@ Asynchroner **Austausch** statt Live-Meetings ([ADR 012](docs/adr/012-austausch-
 
 ## Stand
 
-Stand 30.11.2026, Version 0.11.0 plus die Einträge unter `[Unreleased]` im [`CHANGELOG.md`](CHANGELOG.md). AsyncMeet läuft von Anfang bis Ende: Organisation anlegen, Personen aufnehmen, Team anlegen, Austausch mit einer oder mehreren Fragen starten, per Text oder Sprache antworten, AsyncMeet fasst je Frage mit Quellen und Gewichtung zusammen, schlägt Beschlüsse vor, das Team beschließt mit Begründung. Zusammenfassungen und Beschlüsse landen im Wissensspeicher und lassen sich durchsuchen und befragen. Im Rückkanal stellt das Team Fragen und Hinweise, auf Wunsch anonym, die Leitung schreibt Briefings, und AsyncMeet bündelt ähnliche Fragen. Damit sind alle Schritte des MVP umgesetzt.
+Stand 30.11.2026, Version 0.12.0 ([`CHANGELOG.md`](CHANGELOG.md)). AsyncMeet läuft von Anfang bis Ende: Organisation anlegen, Personen aufnehmen, Team anlegen, Austausch mit einer oder mehreren Fragen starten, per Text oder Sprache antworten, AsyncMeet fasst je Frage mit Quellen und Gewichtung zusammen, schlägt Beschlüsse vor, das Team beschließt mit Begründung. Zusammenfassungen und Beschlüsse landen im Wissensspeicher und lassen sich durchsuchen und befragen. Im Rückkanal stellt das Team Fragen und Hinweise, auf Wunsch anonym, die Leitung schreibt Briefings, und AsyncMeet bündelt ähnliche Fragen. Damit sind alle Schritte des MVP umgesetzt.
 
 | Schritt | Inhalt | Status |
 | --- | --- | --- |
@@ -90,7 +90,7 @@ Stand 30.11.2026, Version 0.11.0 plus die Einträge unter `[Unreleased]` im [`CH
 
 - [x] Gemini lief fast nie: Ohne kurze Denkzeit brauchte es bis zu 95 s und lief ins Zeitlimit. Behoben mit `thinking: "low"`.
 - [ ] Groq als Reserve reicht nicht für mehrere Fragen: Der Gratis-Tarif erlaubt nur 1.000 Ausgabe-Token pro Minute, eine Karte braucht etwa 700. Mit Gemini als Erstem und dem bezahlten Tarif ab 07.01.2027 prüfen, ob das noch auftritt.
-- [ ] Release 0.12.0 (Beschlüsse, Wissensspeicher, Gewichtung, Beschlussvorschläge, Simulation), nur nach OK von Constantin oder Luca ([Ablauf](docs/versioning.md#release)).
+- [x] Release 0.12.0 mit allen Schritten bis 9 ([Ablauf](docs/versioning.md#release)).
 - [ ] Prod-Datenbank `cofuture-prod` einrichten. Dort sind noch keine Migrationen, die App läuft gegen Staging.
 - [ ] Vercel-Schutz für Preview-Links ausschalten, damit alle sie ohne Vercel-Login öffnen können.
 - [x] Integrationstests für die Organisations-Funktionen (`tests/integration/organizations.test.ts`).

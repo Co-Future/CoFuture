@@ -6,6 +6,8 @@ Die Versionen bis 0.10.1 wurden am 19.11.2026 nachträglich aus der Git-Historie
 
 ## [Unreleased]
 
+## [0.12.0] – 30.11.2026
+
 ### Neu
 
 - Rückkanal (9b): Die Leitung schreibt Briefings, alle im Team stellen dazu Rückfragen, auch anonym. „Ähnliche Fragen bündeln“ lässt AsyncMeet offene Beiträge mit demselben Anliegen zu Themen zusammenfassen, jedes Thema mit den Beiträgen, aus denen es entsteht. Das Ergebnis ist für alle im Team gleich und kommt live an. An die KI gehen nur die Texte, keine Namen
