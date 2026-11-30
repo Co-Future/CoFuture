@@ -6,6 +6,10 @@ Die Versionen bis 0.10.1 wurden am 19.11.2026 nachträglich aus der Git-Historie
 
 ## [Unreleased]
 
+### Geändert
+
+- Wissen: ein Suchfeld für Suchbegriffe und Fragen, wie bei einer Suchmaschine. Oben steht die Übersicht von AsyncMeet mit nummerierten Quellen, darunter die Ergebnisse. Die Ergebnisse erscheinen sofort, die Übersicht lädt nach. Die Zahlen führen zum passenden Ergebnis. Der Knopf „Frage beantworten“ entfällt
+
 ## [0.12.0] – 30.11.2026
 
 ### Neu

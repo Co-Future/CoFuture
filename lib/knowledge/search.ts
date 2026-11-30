@@ -129,8 +129,24 @@ export async function askKnowledge(
   supabase: SupabaseClient<Database>,
   input: { organizationId: string; question: string; teamId?: string },
 ): Promise<KnowledgeAnswer> {
-  const search = await searchKnowledge(supabase, { ...input, query: input.question, limit: 8 });
-  if (search.hits.length === 0) return { statements: [], consulted: [], mode: search.mode, model: null, promptVersion: null };
+  const search = await searchKnowledge(supabase, { ...input, query: input.question, limit: ANSWER_SOURCES });
+  return answerFromHits(supabase, input.question, search);
+}
+
+/** How many of the best hits AsyncMeet reads for its answer. */
+export const ANSWER_SOURCES = 8;
+
+/**
+ * AI overview (step 8d): AsyncMeet answers from the best hits of a search that already ran, so the
+ * numbers in the answer match the positions in the result list. Without hits no model is called.
+ */
+export async function answerFromHits(
+  supabase: SupabaseClient<Database>,
+  question: string,
+  search: KnowledgeSearch,
+): Promise<KnowledgeAnswer> {
+  const hits = search.hits.slice(0, ANSWER_SOURCES);
+  if (hits.length === 0) return { statements: [], consulted: [], mode: search.mode, model: null, promptVersion: null };
 
   // Full content for the model, not the excerpt.
   const { data: rows } = await supabase
@@ -138,11 +154,11 @@ export async function askKnowledge(
     .select("id, content")
     .in(
       "id",
-      search.hits.map((h) => h.id),
+      hits.map((h) => h.id),
     );
   const content = new Map((rows ?? []).map((r) => [r.id, r.content]));
   const kindLabel = { overview: "Zusammenfassung", cluster: "Themengruppe", decision: "Beschluss" } as const;
-  const sources = search.hits.map((h, i) => ({
+  const sources = hits.map((h, i) => ({
     id: `Q${i + 1}`,
     hit: h,
     kind: kindLabel[h.kind],
@@ -152,11 +168,11 @@ export async function askKnowledge(
     date: h.createdAt.slice(0, 10),
   }));
 
-  const answer = await answerFromKnowledge(input.question, sources);
+  const answer = await answerFromKnowledge(question, sources);
   const byId = new Map(sources.map((s) => [s.id, s.hit]));
   return {
     statements: answer.statements.map((s) => ({ text: s.text, sources: s.sourceIds.map((id) => byId.get(id)!) })),
-    consulted: search.hits,
+    consulted: hits,
     mode: search.mode,
     model: answer.model,
     promptVersion: answer.promptVersion,

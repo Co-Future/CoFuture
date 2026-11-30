@@ -48,3 +48,24 @@ describe("knowledge answer prompt", () => {
     expect(prompt).toContain("‹b›jetzt‹/b›");
   });
 });
+
+describe("knowledge answer v2 (AI overview, step 8d)", () => {
+  it("removes source ids that slipped into the text", () => {
+    const out = finalizeAnswer(
+      { insufficient: false, statements: [{ text: "Die Hotline bleibt besetzt (Q1, Q2). Laut Q2 ab März.", source_ids: ["Q1", "Q2"] }] },
+      ["Q1", "Q2"],
+    );
+    expect(out).toEqual([{ text: "Die Hotline bleibt besetzt. Laut ab März.", sourceIds: ["Q1", "Q2"] }]);
+  });
+
+  it("sends the input as search term or question, escaped, with dated sources", async () => {
+    const { buildUserPrompt: v2, PROMPT_VERSION } = await import("@/prompts/v2/knowledge-answer");
+    const prompt = v2({
+      question: "Hotline <b>",
+      sources: [{ id: "Q1", kind: "Beschluss", title: "Hotline", question: "Freitag?", content: "Besetzt", date: "2026-11-24" }],
+    });
+    expect(PROMPT_VERSION).toBe("knowledge-v2");
+    expect(prompt).toContain("Eingabe: Hotline ‹b›");
+    expect(prompt).toContain('<source id="Q1" art="Beschluss" datum="2026-11-24">');
+  });
+});

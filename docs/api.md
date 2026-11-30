@@ -132,6 +132,7 @@ Zusammenfassungen, Themengruppen und Beschlüsse, durchsuchbar über die ganze a
 - Jeder Treffer: `kind` (`overview`, `cluster`, `decision`), `clusterKind`, `title`, `question`, `snippet` (Fundstellen als `[[…]]` markiert), `roundId`, `questionId`, `teamId`, `createdAt`, `matchedText`, `matchedMeaning`.
 - In der Datenbank: `search_knowledge()` mit den Rechten der Person (`security invoker`), Volltext (`german`) und Vektorsuche, zusammengeführt per Reciprocal Rank Fusion. Treffer nach Bedeutung erst ab einer Ähnlichkeit von 0,65.
 - **Frage mit Belegen:** sucht die 8 besten Treffer und lässt AsyncMeet nur daraus antworten (`lib/ai/knowledge-answer.ts`, Prompt `prompts/v1/knowledge-answer.ts`). Jede Aussage in `statements` hat `sources` (Treffer aus `consulted`), Aussagen ohne gültige Quelle werden verworfen. Ohne Treffer ruft die App kein Modell auf, `statements` ist dann leer. Fehler `answer_failed` (503), wenn alle KI-Anbieter ausfallen.
+- **Übersicht auf der Seite „Wissen“ (8d):** Die Seite sucht einmal und gibt die 8 besten Ergebnisse an AsyncMeet (`answerFromHits()`), so stimmen die Zahlen in der Übersicht mit den Positionen in der Ergebnisliste überein. Prompt `prompts/v2/knowledge-answer.ts` (`knowledge-v2`) für Fragen und Suchbegriffe; `POST /api/knowledge/ask` nutzt denselben Prompt.
 - Die Seite `/app/wissen` nutzt dieselben Funktionen direkt (`lib/knowledge/search.ts`).
 
 ## Rückkanal

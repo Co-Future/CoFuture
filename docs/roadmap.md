@@ -57,9 +57,10 @@ Umgesetzt nach [ADR 013](adr/013-wissensspeicher.md): Inhalt sind Zusammenfassun
 - Suche nach Bedeutung und nach Stichwort in einem Feld *(fertig, 8b)*
 - Jeder Treffer mit Quelle und Link zur Runde oder zum Beschluss *(fertig, 8b)*
 - Frage stellen, Antwort mit Belegen erhalten *(fertig, 8c)*
+- Wie bei einer Suchmaschine: ein Feld für Suchbegriff oder Frage, oben die Übersicht von AsyncMeet mit nummerierten Quellen, darunter die Ergebnisse. Die Zahlen in der Übersicht führen zum Ergebnis *(fertig, 8d, Wunsch von Luca am 30.11.2026)*
 - Sichtbar ist nur, was man auch im Original sehen darf
 
-**Umsetzung:** pgvector und Postgres-Volltextsuche (`german`), Embeddings als Job über `lib/ai/embed.ts`, RLS auf jedem Eintrag *(8a fertig)*. 8b Hybridsuche und Seite „Wissen“, 8c Frage mit Belegen fertig.
+**Umsetzung:** pgvector und Postgres-Volltextsuche (`german`), Embeddings als Job über `lib/ai/embed.ts`, RLS auf jedem Eintrag *(8a fertig)*. 8b Hybridsuche und Seite „Wissen“, 8c Frage mit Belegen fertig. 8d: Die Übersicht nutzt die 8 besten Ergebnisse derselben Suche (`answerFromHits()` in `lib/knowledge/search.ts`), Prompt `prompts/v2/knowledge-answer.ts`, und lädt nach den Ergebnissen nach (Suspense).
 
 ### 9. Rückkanal (MVP)
 

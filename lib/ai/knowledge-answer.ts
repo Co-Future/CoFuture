@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { buildUserPrompt, PROMPT_VERSION, SYSTEM_PROMPT } from "@/prompts/v1/knowledge-answer";
+import { buildUserPrompt, PROMPT_VERSION, SYSTEM_PROMPT } from "@/prompts/v2/knowledge-answer";
 import { generateStructured } from "./llm";
 
 /** What the model must return (validated with Zod, sent as JSON Schema). */
@@ -36,20 +36,20 @@ export type Answer = {
   ms: number;
 };
 
-/** Belegbar: unknown ids are dropped, statements without a valid source are discarded, at most 5. */
+/** Belegbar: unknown ids are dropped, statements without a valid source are discarded, at most 5. Ids are removed from the text. */
 export function finalizeAnswer(raw: ModelAnswer, knownIds: string[]): { text: string; sourceIds: string[] }[] {
   if (raw.insufficient) return [];
   const known = new Set(knownIds);
   return raw.statements
     .map((s) => ({
-      text: s.text.trim(),
+      text: s.text.replace(/\s*\((?:Q\d+(?:\s*[,/und]+\s*)?)+\)/g, "").replace(/\bQ\d+\b/g, "").replace(/\s{2,}/g, " ").trim(),
       sourceIds: [...new Set(s.source_ids.map((id) => id.trim().toUpperCase()))].filter((id) => known.has(id)),
     }))
     .filter((s) => s.text && s.sourceIds.length > 0)
     .slice(0, 5);
 }
 
-/** Answers a question from knowledge items. Only texts from the store go to the model, no names. */
+/** Answers a question or search term from knowledge items. Only texts from the store go to the model, no names. */
 export async function answerFromKnowledge(question: string, sources: AnswerSource[]): Promise<Answer> {
   const result = await generateStructured({
     system: SYSTEM_PROMPT,
