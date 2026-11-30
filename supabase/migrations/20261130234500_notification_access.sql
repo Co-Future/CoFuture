@@ -1,7 +1,10 @@
--- Notifications about decisions and summaries reach only people who may see the round.
--- Before, the whole team got them, with the text of the decision or the title of a targeted round.
--- A notification is a stored copy, so later access rules do not protect it:
---   - Decisions: the title of the round (safe title, ADR 014) instead of the decision text.
+-- Notifications reach only people who may see what they are about. Needs decision_visibility, which
+-- brings decision_visible_to() and round_questions.targeted, and must run after it: both replace
+-- on_decision_notify().
+--   - summary: only people who may see the round. Before, the whole team got it, with the title of
+--     a targeted round.
+--   - decision: same people as in decision_visibility, but with the title of the round (safe title,
+--     ADR 014). A notification is a stored copy, so it must not carry the decision text.
 --   - Notifications that are already stored are corrected or removed.
 
 -- Same rules as can_see_round(), which only answers for the person signed in. Triggers need the
@@ -22,7 +25,7 @@ as $$
           select 1 from public.round_questions q
           where q.round_id = r.id
             and (
-              not exists (select 1 from public.round_question_targets t where t.question_id = q.id)
+              not q.targeted
               or exists (select 1 from public.round_question_targets t where t.question_id = q.id and t.user_id = p_user_id)
             )
         )
@@ -46,7 +49,7 @@ begin
 end;
 $$;
 
--- decision: everyone in the team who may see the round, except who wrote it. Never the decision text.
+-- decision: everyone in the team who may see the decision, except who wrote it. Never the decision text.
 create or replace function public.on_decision_notify()
 returns trigger
 language plpgsql security definer set search_path = ''
@@ -57,7 +60,7 @@ begin
   from public.rounds ro join public.team_members m on m.team_id = ro.team_id
   where ro.id = new.round_id
     and m.user_id is distinct from new.decided_by
-    and public.person_can_see_round(m.user_id, ro.id);
+    and public.decision_visible_to(ro.id, m.user_id);
   return new;
 end;
 $$;
@@ -71,7 +74,7 @@ delete from public.notifications n
 where n.kind = 'decision'
   and not exists (
     select 1 from public.decisions d
-    where d.id = n.ref_id and public.person_can_see_round(n.user_id, d.round_id)
+    where d.id = n.ref_id and public.decision_visible_to(d.round_id, n.user_id)
   );
 
 update public.notifications n

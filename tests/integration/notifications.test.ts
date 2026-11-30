@@ -72,7 +72,7 @@ describe("notifications", () => {
     expect(await mine(outsider, "briefing")).toHaveLength(0);
   });
 
-  it("tells only people who may see the round about its summary and decision, without the decision text", async () => {
+  it("tells only people with access about summaries and decisions, without the decision text", async () => {
     const admin = createAdminClient();
     const finish = async (questions: { body: string; targets?: string[] }[]) => {
       const started = await lead.client.rpc("create_exchange", { p_team_id: teamId, p_questions: questions as never });
@@ -110,9 +110,14 @@ describe("notifications", () => {
     const open = `Frage an alle ${run}`;
     const mixed = await finish([{ body: open }, { body: "Nur Ida", targets: [ida.userId] }]);
     expect(await titles(max, "summary", mixed)).toEqual([`Zusammenfassung ist da: ${open}`]);
-    expect(await titles(max, "decision", mixed)).toEqual([`Neuer Beschluss: ${open}`]);
-    const everything = [...(await mine(max, "decision")), ...(await mine(ida, "decision"))];
-    expect(JSON.stringify(everything)).not.toContain("Vertraulich");
+    // Max sees the round, but not every question: no decision (ADR 014).
+    expect(await titles(max, "decision", mixed)).toEqual([]);
+    expect(await titles(ida, "decision", mixed)).toEqual([`Neuer Beschluss: ${open}`]);
+    // Read as the server, because RLS would hide rows that should not exist at all.
+    const stored = await admin.from("notifications").select("user_id, title, body").eq("team_id", teamId).eq("kind", "decision");
+    expect(stored.error).toBeNull();
+    expect(stored.data!.map((n) => n.user_id)).toEqual([ida.userId, ida.userId]);
+    expect(JSON.stringify(stored.data)).not.toContain("Vertraulich");
 
     const direct = await max.client.rpc("person_can_see_round", { p_user_id: ida.userId, p_round_id: targeted });
     expect(direct.error).not.toBeNull();

@@ -26,7 +26,7 @@ Die Versionen bis 0.10.1 wurden am 19.11.2026 nachträglich aus der Git-Historie
 - Antworten, KI-Rohdaten und Titel gezielter Fragen sind auch über die Datenbank-Schnittstelle nur für Personen lesbar, die sie sehen dürfen. Runden und Antworten lassen sich nur noch über geprüfte Funktionen anlegen
 - Wenn jemand alle Antworten entfernt hat, können andere wieder neu antworten
 - „Wartet auf deine Antwort“ zeigt nur Runden mit Fragen an dich
-- Benachrichtigungen zu Beschluss und Zusammenfassung bekommt nur, wer die Runde sehen darf. Statt des Beschlusstexts steht dort der Titel der Runde. Bereits gespeicherte Benachrichtigungen werden korrigiert oder gelöscht
+- „Zusammenfassung ist da“ bekommt nur, wer die Runde sehen darf, „Neuer Beschluss“ nur, wer den Beschluss sehen darf. Statt des Beschlusstexts steht dort der Titel der Runde. Bereits gespeicherte Benachrichtigungen werden korrigiert oder gelöscht
 - Eine Aufnahme im Austausch löscht keine Antworten mehr. „Antworten ersetzen“ (vorher „Alle neu einsprechen“) ändert nur Antworten, zu denen die Aufnahme etwas enthält. Erkennt AsyncMeet keine Antwort, bleibt alles gespeichert, und der Text der Aufnahme bleibt sichtbar
 
 ### Sicherheit

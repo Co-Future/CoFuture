@@ -204,7 +204,7 @@ Integrationstests legen eigene Wegwerf-Konten an (`cofuture.test+…`) und lösc
 | N4 | Briefing | Das Team, nicht wer es geschrieben hat, niemand außerhalb | I `notifications` |
 | N5 | Lesen und als gelesen markieren | Nur eigene, öffnen markiert als gelesen, „Alle als gelesen markieren“, keine direkten Inserts | U `routes-notifications` · I `notifications` · E2E manuell |
 | N6 | Zähler live | Neue Benachrichtigung erscheint ohne Neuladen in der Seitenleiste | E2E manuell |
-| N7 | Beschluss oder Zusammenfassung, auch bei gezielten Fragen | Nur wer die Runde sehen darf, beim Beschluss nicht wer ihn festgehalten hat. Titel der Runde, nie der Beschlusstext | I `notifications` |
+| N7 | Beschluss oder Zusammenfassung, auch bei gezielten Fragen | Zusammenfassung: wer die Runde sehen darf. Beschluss: wer alle Fragen sieht (D11), nicht wer ihn festgehalten hat. Titel der Runde, nie der Beschlusstext | I `notifications`, `decision-visibility` |
 
 ## 10. Gestaltungsprinzipien
 
