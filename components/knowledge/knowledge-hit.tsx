@@ -1,14 +1,15 @@
-import { BookOpen, FileText, Gavel } from "lucide-react";
+import { BookOpen, FileText, Gavel, MessagesSquare } from "lucide-react";
 import Link from "next/link";
 import { KIND_LABELS } from "@/components/decisions/kind-labels";
 import type { MapKind } from "@/components/perspective-map";
-import { snippetParts, type KnowledgeHit } from "@/lib/knowledge/search";
+import { knowledgeHref, snippetParts, type KnowledgeHit } from "@/lib/knowledge/search";
 import { formatDateTime } from "@/lib/format";
 
 const KIND = {
   overview: { label: "Zusammenfassung", icon: <FileText size={16} strokeWidth={1.75} aria-hidden /> },
   cluster: { label: "Themengruppe", icon: <BookOpen size={16} strokeWidth={1.75} aria-hidden /> },
   decision: { label: "Beschluss", icon: <Gavel size={16} strokeWidth={1.75} aria-hidden /> },
+  feedback: { label: "Rückkanal", icon: <MessagesSquare size={16} strokeWidth={1.75} aria-hidden /> },
 } as const;
 
 /** One search hit: what it is, where it comes from, an excerpt and the link to the original. */
@@ -16,11 +17,11 @@ export function KnowledgeHitCard({ hit, teamName }: { hit: KnowledgeHit; teamNam
   const kind = KIND[hit.kind];
   // A decision's content starts with its own text, which is already the title.
   const text =
-    hit.kind === "decision" && hit.snippet.startsWith(hit.title) ? hit.snippet.slice(hit.title.length).trimStart() : hit.snippet;
+    (hit.kind === "decision" || hit.kind === "feedback") && hit.snippet.startsWith(hit.title) ? hit.snippet.slice(hit.title.length).trimStart() : hit.snippet;
   const excerpt = snippetParts(text.length > 360 && !hit.matchedText ? `${text.slice(0, 360)} …` : text);
   return (
     <Link
-      href={`/app/runden/${hit.roundId}`}
+      href={knowledgeHref(hit)}
       className="flex flex-col gap-2 rounded-lg border border-line bg-card p-4 shadow-card hover:border-border-strong"
     >
       <span className="flex flex-wrap items-center gap-2 text-body-sm text-ink-muted">
@@ -45,7 +46,7 @@ export function KnowledgeHitCard({ hit, teamName }: { hit: KnowledgeHit; teamNam
           ),
         )}
       </span>
-      <span className="text-body-sm text-ink-muted">Frage: {hit.question}</span>
+      <span className="text-body-sm text-ink-muted">{hit.kind === "feedback" ? hit.question : `Frage: ${hit.question}`}</span>
     </Link>
   );
 }

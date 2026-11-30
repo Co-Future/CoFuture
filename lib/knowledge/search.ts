@@ -2,16 +2,19 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { embedTexts, MIN_SIMILARITY, queryText, toVectorLiteral } from "@/lib/ai/embed";
 import { answerFromKnowledge } from "@/lib/ai/knowledge-answer";
 import type { Database } from "@/lib/db/types";
+export { knowledgeHref } from "@/lib/knowledge/href";
 
 export type KnowledgeHit = {
   id: string;
-  kind: "overview" | "cluster" | "decision";
+  kind: "overview" | "cluster" | "decision" | "feedback";
   clusterKind: string | null;
   title: string;
   question: string;
   /** Excerpt with matches marked as [[…]] (full-text hits), otherwise the start of the content. */
   snippet: string;
-  roundId: string;
+  /** Null for Rückkanal items (feedbackThreadId instead). */
+  roundId: string | null;
+  feedbackThreadId: string | null;
   questionId: string | null;
   teamId: string;
   createdAt: string;
@@ -62,6 +65,7 @@ export async function searchKnowledge(
       question: row.question,
       snippet: row.matched_text ? row.snippet : row.content,
       roundId: row.round_id,
+      feedbackThreadId: row.feedback_thread_id,
       questionId: row.question_id,
       teamId: row.team_id,
       createdAt: row.created_at,
@@ -78,7 +82,7 @@ export async function recentKnowledge(
 ): Promise<KnowledgeHit[]> {
   let query = supabase
     .from("knowledge_items")
-    .select("id, kind, cluster_kind, title, question, content, round_id, question_id, team_id, created_at")
+    .select("id, kind, cluster_kind, title, question, content, round_id, question_id, team_id, feedback_thread_id, created_at")
     .eq("organization_id", input.organizationId)
     .order("created_at", { ascending: false })
     .limit(input.limit ?? 10);
@@ -93,6 +97,7 @@ export async function recentKnowledge(
     question: row.question,
     snippet: row.content,
     roundId: row.round_id,
+    feedbackThreadId: row.feedback_thread_id,
     questionId: row.question_id,
     teamId: row.team_id,
     createdAt: row.created_at,
@@ -127,10 +132,33 @@ export type KnowledgeAnswer = {
  */
 export async function askKnowledge(
   supabase: SupabaseClient<Database>,
-  input: { organizationId: string; question: string; teamId?: string },
+  input: {
+    organizationId: string;
+    question: string;
+    teamId?: string;
+    /** Follow-up (8d): also search for the original query, and give the model the conversation so far. */
+    followUp?: { context: string; history: { question: string; answer: string }[] };
+  },
 ): Promise<KnowledgeAnswer> {
-  const search = await searchKnowledge(supabase, { ...input, query: input.question, limit: ANSWER_SOURCES });
-  return answerFromHits(supabase, input.question, search);
+  const base = { organizationId: input.organizationId, teamId: input.teamId, limit: ANSWER_SOURCES };
+  if (!input.followUp) {
+    const search = await searchKnowledge(supabase, { ...base, query: input.question });
+    return answerFromHits(supabase, input.question, search);
+  }
+  // "Who evaluates that?" alone finds little: search for the follow-up and for the original query, alternating.
+  const [own, context] = await Promise.all([
+    searchKnowledge(supabase, { ...base, query: input.question }),
+    searchKnowledge(supabase, { ...base, query: input.followUp.context }),
+  ]);
+  const merged = new Map<string, KnowledgeHit>();
+  for (let i = 0; i < ANSWER_SOURCES; i++) {
+    for (const hit of [own.hits[i], context.hits[i]]) if (hit && !merged.has(hit.id)) merged.set(hit.id, hit);
+  }
+  const search: KnowledgeSearch = {
+    hits: [...merged.values()].slice(0, ANSWER_SOURCES),
+    mode: own.mode === "hybrid" && context.mode === "hybrid" ? "hybrid" : "text",
+  };
+  return answerFromHits(supabase, input.question, search, input.followUp.history);
 }
 
 /** How many of the best hits AsyncMeet reads for its answer. */
@@ -144,6 +172,7 @@ export async function answerFromHits(
   supabase: SupabaseClient<Database>,
   question: string,
   search: KnowledgeSearch,
+  history?: { question: string; answer: string }[],
 ): Promise<KnowledgeAnswer> {
   const hits = search.hits.slice(0, ANSWER_SOURCES);
   if (hits.length === 0) return { statements: [], consulted: [], mode: search.mode, model: null, promptVersion: null };
@@ -157,7 +186,7 @@ export async function answerFromHits(
       hits.map((h) => h.id),
     );
   const content = new Map((rows ?? []).map((r) => [r.id, r.content]));
-  const kindLabel = { overview: "Zusammenfassung", cluster: "Themengruppe", decision: "Beschluss" } as const;
+  const kindLabel = { overview: "Zusammenfassung", cluster: "Themengruppe", decision: "Beschluss", feedback: "Rückkanal" } as const;
   const sources = hits.map((h, i) => ({
     id: `Q${i + 1}`,
     hit: h,
@@ -168,7 +197,7 @@ export async function answerFromHits(
     date: h.createdAt.slice(0, 10),
   }));
 
-  const answer = await answerFromKnowledge(question, sources);
+  const answer = await answerFromKnowledge(question, sources, history);
   const byId = new Map(sources.map((s) => [s.id, s.hit]));
   return {
     statements: answer.statements.map((s) => ({ text: s.text, sources: s.sourceIds.map((id) => byId.get(id)!) })),

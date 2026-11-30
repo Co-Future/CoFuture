@@ -69,3 +69,28 @@ describe("knowledge answer v2 (AI overview, step 8d)", () => {
     expect(prompt).toContain('<source id="Q1" art="Beschluss" datum="2026-11-24">');
   });
 });
+
+describe("follow-up questions (step 8d)", () => {
+  it("puts the conversation before the new input, escaped", async () => {
+    const { buildUserPrompt: v2 } = await import("@/prompts/v2/knowledge-answer");
+    const prompt = v2({
+      question: "Wer evaluiert das?",
+      history: [{ question: "Vier-Tage-Woche", answer: "Test von Juni bis August <beschlossen>." }],
+      sources: [],
+    });
+    expect(prompt.indexOf("Bisheriges Gespräch:")).toBeLessThan(prompt.indexOf("Eingabe: Wer evaluiert das?"));
+    expect(prompt).toContain("<turn>Eingabe: Vier-Tage-Woche\nÜbersicht: Test von Juni bis August ‹beschlossen›.</turn>");
+  });
+
+  it("limits the history and accepts short follow-ups", async () => {
+    const { knowledgeQuestionSchema, MAX_FOLLOW_UPS } = await import("@/lib/validation/knowledge");
+    const turn = { question: "Frage", answer: "Antwort" };
+    const ok = knowledgeQuestionSchema.safeParse({ question: "Wer?", followUp: { context: "Hotline", history: [turn] } });
+    expect(ok.success).toBe(true);
+    const tooMany = knowledgeQuestionSchema.safeParse({
+      question: "Und dann?",
+      followUp: { context: "Hotline", history: Array.from({ length: MAX_FOLLOW_UPS + 2 }, () => turn) },
+    });
+    expect(tooMany.success).toBe(false);
+  });
+});

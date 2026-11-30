@@ -58,7 +58,7 @@ Umgesetzt nach [ADR 013](adr/013-wissensspeicher.md): Inhalt sind Zusammenfassun
 - Suche nach Bedeutung und nach Stichwort in einem Feld *(fertig, 8b)*
 - Jeder Treffer mit Quelle und Link zur Runde oder zum Beschluss *(fertig, 8b)*
 - Frage stellen, Antwort mit Belegen erhalten *(fertig, 8c)*
-- Wie bei einer Suchmaschine: ein Feld für Suchbegriff oder Frage, oben die Übersicht von AsyncMeet mit nummerierten Quellen, darunter die Ergebnisse. Die Zahlen in der Übersicht führen zum Ergebnis *(fertig, 8d, Wunsch von Luca am 30.11.2026)*
+- Wie bei einer Suchmaschine: ein Feld für Suchbegriff oder Frage, oben die Übersicht von AsyncMeet mit nummerierten Quellen, darunter die Ergebnisse. Die Zahlen in der Übersicht führen zum Ergebnis. Unter der Übersicht lassen sich bis zu 5 Nachfragen stellen, AsyncMeet kennt das Gespräch auf der Seite *(fertig, 8d, Wunsch von Luca am 30.11.2026)*
 - Sichtbar ist nur, was man auch im Original sehen darf
 
 **Umsetzung:** pgvector und Postgres-Volltextsuche (`german`), Embeddings als Job über `lib/ai/embed.ts`, RLS auf jedem Eintrag *(8a fertig)*. 8b Hybridsuche und Seite „Wissen“, 8c Frage mit Belegen fertig. 8d: Die Übersicht nutzt die 8 besten Ergebnisse derselben Suche (`answerFromHits()` in `lib/knowledge/search.ts`), Prompt `prompts/v2/knowledge-answer.ts`, und lädt nach den Ergebnissen nach (Suspense).
@@ -72,6 +72,7 @@ Festgelegt (Luca, 30.11.2026): Alle im Team dürfen antworten, Antworten der Tea
 - Status offen oder beantwortet, Filter danach, Live-Updates *(fertig, 9a)*
 - Ähnliche Fragen werden gebündelt, jedes Thema mit den Beiträgen, aus denen es entsteht *(fertig, 9b)*
 - Briefings der Leitung mit Rückfragen, auch anonym *(fertig, 9b)*
+- Beantwortete Beiträge landen im Wissensspeicher: Frage und Antworten ohne Namen, sichtbar für das Team. Die neue Suche findet sie *(fertig, 9c)*
 
 **Umsetzung:** Tabellen `feedback_threads`, `feedback_owners` (privat, wer schrieb) und `feedback_replies` mit RLS, Schreiben nur über Funktionen, Realtime *(9a)*. 9b: Tabellen `feedback_briefings` und `feedback_bundles` (ein Ergebnis je Team, für alle gleich), Bündeln auf Knopfdruck im Request über `lib/ai/feedback-bundle.ts` (Prompt `prompts/v1/feedback-bundle.ts`, Gemini mit kurzer Denkzeit, Reserve Groq), an die KI gehen nur Art und Text der offenen Beiträge, keine Namen. *Fertig.*
 
@@ -115,6 +116,7 @@ Konzept freigegeben (Constantin, 30.11.2026). Alle Regeln stehen in [ADR 014](ad
 ### Benachrichtigungen
 
 - Hinweis bei neuem Austausch, naher Frist, fertiger Zusammenfassung und neuem Beschluss
+- **Nicht vergessen:** Hinweis bei neuer Antwort im Rückkanal an die Person, die gefragt hat, auch bei anonymen Beiträgen (über `feedback_owners`, ohne den Namen preiszugeben) *(Wunsch von Luca, 30.11.2026)*
 - In der App als Liste mit Zähler, live ohne Neuladen
 - Per E-Mail als kurze Nachricht mit Link, abschaltbar je Person
 - Keine Inhalte aus Antworten in der E-Mail, nur Titel und Link

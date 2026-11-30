@@ -11,10 +11,11 @@ Die Versionen bis 0.10.1 wurden am 19.11.2026 nachträglich aus der Git-Historie
 - Vier Formen (10a, ADR 014): Beim Start wählst du, was du erreichen möchtest. **Frage** geht an einzelne Personen, die Antworten sind sofort für die Beteiligten sichtbar. **Austausch** läuft wie bisher. **Abfrage** zählt Ja/Nein, Auswahl oder eine Skala. **Abstimmung** entscheidet über einen Vorschlag, mit Mehrheitsregel und Mindestbeteiligung. Alle Formen laufen vorerst mit Namen, anonyme Runden folgen
 - „So kam der Beschluss zustande“: Weg, Beteiligung, Stimmen, Regel und vorherige Schritte, fest mit dem Beschluss gespeichert. Nach einer Abstimmung bleibt der Text wie abgestimmt, abgelehnte Vorschläge werden kein Beschluss
 - Runden sind in beide Richtungen verlinkt, offene Punkte aus der Zusammenfassung lassen sich in den nächsten Schritt übernehmen
+- Beantwortete Fragen und Hinweise aus dem Rückkanal landen im Wissensspeicher, ohne Namen und nur für das Team sichtbar. Die Suche findet sie, der Treffer führt zum Beitrag im Rückkanal
 
 ### Geändert
 
-- Wissen: ein Suchfeld für Suchbegriffe und Fragen, wie bei einer Suchmaschine. Oben steht die Übersicht von AsyncMeet mit nummerierten Quellen, darunter die Ergebnisse. Die Ergebnisse erscheinen sofort, die Übersicht lädt nach. Die Zahlen führen zum passenden Ergebnis. Der Knopf „Frage beantworten“ entfällt
+- Wissen: ein Suchfeld für Suchbegriffe und Fragen, wie bei einer Suchmaschine. Oben steht die Übersicht von AsyncMeet mit nummerierten Quellen, darunter die Ergebnisse. Die Ergebnisse erscheinen sofort, die Übersicht lädt nach. Die Zahlen führen zum passenden Ergebnis. Der Knopf „Frage beantworten“ entfällt. Unter der Übersicht lassen sich bis zu 5 Nachfragen stellen („Wer hat das entschieden?“), jede Antwort mit eigenen Quellen
 - „8 von 10“ bezieht sich auf die Personen, die beim Start gefragt wurden. Wer später ins Team kommt, verändert die Zahl nicht und antwortet in dieser Runde nicht mehr mit. Beim Schließen werden die Zahlen fest gespeichert
 - Listen zeigen Form, „Mit Namen“ und Beteiligung
 - „Kommt noch“ zeigt anonyme Runden sowie Abfragen und Abstimmungen im Wissensspeicher. Was es schon gibt, steht nicht mehr dabei

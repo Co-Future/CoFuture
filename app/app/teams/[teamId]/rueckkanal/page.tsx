@@ -15,8 +15,15 @@ import { uuidSchema } from "@/lib/validation/team";
 
 export const metadata: Metadata = { title: "Rückkanal – CoFuture" };
 
-async function Feedback({ params }: { params: Promise<{ teamId: string }> }) {
+async function Feedback({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ teamId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { teamId } = await params;
+  const { filter } = await searchParams;
   if (!uuidSchema.safeParse(teamId).success) notFound();
 
   const user = await getCurrentUser();
@@ -88,7 +95,9 @@ async function Feedback({ params }: { params: Promise<{ teamId: string }> }) {
             <h2 id="threads-heading" className="mb-4 text-h2">
               Beiträge
             </h2>
-            <FeedbackBoard threads={threads} canLead={Boolean(leads)} canModerate={Boolean(isOrgOwner)} canReply={!isGuest} />
+            <FeedbackBoard
+              initialFilter={filter === "alle" ? "all" : filter === "beantwortet" ? "answered" : "open"}
+              threads={threads} canLead={Boolean(leads)} canModerate={Boolean(isOrgOwner)} canReply={!isGuest} />
           </section>
         </div>
         <aside className="order-1 flex flex-col gap-10 lg:order-2">
@@ -119,10 +128,10 @@ async function Feedback({ params }: { params: Promise<{ teamId: string }> }) {
   );
 }
 
-export default function FeedbackPage({ params }: PageProps<"/app/teams/[teamId]/rueckkanal">) {
+export default function FeedbackPage({ params, searchParams }: PageProps<"/app/teams/[teamId]/rueckkanal">) {
   return (
     <Suspense fallback={<p className="text-body text-ink-muted">Rückkanal wird geladen …</p>}>
-      <Feedback params={params} />
+      <Feedback params={params} searchParams={searchParams} />
     </Suspense>
   );
 }

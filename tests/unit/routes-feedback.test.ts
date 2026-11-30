@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { argsOf, fakeClient, jsonRequest, params, TEAM, type FakeClient } from "./support/fake-supabase";
 
-const state = vi.hoisted(() => ({ client: null as unknown }));
+const state = vi.hoisted(() => ({ client: null as unknown, after: [] as (() => unknown)[] }));
 vi.mock("@/lib/db/server", () => ({ createClient: async () => state.client }));
+vi.mock("next/server", () => ({ after: (task: () => unknown) => state.after.push(task) }));
+vi.mock("@/lib/jobs/embed", () => ({ runEmbedJobs: vi.fn(async () => ({ processed: 0, done: 0, failed: 0 })) }));
 vi.mock("@/lib/ai/feedback-bundle", () => ({
   MAX_BUNDLE_POSTS: 60,
   bundleFeedback: vi.fn(async () => ({
@@ -31,7 +33,10 @@ async function errorCode(res: Response) {
   return ((await res.json()) as { error: { code: string } }).error.code;
 }
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  state.after = [];
+  vi.clearAllMocks();
+});
 
 describe("POST /api/teams/{teamId}/feedback", () => {
   const send = (body: unknown, teamId = TEAM) => postFeedback(jsonRequest(body), params({ teamId }));
@@ -103,9 +108,10 @@ describe("PATCH and DELETE /api/feedback/{threadId}", () => {
     expect(client.queries).toHaveLength(0);
   });
 
-  it("sets the status and maps a refusal to 403", async () => {
+  it("sets the status, starts the embedding job and maps a refusal to 403", async () => {
     setClient(fakeClient({ rpc: { set_feedback_status: [{ data: null }] } }));
     expect((await patchThread(jsonRequest({ status: "answered" }, { method: "PATCH" }), params({ threadId: THREAD }))).status).toBe(200);
+    expect(state.after).toHaveLength(1);
     setClient(fakeClient({ rpc: { set_feedback_status: [{ error: { code: "42501" } }] } }));
     expect((await patchThread(jsonRequest({ status: "open" }, { method: "PATCH" }), params({ threadId: THREAD }))).status).toBe(403);
   });

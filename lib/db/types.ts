@@ -552,12 +552,13 @@ export type Database = {
           embed_locked_at: string | null
           embedding: string | null
           embedding_model: string | null
+          feedback_thread_id: string | null
           id: string
           kind: Database["public"]["Enums"]["knowledge_kind"]
           organization_id: string | null
           question: string
           question_id: string | null
-          round_id: string
+          round_id: string | null
           search: unknown
           team_id: string
           title: string
@@ -572,12 +573,13 @@ export type Database = {
           embed_locked_at?: string | null
           embedding?: string | null
           embedding_model?: string | null
+          feedback_thread_id?: string | null
           id?: string
           kind: Database["public"]["Enums"]["knowledge_kind"]
           organization_id?: string | null
           question: string
           question_id?: string | null
-          round_id: string
+          round_id?: string | null
           search?: unknown
           team_id: string
           title: string
@@ -592,12 +594,13 @@ export type Database = {
           embed_locked_at?: string | null
           embedding?: string | null
           embedding_model?: string | null
+          feedback_thread_id?: string | null
           id?: string
           kind?: Database["public"]["Enums"]["knowledge_kind"]
           organization_id?: string | null
           question?: string
           question_id?: string | null
-          round_id?: string
+          round_id?: string | null
           search?: unknown
           team_id?: string
           title?: string
@@ -608,6 +611,13 @@ export type Database = {
             columns: ["decision_id"]
             isOneToOne: false
             referencedRelation: "decisions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "knowledge_items_feedback_thread_id_fkey"
+            columns: ["feedback_thread_id"]
+            isOneToOne: false
+            referencedRelation: "feedback_threads"
             referencedColumns: ["id"]
           },
           {
@@ -636,6 +646,60 @@ export type Database = {
             columns: ["team_id"]
             isOneToOne: false
             referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notifications: {
+        Row: {
+          body: string | null
+          created_at: string
+          id: string
+          kind: string
+          link: string
+          read_at: string | null
+          ref_id: string
+          team_id: string | null
+          title: string
+          user_id: string
+        }
+        Insert: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          kind: string
+          link: string
+          read_at?: string | null
+          ref_id: string
+          team_id?: string | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          link?: string
+          read_at?: string | null
+          ref_id?: string
+          team_id?: string | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -1480,6 +1544,10 @@ export type Database = {
       }
       delete_team: { Args: { p_team_id: string }; Returns: undefined }
       find_user_id_by_email: { Args: { p_email: string }; Returns: string }
+      form_label: {
+        Args: { p_form: Database["public"]["Enums"]["round_form"] }
+        Returns: string
+      }
       invite_to_organization: {
         Args: {
           p_email: string
@@ -1495,6 +1563,7 @@ export type Database = {
       is_team_lead: { Args: { p_team_id: string }; Returns: boolean }
       is_team_member: { Args: { p_team_id: string }; Returns: boolean }
       leads_team: { Args: { p_team_id: string }; Returns: boolean }
+      mark_notifications_read: { Args: { p_ids?: string[] }; Returns: number }
       my_organization_invitations: {
         Args: never
         Returns: {
@@ -1508,6 +1577,19 @@ export type Database = {
         }[]
       }
       my_waiting_rounds: { Args: never; Returns: string[] }
+      notify: {
+        Args: {
+          p_body: string
+          p_kind: string
+          p_link: string
+          p_ref_id: string
+          p_team_id: string
+          p_title: string
+          p_user_id: string
+        }
+        Returns: undefined
+      }
+      notify_deadlines: { Args: never; Returns: number }
       organization_invitations_list: {
         Args: { p_org_id: string }
         Returns: {
@@ -1532,6 +1614,7 @@ export type Database = {
           user_id: string
         }[]
       }
+      purge_notifications: { Args: never; Returns: undefined }
       purge_test_users: {
         Args: { p_older_than?: string; p_run?: string }
         Returns: number
@@ -1612,6 +1695,7 @@ export type Database = {
           cluster_kind: string
           content: string
           created_at: string
+          feedback_thread_id: string
           id: string
           kind: Database["public"]["Enums"]["knowledge_kind"]
           matched_text: boolean
@@ -1646,6 +1730,10 @@ export type Database = {
         Args: { p_round_id: string }
         Returns: undefined
       }
+      sync_feedback_knowledge: {
+        Args: { p_thread_id: string }
+        Returns: undefined
+      }
       transfer_organization: {
         Args: { p_org_id: string; p_user_id: string }
         Returns: undefined
@@ -1672,7 +1760,7 @@ export type Database = {
       feedback_status: "open" | "answered"
       job_kind: "transcribe" | "analyze"
       job_status: "pending" | "running" | "done" | "failed"
-      knowledge_kind: "overview" | "cluster" | "decision"
+      knowledge_kind: "overview" | "cluster" | "decision" | "feedback"
       majority_rule: "simple" | "two_thirds" | "unanimous"
       org_role: "owner" | "member" | "guest"
       response_source: "text" | "voice"
@@ -1811,7 +1899,7 @@ export const Constants = {
       feedback_status: ["open", "answered"],
       job_kind: ["transcribe", "analyze"],
       job_status: ["pending", "running", "done", "failed"],
-      knowledge_kind: ["overview", "cluster", "decision"],
+      knowledge_kind: ["overview", "cluster", "decision", "feedback"],
       majority_rule: ["simple", "two_thirds", "unanimous"],
       org_role: ["owner", "member", "guest"],
       response_source: ["text", "voice"],
