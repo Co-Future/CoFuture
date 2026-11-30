@@ -6,6 +6,7 @@ import {
   PROMPT_VERSION,
   PROPOSAL_SYSTEM_PROMPT,
 } from "@/prompts/v1/decision";
+import { stripSourceIds } from "./ids";
 import { generateStructured } from "./llm";
 
 // ---------------------------------------------------------------------------
@@ -54,7 +55,7 @@ export type Proposal = { body: string; rationale: string; clusterRefs: number[] 
 
 const groupKey = (i: number) => `G${i + 1}`;
 /** Internal group ids like "(G1)" or "(G1, G3)" must never reach the person. */
-const stripGroupIds = (text: string) => text.replace(/\s*\((?:G\d+(?:\s*[,/und]+\s*)?)+\)/g, "").replace(/\bG\d+\b/g, "").replace(/\s{2,}/g, " ").trim();
+const stripGroupIds = (text: string) => stripSourceIds(text, "G");
 
 /**
  * Belegbar: group ids are mapped back to map positions, unknown ones dropped. A proposal without at

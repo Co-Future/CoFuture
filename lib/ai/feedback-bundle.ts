@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { BUNDLE_SYSTEM_PROMPT, buildBundlePrompt, PROMPT_VERSION } from "@/prompts/v1/feedback-bundle";
+import { stripSourceIds } from "./ids";
 import { generateStructured } from "./llm";
 
 // Rückkanal (roadmap 9b): similar open questions bundled into topics. Only the texts go to the model.
@@ -48,8 +49,7 @@ export type FeedbackGroup = { title: string; summary: string; thread_ids: string
 export const MAX_BUNDLE_POSTS = 60;
 
 const postKey = (i: number) => `B${i + 1}`;
-const stripPostIds = (text: string) =>
-  text.replace(/\s*\((?:B\d+(?:\s*[,/und]+\s*)?)+\)/g, "").replace(/\bB\d+\b/g, "").replace(/\s{2,}/g, " ").trim();
+const stripPostIds = (text: string) => stripSourceIds(text, "B");
 
 /**
  * Belegbar: post ids are mapped back to thread ids, unknown ones dropped. Each thread counts in one

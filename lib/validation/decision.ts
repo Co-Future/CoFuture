@@ -18,5 +18,3 @@ export const decisionSchema = z.object({
     .default([])
     .transform((refs) => [...new Set(refs)].sort((a, b) => a - b)),
 });
-
-export type DecisionInput = z.input<typeof decisionSchema>;

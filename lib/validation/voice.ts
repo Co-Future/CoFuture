@@ -15,8 +15,6 @@ export const voiceJobSchema = z.object({
   durationMs: z.number().int().positive().max(MAX_RECORDING_MS + 5_000, "Die Aufnahme ist länger als 10 Minuten."),
 });
 
-export type VoiceJobInput = z.infer<typeof voiceJobSchema>;
-
 /** Dictated questions for a new exchange: replace all questions or reconcile with the ones so far. */
 export const questionsVoiceJobSchema = voiceJobSchema.extend({
   mode: z.enum(["replace", "merge"]).default("replace"),
@@ -32,5 +30,3 @@ export const answerVoiceJobSchema = voiceJobSchema.extend({
   /** With scope "question": the card the recording belongs to. AsyncMeet summarises it for that question. */
   questionId: z.uuid().optional(),
 });
-
-export type QuestionsVoiceJobInput = z.input<typeof questionsVoiceJobSchema>;

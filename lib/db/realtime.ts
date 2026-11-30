@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 /** filter: a Realtime filter such as `team_id=eq.…`; leave it out to get every row RLS lets you see. */
-type Change = { table: string; filter?: string; event?: "*" | "INSERT" | "UPDATE" | "DELETE" };
+export type Change = { table: string; filter?: string; event?: "*" | "INSERT" | "UPDATE" | "DELETE" };
 
 /**
  * Subscribes to row changes as the signed-in user. The token is handed to Realtime BEFORE the

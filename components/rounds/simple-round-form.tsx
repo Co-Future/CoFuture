@@ -6,6 +6,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { Audience, Avatar, Card, QuestionNumber } from "@/components/rounds/exchange-ui";
 import { Button, Field, FormError, TextAreaField } from "@/components/ui/form";
 import { apiFetch } from "@/lib/api/client";
+import { formatDateTime } from "@/lib/format";
 import {
   MAJORITY_HINTS,
   MAJORITY_LABELS,
@@ -387,7 +388,7 @@ export function SimpleRoundForm({ form, teamId, people, voterCount, parentRoundI
                   <dt className="text-label">Frist</dt>
                   <dd className="text-body">
                     {deadline
-                      ? `${new Date(deadline).toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" })} Uhr`
+                      ? formatDateTime(deadline)
                       : "Ohne Frist, du schließt selbst"}
                   </dd>
                 </>

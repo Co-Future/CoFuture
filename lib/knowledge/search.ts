@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { embedTexts, MIN_SIMILARITY, queryText, toVectorLiteral } from "@/lib/ai/embed";
 import { answerFromKnowledge } from "@/lib/ai/knowledge-answer";
 import type { Database } from "@/lib/db/types";
+import { KNOWLEDGE_KIND_LABEL } from "@/lib/knowledge/href";
 export { knowledgeHref } from "@/lib/knowledge/href";
 
 export type KnowledgeHit = {
@@ -186,11 +187,10 @@ export async function answerFromHits(
       hits.map((h) => h.id),
     );
   const content = new Map((rows ?? []).map((r) => [r.id, r.content]));
-  const kindLabel = { overview: "Zusammenfassung", cluster: "Themengruppe", decision: "Beschluss", feedback: "Rückkanal" } as const;
   const sources = hits.map((h, i) => ({
     id: `Q${i + 1}`,
     hit: h,
-    kind: kindLabel[h.kind],
+    kind: KNOWLEDGE_KIND_LABEL[h.kind],
     title: h.title,
     question: h.question,
     content: content.get(h.id) ?? h.snippet,

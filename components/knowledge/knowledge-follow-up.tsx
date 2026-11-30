@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { Button, FormError } from "@/components/ui/form";
 import { apiFetch } from "@/lib/api/client";
-import { knowledgeHref } from "@/lib/knowledge/href";
+import { KNOWLEDGE_KIND_LABEL, knowledgeHref } from "@/lib/knowledge/href";
 import type { KnowledgeAnswer } from "@/lib/knowledge/search";
 import { knowledgeQuestionSchema, MAX_FOLLOW_UPS } from "@/lib/validation/knowledge";
 
@@ -20,7 +20,6 @@ type Props = {
   teamNames: Record<string, string>;
 };
 
-const KIND = { overview: "Zusammenfassung", cluster: "Themengruppe", decision: "Beschluss", feedback: "Rückkanal" } as const;
 const joined = (a: KnowledgeAnswer | null) => (a ? a.statements.map((s) => s.text).join(" ") : "");
 
 /**
@@ -160,7 +159,7 @@ function TurnAnswer({ turn, teamNames }: { turn: Turn; teamNames: Record<string,
                 {h.title}
               </Link>
               <span className="text-ink-muted">
-                {KIND[h.kind]} · {teamNames[h.teamId] ?? "Team"}
+                {KNOWLEDGE_KIND_LABEL[h.kind]} · {teamNames[h.teamId] ?? "Team"}
               </span>
             </li>
           ))}

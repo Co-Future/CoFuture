@@ -1,9 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
-import { createClient } from "@/lib/db/client";
-import { subscribeToChanges } from "@/lib/db/realtime";
+import { useEffect } from "react";
+import { useLiveRefresh } from "@/lib/db/use-live-refresh";
 
 type Props = {
   /** Which rounds to watch: all of a team, or a single round. */
@@ -24,34 +23,8 @@ const POLL_MS = 15_000;
  */
 export function RoundsLiveRefresh({ filter, openDeadlines }: Props) {
   const router = useRouter();
-  const lastRefresh = useRef(0);
   const deadlinesKey = openDeadlines.join("|");
-
-  useEffect(() => {
-    const refresh = () => {
-      const now = Date.now();
-      if (now - lastRefresh.current < 1_000) return;
-      lastRefresh.current = now;
-      router.refresh();
-    };
-
-    const unsubscribe = subscribeToChanges(
-      createClient(),
-      `rounds:${filter.column}:${filter.value}`,
-      { table: "rounds", filter: `${filter.column}=eq.${filter.value}` },
-      refresh,
-    );
-
-    const onVisible = () => {
-      if (document.visibilityState === "visible") refresh();
-    };
-    document.addEventListener("visibilitychange", onVisible);
-
-    return () => {
-      document.removeEventListener("visibilitychange", onVisible);
-      unsubscribe();
-    };
-  }, [filter.column, filter.value, router]);
+  useLiveRefresh(`rounds:${filter.column}:${filter.value}`, [{ table: "rounds", filter: `${filter.column}=eq.${filter.value}` }]);
 
   useEffect(() => {
     const deadlines = deadlinesKey ? deadlinesKey.split("|").map((d) => Date.parse(d)) : [];
