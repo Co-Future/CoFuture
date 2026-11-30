@@ -131,6 +131,7 @@ export async function extractQuestions(input: {
     schema: modelQuestionsSchema,
     // Someone waits in the form: give up on a slow provider early and use the fallback.
     timeoutMs: 15_000,
+    thinking: "low",
   });
   return {
     questions: finalizeQuestions(result.data, input.existing, input.people),
@@ -207,6 +208,7 @@ export async function mapAnswers(input: {
     jsonSchema: modelAnswersJsonSchema,
     schema: modelAnswersSchema,
     timeoutMs: 15_000,
+    thinking: "low",
   });
   return {
     ...finalizeAnswers(

@@ -27,7 +27,7 @@ Die Versionen bis 0.10.1 wurden am 19.11.2026 nachträglich aus der Git-Historie
 
 ### Geändert
 
-- KI-Adapter: Gemini lässt sich je Aufruf mit kurzer Denkzeit aufrufen (`thinking: "low"`). Ohne diese Einstellung brauchte Gemini 3.5 Flash auf Staging bis zu 95 s, mit ihr meist 1 bis 2 s
+- KI-Adapter: Gemini läuft bei allen KI-Schritten mit kurzer Denkzeit (`thinking: "low"`): Perspektivenkarte, Fragen und Antworten zuordnen, Beschlussvorschläge und Diktat, Wissensfragen, Bündeln im Rückkanal. Ohne diese Einstellung brauchte Gemini 3.5 Flash auf Staging bis zu 95 s und lief fast immer ins Zeitlimit, sodass Groq einspringen musste. Mit ihr antwortet Gemini meist in 1 bis 5 s
 
 - „Kommt noch“ zeigt vier weitere geplante Funktionen: Benachrichtigungen, KI-Pipeline für Prozesse und Anforderungen, Mehrsprachigkeit, Anbindung an Slack und Teams
 - Doku aufgeräumt: Ideen aus dem Team in der Roadmap, Anwendungsbeispiel in `docs/use-cases.md`, README ohne doppelte technische Abschnitte

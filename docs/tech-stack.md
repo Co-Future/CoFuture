@@ -58,6 +58,7 @@ Jede Änderung am Stack bekommt eine Zeile, neueste oben: neuer oder entfernter 
 
 | Datum | Version | Änderung | ADR / PR |
 | --- | --- | --- | --- |
+| 30.11.2026 | – | Gemini 3.5 Flash mit kurzer Denkzeit (`thinkingLevel: low`) für alle KI-Schritte | dieser PR |
 | 24.11.2026 | – | pgvector-Erweiterung aktiviert, Gemini `gemini-embedding-2` für den Wissensspeicher | [013](adr/013-wissensspeicher.md), dieser PR |
 | 19.11.2026 | – | Semantic Versioning mit `CHANGELOG.md` und Git-Tags eingeführt, Doku-Prüfung in der CI | dieser PR |
 | 18.11.2026 | 0.10.1 | Zeitlimit je KI-Anbieter, überlastete Anbieter werden zwei Minuten übersprungen | #37 |
