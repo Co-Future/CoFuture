@@ -105,7 +105,13 @@ async function Knowledge({ searchParams }: { searchParams: SearchParams }) {
         <div className="mt-8 flex flex-col gap-8">
           {result.hits.length > 0 ? (
             <Suspense key={`${rawQuery}-${teamId ?? ""}`} fallback={<KnowledgeOverviewLoading />}>
-              <KnowledgeOverview supabase={supabase} query={parsed?.success ? parsed.data.q : rawQuery} search={result} />
+              <KnowledgeOverview
+                supabase={supabase}
+                query={parsed?.success ? parsed.data.q : rawQuery}
+                search={result}
+                teamId={teamId}
+                teamNames={Object.fromEntries(teamName)}
+              />
             </Suspense>
           ) : null}
           <section aria-labelledby="hits-heading" className="flex flex-col gap-4">

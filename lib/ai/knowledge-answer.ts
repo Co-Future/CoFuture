@@ -50,10 +50,14 @@ export function finalizeAnswer(raw: ModelAnswer, knownIds: string[]): { text: st
 }
 
 /** Answers a question or search term from knowledge items. Only texts from the store go to the model, no names. */
-export async function answerFromKnowledge(question: string, sources: AnswerSource[]): Promise<Answer> {
+export async function answerFromKnowledge(
+  question: string,
+  sources: AnswerSource[],
+  history?: { question: string; answer: string }[],
+): Promise<Answer> {
   const result = await generateStructured({
     system: SYSTEM_PROMPT,
-    user: buildUserPrompt({ question, sources }),
+    user: buildUserPrompt({ question, sources, history }),
     jsonSchema: answerJsonSchema,
     schema: answerSchema,
     timeoutMs: 20_000,

@@ -178,6 +178,16 @@ Integrationstests legen eigene Wegwerf-Konten an (`cofuture.test+…`) und lösc
 | F10 | Ähnliche Fragen bündeln | Themen mit mindestens zwei Beiträgen, unbekannte Nummern verworfen, ein Beitrag in höchstens einem Thema, Ergebnis für alle gleich und live | U `feedback-bundle`, `routes-feedback` · I `feedback` · E2E manuell |
 | F11 | Bündeln als Gast, mit Beiträgen eines fremden Teams, bei Ausfall aller KI-Anbieter | 403, `invalid_groups`, 503 | U `routes-feedback` · I `feedback` |
 
+## 9c. Wissensspeicher
+
+| ID | Szenario | Erwartung | Abgedeckt |
+| --- | --- | --- | --- |
+| W1 | Suchbegriff oder Frage eingeben | Nummerierte Ergebnisse sofort, darüber die Übersicht von AsyncMeet, die nachlädt; Zahlen springen zum Ergebnis | U `knowledge-answer` · I `knowledge-search` · E2E manuell |
+| W2 | Nichts Passendes im Wissensspeicher | Keine Übersicht, kein Modellaufruf, „Keine Ergebnisse“ | I `knowledge-search` |
+| W3 | Inhalte, die man im Original nicht sehen darf | Weder in Ergebnissen noch in der Übersicht | I `knowledge-search` |
+| W4 | Nachfrage unter der Übersicht („Was ist mit der Hotline?“) | Antwort mit eigenen Quellen, Bezug zur ursprünglichen Suche, höchstens 5 Nachfragen | U `knowledge-answer` · I `knowledge-search` · E2E manuell |
+| W5 | KI fällt aus | Hinweis statt Übersicht, Ergebnisse vollständig | manuell |
+
 ## 10. Gestaltungsprinzipien
 
 Querschnitt: Diese Szenarien prüfen die nicht verhandelbaren Regeln aus der README.

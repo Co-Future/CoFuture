@@ -126,13 +126,14 @@ Zusammenfassungen, Themengruppen und Beschlüsse, durchsuchbar über die ganze a
 | Methode | Pfad | Parameter | Antwort | Wer |
 | --- | --- | --- | --- | --- |
 | `GET` | `/api/knowledge` | `q` (2 bis 200 Zeichen), `team` (optional) | `200 { mode, hits }` | alle in der Organisation, sehen nur, was sie im Original sehen dürfen |
-| `POST` | `/api/knowledge/ask` | `{ "question": string (5 bis 300 Zeichen), "team"?: uuid }` | `200 { statements, consulted, mode, model, promptVersion }` | wie oben |
+| `POST` | `/api/knowledge/ask` | `{ "question": string (3 bis 300 Zeichen), "team"?: uuid, "followUp"?: { "context": string, "history": [{ "question", "answer" }] } }` | `200 { statements, consulted, mode, model, promptVersion }` | wie oben |
 
 - `mode` ist `hybrid` (Stichwort und Bedeutung) oder `text`, wenn Gemini für die Suchanfrage nicht erreichbar war.
 - Jeder Treffer: `kind` (`overview`, `cluster`, `decision`), `clusterKind`, `title`, `question`, `snippet` (Fundstellen als `[[…]]` markiert), `roundId`, `questionId`, `teamId`, `createdAt`, `matchedText`, `matchedMeaning`.
 - In der Datenbank: `search_knowledge()` mit den Rechten der Person (`security invoker`), Volltext (`german`) und Vektorsuche, zusammengeführt per Reciprocal Rank Fusion. Treffer nach Bedeutung erst ab einer Ähnlichkeit von 0,65.
 - **Frage mit Belegen:** sucht die 8 besten Treffer und lässt AsyncMeet nur daraus antworten (`lib/ai/knowledge-answer.ts`, Prompt `prompts/v1/knowledge-answer.ts`). Jede Aussage in `statements` hat `sources` (Treffer aus `consulted`), Aussagen ohne gültige Quelle werden verworfen. Ohne Treffer ruft die App kein Modell auf, `statements` ist dann leer. Fehler `answer_failed` (503), wenn alle KI-Anbieter ausfallen.
 - **Übersicht auf der Seite „Wissen“ (8d):** Die Seite sucht einmal und gibt die 8 besten Ergebnisse an AsyncMeet (`answerFromHits()`), so stimmen die Zahlen in der Übersicht mit den Positionen in der Ergebnisliste überein. Prompt `prompts/v2/knowledge-answer.ts` (`knowledge-v2`) für Fragen und Suchbegriffe; `POST /api/knowledge/ask` nutzt denselben Prompt.
+- **Nachfragen (8d):** `followUp.context` ist die ursprüngliche Suche, `history` das bisherige Gespräch (höchstens 6 Einträge, also 5 Nachfragen). Die App sucht nach der Nachfrage und nach der ursprünglichen Suche und nimmt abwechselnd die besten 8 Ergebnisse. Das Gespräch geht als Kontext an AsyncMeet, Belege kommen nur aus dem Wissensspeicher. Gespeichert wird nichts.
 - Die Seite `/app/wissen` nutzt dieselben Funktionen direkt (`lib/knowledge/search.ts`).
 
 ## Rückkanal
