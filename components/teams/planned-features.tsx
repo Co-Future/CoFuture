@@ -9,6 +9,7 @@ import {
   ListChecks,
   Mail,
   Smile,
+  Vote,
   type LucideIcon,
 } from "lucide-react";
 
@@ -28,6 +29,24 @@ export type PlannedFeature = {
 
 // Same content as docs/roadmap.md. Remove an entry once the feature ships.
 export const plannedFeatures: PlannedFeature[] = [
+  {
+    id: "formen",
+    title: "Formen und anonyme Runden",
+    description: "Frage, Austausch, Abfrage oder Abstimmung, je nachdem, was du erreichen möchtest.",
+    phase: "later",
+    Icon: Vote,
+    functions: [
+      "Vier Formen: Frage, Austausch, Abfrage und Abstimmung",
+      "Austausch, Abfrage und Abstimmung mit Namen oder anonym, anonyme Ergebnisse erst ab 5 Teilnehmenden und 5 Antworten je Frage",
+      "Beteiligung wie „8 von 10“ mit fester Zahl der Gefragten, getrennt von Auswahl, Stimmen und Erwähnungen",
+      "Abstimmungen mit fester Mehrheitsregel und Mindestbeteiligung",
+      "Jeder Beschluss zeigt, wie er zustande kam",
+      "Schritte bauen aufeinander auf und sind in beide Richtungen verlinkt",
+      "Ergebnisse von Abfragen und Abstimmungen im Wissensspeicher, auch abgelehnte Vorschläge, aber keine einzelnen Antworten oder Stimmen",
+      "Im Wissensspeicher steht bei Beschlüssen, wie sie zustande kamen",
+    ],
+    stack: "Supabase mit RLS für Rechte, Zählung im Code. Vor anonymen Runden werden die Zugriffsrechte geprüft",
+  },
   {
     id: "benachrichtigungen",
     title: "Benachrichtigungen",
@@ -155,7 +174,7 @@ export const plannedFeatures: PlannedFeature[] = [
       "Verlauf über die Zeit für das ganze Team",
       "Gleiche Sicht für alle, keine Auswertung einzelner Personen",
     ],
-    stack: "Tabelle mit RLS und View ohne Personenbezug (wie round_responses), pg_cron für Wiederholungen",
+    stack: "Anonyme Abfrage aus „Formen und anonyme Runden“, pg_cron für Wiederholungen",
   },
   {
     id: "slack-teams",

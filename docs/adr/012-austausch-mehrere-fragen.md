@@ -1,6 +1,6 @@
 # ADR 012: Austausch mit mehreren Fragen, Zielpersonen und Rückfragen
 
-**Status:** Vorgeschlagen und umgesetzt, 18.11.2026 (Freigabe durch Constantin oder Luca)
+**Status:** Vorgeschlagen und umgesetzt, 18.11.2026 (Freigabe durch Constantin oder Luca). Geplante Erweiterung: [ADR 014](014-formen-anonyme-runden.md).
 
 ## Kontext
 
