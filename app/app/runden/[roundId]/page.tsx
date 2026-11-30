@@ -63,11 +63,12 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
     { data: isGuest },
     { data: earlier },
     { data: later },
+    { data: canSeeDecision },
   ] = await Promise.all([
     supabase
       .from("round_questions")
       .select(
-        "id, position, body, asks_starter, answer_type, options, asked_count, answered_count, option_counts, round_question_targets(user_id), round_question_asked(user_id)",
+        "id, position, body, asks_starter, targeted, answer_type, options, asked_count, answered_count, option_counts, round_question_targets(user_id), round_question_asked(user_id)",
       )
       .eq("round_id", round.id)
       .order("position"),
@@ -100,9 +101,10 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
     // Both directions, only steps this person may see.
     supabase.rpc("round_steps_before", { p_round_id: round.id }),
     supabase.from("rounds").select("id, question, form").eq("parent_round_id", round.id).order("created_at"),
+    supabase.rpc("can_see_decision", { p_round_id: round.id }),
   ]);
 
-  // Decision of this exchange (RLS: like the exchange itself), with read receipts as numbers only.
+  // Decision of this exchange (RLS: only people who see every question), with read receipts as numbers only.
   const { data: decision } = await supabase
     .from("decisions")
     .select(
@@ -126,13 +128,15 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
     .sort((x, y) => x.name.localeCompare(y.name, "de"));
   const nameOf = (id: string) => (id === user.id ? "Du" : (people.find((p) => p.userId === id)?.name ?? "Ehemaliges Mitglied"));
   // Same rule as question_is_for_me in the database.
-  const isFor = (q: { asked: string[] | null; targets: string[]; asksStarter: boolean }, id: string) =>
-    q.asked ? q.asked.includes(id) : q.targets.includes(id) || (id === round.created_by ? q.asksStarter : q.targets.length === 0);
+  const isFor = (q: { asked: string[] | null; targets: string[]; targeted: boolean; asksStarter: boolean }, id: string) =>
+    q.asked ? q.asked.includes(id) : q.targets.includes(id) || (id === round.created_by ? q.asksStarter : !q.targeted);
   const questions = (questionRows ?? []).map((q, i) => ({
     id: q.id,
     number: i + 1,
     body: q.body,
     targets: q.round_question_targets.map((t) => t.user_id),
+    // Stays true when the accounts of all targets were deleted.
+    targeted: q.targeted,
     asksStarter: q.asks_starter,
     // Stored at the start; null for rounds from before ADR 014.
     asked: q.asked_count === null ? null : q.round_question_asked.map((a) => a.user_id),
@@ -194,6 +198,7 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
   const canDecide =
     round.status === "closed" &&
     !decision &&
+    Boolean(canSeeDecision) &&
     !isGuest &&
     (isCreator || Boolean(lead)) &&
     form !== "question" &&
@@ -332,7 +337,7 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
                           <QuestionNumber n={q.number} />
                           <div className="flex min-w-0 flex-1 flex-col gap-3">
                             <p className="font-display text-h3 text-ink">{q.body}</p>
-                            <Audience names={q.targets.map(nameOf)} />
+                            <Audience names={q.targeted && q.targets.length === 0 ? ["Ehemaliges Mitglied"] : q.targets.map(nameOf)} />
                           </div>
                         </Card>
                       </li>
@@ -509,6 +514,10 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
                       memberCount={readCounts?.[0]?.member_count ?? 0}
                     />
                   </Card>
+                ) : round.status === "decided" ? (
+                  <p className="text-body text-ink-muted">
+                    Zu dieser Runde gibt es einen Beschluss. Ihn sehen nur Personen, die alle Fragen der Runde sehen.
+                  </p>
                 ) : form === "vote" && round.vote_accepted !== true ? (
                   <p className="text-body text-ink-muted">
                     Der Vorschlag wurde nicht angenommen. Daraus entsteht kein Beschluss. Ihr könnt einen neuen Vorschlag abstimmen.
@@ -516,12 +525,16 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
                 ) : canDecide && form === "vote" && questions[0] ? (
                   <VoteDecisionForm roundId={round.id} proposal={questions[0].body} />
                 ) : canDecide ? (
-                  <DecisionForm roundId={round.id} clusters={decisionClusters} />
+                  <DecisionForm
+                    roundId={round.id}
+                    clusters={decisionClusters}
+                    limited={questions.some((q) => q.targeted)}
+                  />
                 ) : (
                   <p className="text-body text-ink-muted">
                     {form === "vote"
                       ? "Angenommen, aber noch nicht festgehalten. Das macht, wer die Abstimmung gestartet hat, oder die Teamleitung."
-                      : "Noch kein Beschluss. Festhalten kann ihn, wer die Runde gestartet hat, oder die Teamleitung. Nicht jede Runde braucht einen."}
+                      : "Noch kein Beschluss. Festhalten kann ihn, wer die Runde gestartet hat, oder die Teamleitung, wenn sie alle Fragen sieht. Nicht jede Runde braucht einen."}
                   </p>
                 )}
               </section>

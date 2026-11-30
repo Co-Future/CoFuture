@@ -162,6 +162,11 @@ Integrationstests legen eigene Wegwerf-Konten an (`cofuture.test+…`) und lösc
 | D8 | Folgerunde starten | Nur mit geschlossener Ursprungsrunde im selben Team | U `decision` · I `decisions` |
 | D9 | Lesebestätigung | Nur die eigene, mehrfach klicken zählt einmal, Anzahl ohne Namen | U `routes-rounds` · I `decisions` |
 | D10 | Beschluss eines fremden Teams bestätigen | 404 | U `routes-rounds` · I `decisions` |
+| D11 | Beschluss in einer Runde mit gezielter Frage lesen | Nur wer alle Fragen sieht. Alle anderen finden ihn weder in Tabelle, Wissen (Stichwort und Bedeutung) noch Benachrichtigungen und bekommen auf der Rundenseite einen neutralen Hinweis | I `decision-visibility`, `knowledge` · M (Hinweis) |
+| D12 | Lesebestätigung und Zahlen zu so einem Beschluss | Nur wer ihn sehen darf, kann bestätigen und die Zahlen sehen. Gezählt werden nur diese Personen | I `decision-visibility` |
+| D13 | Teamleitung sieht nicht alle Fragen und will beschließen, einsprechen oder einen Vorschlag anfordern | 403, bei Beschluss und Vorschlag `hidden_questions` | U `routes-rounds` (nur Beschluss) · I `decision-visibility` |
+| D14 | Konto der einzigen Zielperson wird gelöscht | Frage und Beschluss bleiben für alle anderen außer der startenden Person verborgen | I `decision-visibility` |
+| D15 | Folgerunde nach so einem Beschluss | Zeigt den vorherigen Schritt, aber keinen Beschlusstext | I `decision-visibility` |
 
 ## 9b. Rückkanal
 
@@ -196,7 +201,7 @@ Integrationstests legen eigene Wegwerf-Konten an (`cofuture.test+…`) und lösc
 | N1 | Neue Runde | Alle Gefragten bekommen eine Benachrichtigung mit Frist, wer gestartet hat nicht; gezielte Fragen nur die Zielpersonen | I `notifications` |
 | N2 | Frist endet in 24 Stunden | Nur wer noch nicht geantwortet hat, genau einmal | I `notifications` |
 | N3 | Antwort im Rückkanal | Die Person, die gefragt hat, auch anonym; nicht bei eigener Antwort; niemand sonst | I `notifications` |
-| N4 | Briefing, Beschluss, Zusammenfassung | Das Team, nicht wer es geschrieben hat, niemand außerhalb | I `notifications` |
+| N4 | Briefing, Beschluss, Zusammenfassung | Das Team, nicht wer es geschrieben hat, niemand außerhalb. Bei gezielten Fragen den Beschluss nur Personen, die alle Fragen sehen (D11) | I `notifications`, `decision-visibility` |
 | N5 | Lesen und als gelesen markieren | Nur eigene, öffnen markiert als gelesen, „Alle als gelesen markieren“, keine direkten Inserts | U `routes-notifications` · I `notifications` · E2E manuell |
 | N6 | Zähler live | Neue Benachrichtigung erscheint ohne Neuladen in der Seitenleiste | E2E manuell |
 
@@ -206,7 +211,7 @@ Querschnitt: Diese Szenarien prüfen die nicht verhandelbaren Regeln aus der REA
 
 | Prinzip | Prüfung | Abgedeckt |
 | --- | --- | --- |
-| Gleiche Sicht für alle | Karte und Beschluss sehen alle im Team gleich, keine Ansicht nur für Leitung oder Owner | I `analysis`, `decisions` · M |
+| Gleiche Sicht für alle | Karte und Beschluss sehen alle im Team gleich, keine Ansicht nur für Leitung oder Owner. Ausnahme: gezielte Fragen (D11) | I `analysis`, `decisions`, `decision-visibility` · M |
 | Inhalte statt Personen | Antwortzahl und Lesebestätigungen ohne Namen | I `rounds`, `decisions` |
 | Pseudonym als Standard | Antworten erscheinen als A01, A02 …, ohne Autor-ID | I `rls` · U `routes-rounds` |
 | Minderheiten sichtbar | `single_voice` bleibt eigener Cluster, nichts geht verloren | U `analysis` |

@@ -12,7 +12,7 @@ export async function questionsFor(admin: Admin, roundId: string, userId: string
     admin.from("rounds").select("created_by").eq("id", roundId).maybeSingle(),
     admin
       .from("round_questions")
-      .select("id, body, position, asks_starter, asked_count, round_question_targets(user_id), round_question_asked(user_id)")
+      .select("id, body, position, asks_starter, targeted, asked_count, round_question_targets(user_id), round_question_asked(user_id)")
       .eq("round_id", roundId)
       .order("position"),
   ]);
@@ -23,7 +23,7 @@ export async function questionsFor(admin: Admin, roundId: string, userId: string
       typeof q.asked_count === "number"
         ? q.round_question_asked.some((a) => a.user_id === userId)
         : q.round_question_targets.some((t) => t.user_id === userId) ||
-          (isStarter ? q.asks_starter : q.round_question_targets.length === 0),
+          (isStarter ? q.asks_starter : !q.targeted),
     )
     .map((q) => ({ id: q.id, body: q.body }));
 }

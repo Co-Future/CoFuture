@@ -131,6 +131,20 @@ Vor der Umsetzung:
 - **Abstimmung:** Das Ergebnis berechnet die Datenbank mit `vote_is_accepted()`. `voteOutcome()` in `lib/rounds/forms.ts` nutzt dieselben Regeln, um es zu erklären. `decide_round()` übernimmt den abgestimmten Text und lehnt nicht angenommene Vorschläge ab.
 - **Frage:** Sie hat genau einen Text und keine Frist. Sie endet, wenn die fragende Person sie als geklärt markiert.
 - **Vorläufig mit Namen:** Solange 10b fehlt, laufen auch Abstimmungen mit Namen. Das steht beim Start und beim Antworten dabei.
-- **Zugriffsrechte:** Die Migration `round_access` schützt Volltexte, KI-Rohdaten und Titel gezielter Fragen. Der Schutz von Beschlusstexten in einem gemischten Austausch ist noch offen und muss vor 10b fertig sein.
+- **Zugriffsrechte:** Die Migration `round_access` schützt Volltexte, KI-Rohdaten und Titel gezielter Fragen. Beschlusstexte schützt der folgende Nachtrag.
+
+### Nachtrag: Beschlüsse bei gezielten Fragen (Freigabe durch Constantin, 30.11.2026)
+
+Beschluss und Begründung sind freier Text. Die Datenbank kann nicht erkennen, aus welcher Frage ein Satz stammt. Deshalb gilt:
+
+- **Lesen:** Einen Beschluss sieht nur, wer alle Fragen der Runde sieht. `can_see_decision()` gilt für Tabelle, Realtime, Wissensspeicher (auch KI-Antworten) und Lesebestätigung. Gezählt werden nur Personen, die ihn sehen dürfen. Benachrichtigungen folgen derselben Regel. Wer den Beschluss nicht sieht, bekommt auf der Rundenseite einen neutralen Hinweis. Daraus lässt sich schließen, dass es verborgene Fragen gibt, aber nicht, was darin steht.
+- **Beschließen:** Auch Beschluss, Vorschlag und Diktat brauchen Zugriff auf alle Fragen. Sonst könnte eine Teamleitung einen Beschluss schreiben, den sie danach nicht lesen kann. Ist das Konto der startenden Person gelöscht und sieht keine Teamleitung alle Fragen, ist kein Beschluss möglich.
+- **Beschluss ans Team:** Er braucht einen neuen Schritt mit Fragen an alle. Der Text wird dort bewusst neu geschrieben und nicht übernommen. Dass jemand Vertrauliches von Hand einträgt, kann die Datenbank nicht verhindern.
+- **Gelöschte Konten:** `round_questions.targeted` merkt sich, dass eine Frage gezielt ist. Vorher galt sie als Frage an alle, sobald die Konten aller Zielpersonen gelöscht waren. Waren sie schon vor der Migration gelöscht, lässt sich das nur bei der Form Frage wiederherstellen.
+- **Bestehende Beschlüsse** folgen sofort derselben Regel. Runden, deren Fragen alle an das ganze Team gehen, ändern sich nicht.
+
+Verworfen: Beschlüsse an ausgewählte Fragen zu binden (schützt freien Text nicht), Texte je Person zu kürzen und vertrauliche Stellen per KI zu suchen (beides nicht verlässlich).
+
+„Gleiche Sicht für alle“ gilt weiter unter allen, die den Beschluss sehen dürfen: Die Rolle ändert daran nichts. Die Ausnahme für gezielte Fragen umfasst jetzt auch den Beschluss.
 
 Der Arbeitsstand steht in der [Roadmap](../roadmap.md#10-formen-anonyme-runden-und-nachvollziehbare-beschlüsse).

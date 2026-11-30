@@ -1080,6 +1080,7 @@ export type Database = {
           options: string[]
           position: number
           round_id: string
+          targeted: boolean
         }
         Insert: {
           answer_type?: Database["public"]["Enums"]["answer_type"]
@@ -1093,6 +1094,7 @@ export type Database = {
           options?: string[]
           position: number
           round_id: string
+          targeted?: boolean
         }
         Update: {
           answer_type?: Database["public"]["Enums"]["answer_type"]
@@ -1106,6 +1108,7 @@ export type Database = {
           options?: string[]
           position?: number
           round_id?: string
+          targeted?: boolean
         }
         Relationships: [
           {
@@ -1379,6 +1382,7 @@ export type Database = {
         Args: { p_answer: string; p_id: string }
         Returns: undefined
       }
+      can_see_decision: { Args: { p_round_id: string }; Returns: boolean }
       can_see_knowledge: {
         Args: {
           p_kind: Database["public"]["Enums"]["knowledge_kind"]
@@ -1534,6 +1538,10 @@ export type Database = {
           member_count: number
           read_count: number
         }[]
+      }
+      decision_visible_to: {
+        Args: { p_round_id: string; p_user_id: string }
+        Returns: boolean
       }
       delete_briefing: { Args: { p_briefing_id: string }; Returns: undefined }
       delete_feedback: { Args: { p_thread_id: string }; Returns: undefined }

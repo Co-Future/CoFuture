@@ -176,6 +176,7 @@ describe("POST /api/rounds/{roundId}/decision", () => {
   it.each([
     [{ code: "P0002" }, 404, "not_found"],
     [{ code: "42501" }, 403, "forbidden"],
+    [{ code: "42501", hint: "hidden_questions" }, 403, "hidden_questions"],
     [{ hint: "round_open" }, 409, "round_open"],
     [{ hint: "already_decided" }, 409, "already_decided"],
     [{ code: "XX000" }, 500, "decide_failed"],

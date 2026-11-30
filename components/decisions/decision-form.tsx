@@ -13,6 +13,8 @@ type Props = {
   roundId: string;
   /** Clusters of the perspective map, by their position in the map. */
   clusters: { index: number; title: string; kindLabel: string }[];
+  /** The round has targeted questions: only people who see every question see the decision. */
+  limited: boolean;
 };
 
 type Proposal = { body: string; rationale: string; clusterRefs: number[] };
@@ -26,7 +28,7 @@ type ProposalState =
  * A person writes the decision with a rationale. AsyncMeet can propose a decision from the summary
  * or split a dictated one into decision and rationale; the person checks, changes and decides.
  */
-export function DecisionForm({ roundId, clusters }: Props) {
+export function DecisionForm({ roundId, clusters, limited }: Props) {
   const router = useRouter();
   const [body, setBody] = useState("");
   const [rationale, setRationale] = useState("");
@@ -94,6 +96,13 @@ export function DecisionForm({ roundId, clusters }: Props) {
       className="flex flex-col gap-5 rounded-lg border border-line bg-card p-4 shadow-card sm:p-6"
     >
       {formError ? <FormError>{formError}</FormError> : null}
+
+      {limited ? (
+        <p className="rounded-md bg-warning-soft px-3 py-2 text-body text-warning-ink">
+          Diese Runde hat gezielte Fragen. Den Beschluss sehen nur Personen, die alle Fragen sehen. Für das ganze Team starte
+          danach einen nächsten Schritt mit Fragen an alle und schreib den Text dort neu, ohne vertrauliche Inhalte.
+        </p>
+      ) : null}
 
       <div className="flex flex-col gap-3 rounded-md bg-sunken p-3">
         <p className="text-body-sm text-ink-muted">
@@ -176,7 +185,9 @@ export function DecisionForm({ roundId, clusters }: Props) {
         maxLength={4000}
         value={rationale}
         onChange={(e) => setRationale(e.target.value)}
-        hint="Warum so? Geh auch auf Bedenken und Einzelstimmen ein. Alle im Team lesen das."
+        hint={`Warum so? Geh auch auf Bedenken und Einzelstimmen ein. ${
+          limited ? "Das lesen nur Personen, die alle Fragen sehen." : "Alle im Team lesen das."
+        }`}
         error={errors.rationale}
       />
       {clusters.length > 0 ? (

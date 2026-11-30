@@ -18,7 +18,8 @@ export type DecisionContext =
 /**
  * What a decision can rely on, read with the rights of the signed-in person: questions they may see,
  * the summary per question and the summary points with their weight (counted by the code).
- * Also checks that this person may decide (round creator or team lead, no guest, closed, not decided).
+ * Also checks that this person may decide (round creator or team lead, no guest, sees every question,
+ * closed, not decided).
  */
 export async function loadDecisionContext(
   supabase: SupabaseClient<Database>,
@@ -35,6 +36,7 @@ export async function loadDecisionContext(
     { data: questionRows },
     { data: answerRows },
     { data: analysis },
+    { data: canSeeDecision },
   ] = await Promise.all([
     supabase
       .from("team_members")
@@ -48,6 +50,7 @@ export async function loadDecisionContext(
     supabase.from("round_questions").select("id, position, body").eq("round_id", roundId).order("position"),
     supabase.from("round_answers").select("question_id, pseudonym").eq("round_id", roundId),
     supabase.rpc("round_analysis", { p_round_id: roundId }).maybeSingle(),
+    supabase.rpc("can_see_decision", { p_round_id: roundId }),
   ]);
 
   if (isGuest || !(round.created_by === userId || lead)) {
@@ -57,6 +60,9 @@ export async function loadDecisionContext(
       code: "forbidden",
       message: "Beschließen kann nur, wer den Austausch gestartet hat, oder die Teamleitung.",
     };
+  }
+  if (!canSeeDecision) {
+    return { ok: false, status: 403, code: "hidden_questions", message: "Beschließen kann nur, wer alle Fragen der Runde sieht." };
   }
   if (round.form !== "exchange") {
     return { ok: false, status: 409, code: "no_summary", message: "Vorschläge gibt es nur nach einem Austausch." };
