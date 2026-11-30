@@ -76,7 +76,9 @@ export function AnswerEditor({ roundId, questions, saved, visibleNow = false }: 
       setAnswers(applied.answers);
       setUnassigned(applied.unassigned);
       setNote(applied.note);
-      void save(applied.answers, "voice");
+      // Nothing recognised, nothing to save: the saved answers must stay as they are.
+      if (applied.assigned > 0) void save(applied.answers, "voice");
+      else setStatus(null);
     },
     [questions, save],
   );
@@ -121,7 +123,7 @@ export function AnswerEditor({ roundId, questions, saved, visibleNow = false }: 
             {(
               [
                 ["merge", "Antworten ergänzen"],
-                ["replace", "Alle neu einsprechen"],
+                ["replace", "Antworten ersetzen"],
               ] as const
             ).map(([value, label]) => (
               <label

@@ -128,6 +128,7 @@ Integrationstests legen eigene Wegwerf-Konten an (`cofuture.test+…`) und lösc
 | V10 | Audio, das nie verarbeitet wurde | Wird nach 24 Stunden gelöscht | U `jobs` |
 | V11 | Audio zurücklesen | Niemand kann Audio herunterladen, auch nicht die eigene Datei | I `voice` |
 | V12 | Mikrofon verweigert oder nicht vorhanden | Hinweis, Textantwort bleibt möglich | M |
+| V13 | „Antworten ersetzen“ oder „Antworten ergänzen“, die Aufnahme enthält zu keiner oder nur zu einigen Fragen etwas | Nur diese Antworten ändern sich, keine wird gelöscht. Ohne Treffer wird nichts gespeichert, und der Text der Aufnahme bleibt sichtbar | U `exchange` · M |
 
 ## 8. Perspektivenkarte
 
