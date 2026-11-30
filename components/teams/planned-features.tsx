@@ -1,5 +1,9 @@
 import {
+  Bell,
   CalendarClock,
+  Languages,
+  Plug,
+  Workflow,
   Globe,
   Headset,
   ListChecks,
@@ -41,6 +45,20 @@ export const plannedFeatures: PlannedFeature[] = [
     stack: "Tabellen threads und messages mit RLS, Pseudonym-Trigger wie bei Antworten, Realtime",
   },
   {
+    id: "benachrichtigungen",
+    title: "Benachrichtigungen",
+    description: "Hinweise zu neuen Austauschen, Fristen und Beschlüssen, in der App und per E-Mail.",
+    phase: "later",
+    Icon: Bell,
+    functions: [
+      "Hinweis bei neuem Austausch, naher Frist, fertiger Zusammenfassung und neuem Beschluss",
+      "In der App als Liste mit Zähler, live ohne Neuladen",
+      "Per E-Mail als kurze Nachricht mit Link, abschaltbar je Person",
+      "Keine Inhalte aus Antworten in der E-Mail, nur Titel und Link",
+    ],
+    stack: "Tabelle notifications mit RLS, Anzeige über Realtime. E-Mail erst mit Resend und eigener Domain",
+  },
+  {
     id: "statusrunden",
     title: "Statusrunden",
     description: "Kurze, wiederkehrende Runden zu Fristen und offenen Aufgaben.",
@@ -53,6 +71,35 @@ export const plannedFeatures: PlannedFeature[] = [
       "Offene Aufgaben mit Frist",
     ],
     stack: "pg_cron legt die Runden an, bestehende Runden- und Analyse-Jobs",
+  },
+  {
+    id: "ki-pipeline",
+    title: "KI-Pipeline erweitern",
+    description: "AsyncMeet erkennt auch Abläufe, Anwendungsfälle, Probleme und Anforderungen.",
+    phase: "later",
+    Icon: Workflow,
+    functions: [
+      "Neue Aussagetypen: Prozess, Use Case, Problem, Anforderung",
+      "Jede Aussage als wörtlich oder abgeleitet markiert",
+      "Mehr Kontext: Glossar, Beispiele, eigener Prompt je Art des Austauschs",
+      "Abläufe und User Stories aus mehreren Antworten zusammengeführt",
+      "Prüfschritt gegen die Originalantworten, Messung mit Testdaten",
+    ],
+    stack: "Neue Prompt-Version unter prompts/v2, Schema in lib/ai, Prüfung im Code wie bei der Perspektivenkarte",
+  },
+  {
+    id: "mehrsprachigkeit",
+    title: "Mehrsprachigkeit",
+    description: "Jede Person liest Fragen und Zusammenfassungen in ihrer Sprache.",
+    phase: "later",
+    Icon: Languages,
+    functions: [
+      "Bevorzugte Sprache im Profil wählen",
+      "Fragen, Zusammenfassungen und Beschlüsse in dieser Sprache",
+      "Antworten werden in jeder Sprache verstanden",
+      "Original bleibt als Quelle sichtbar, Übersetzung ist markiert",
+    ],
+    stack: "Spalte im Profil, Übersetzung als Job über lib/ai, Whisper erkennt die Sprache",
   },
   {
     id: "besprechungen",
@@ -126,6 +173,20 @@ export const plannedFeatures: PlannedFeature[] = [
     ],
     stack: "Tabelle mit RLS und View ohne Personenbezug (wie round_responses), pg_cron für Wiederholungen",
   },
+  {
+    id: "slack-teams",
+    title: "Anbindung an Slack und Teams",
+    description: "Inhalte aus freigegebenen Kanälen aufnehmen und ordnen, ohne das Tool zu wechseln.",
+    phase: "later",
+    Icon: Plug,
+    functions: [
+      "Nur Kanäle, die ein Team ausdrücklich freigibt, sichtbar im Kanal",
+      "Entscheidungen, Aufgaben, Fragen und Probleme mit Verweis auf die Nachricht",
+      "Wissensfragen im Chat, beantwortet nur aus dem Wissensspeicher",
+      "Statusbericht und Aufgaben als Entwurf, ein Mensch bestätigt",
+    ],
+    stack: "Webhook-Route-Handler auf Vercel, Auswertung als Job. Slack oder Microsoft Graph ist ein neuer Dienst und braucht vorher eine ADR",
+  },
 ];
 
 export const phaseLabel: Record<Phase, string> = {
@@ -141,7 +202,7 @@ export function PlannedFeatures({ headingLevel = "h2" }: { headingLevel?: "h1" |
         Kommt noch
       </Heading>
       <p className="mt-1 mb-6 max-w-[680px] text-body text-ink-muted">
-        Diese Funktionen sind geplant und noch nicht nutzbar. Alle laufen auf derselben Grundlage wie heute: Vercel und Supabase.
+        Diese Funktionen sind geplant und noch nicht nutzbar. Sie laufen auf derselben Grundlage wie heute: Vercel und Supabase. Die Anbindung an Slack und Teams braucht vorher eine eigene Entscheidung.
       </p>
       <ul className="grid gap-4 lg:grid-cols-2">
         {plannedFeatures.map(({ id, title, description, phase, Icon, functions, stack }) => (

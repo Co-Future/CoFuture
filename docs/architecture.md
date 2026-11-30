@@ -195,21 +195,24 @@ app/
   api/                   REST-Endpunkte (docs/api.md)
 components/
   app-shell/             Seitenleiste, Organisations-Menü, Menüpunkte
-  auth/, organizations/, teams/, rounds/, decisions/
+  auth/, organizations/, teams/, rounds/, decisions/, knowledge/
   perspective-map.tsx    Perspektivenkarte
   ui/form.tsx            Felder, Buttons, Fehlermeldungen
 lib/
   ai/, stt/              KI-Adapter (LLM, Speech-to-Text) und Pipeline
-  jobs/                  Hintergrundaufträge: transcribe.ts, analyze.ts, structure.ts
+  jobs/                  Hintergrundaufträge: transcribe.ts, analyze.ts, structure.ts, embed.ts
   db/                    Supabase-Clients (Browser, Server, Admin), Realtime, generierte Typen
   organizations/, teams/ aktuelle Organisation, Zugangslinks, Einladungen, eigene Teams
   rounds/                Entwürfe für Austausch und Antworten
+  exchange/              Gewichtung je Punkt aus den Quell-IDs
+  decisions/, knowledge/ Kontext für Beschlussvorschläge, Suche und Antworten im Wissensspeicher
   api/, auth/, validation/
 prompts/v1/              versionierte Prompts
 supabase/migrations/     alle Datenbankänderungen als SQL
 scripts/                 Prüfskripte für die CI (check-docs.mjs)
 eval/poc/                KI-Proof-of-Concept mit Testdaten und Bericht
-tests/                   unit/, integration/, fixtures/
+simulation/              Büro-Simulation: erfundene Firma zum Testen auf Staging
+tests/                   unit/ (mit support/fake-supabase.ts), integration/, fixtures/
 docs/                    Dokumentation (docs/README.md), adr/
 ```
 

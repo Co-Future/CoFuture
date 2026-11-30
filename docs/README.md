@@ -9,7 +9,9 @@ Jede Information hat genau einen Ort. Andere Dateien verlinken dorthin, statt si
 | Thema | Datei | Abschnitte |
 | --- | --- | --- |
 | Ziel, Scope, Stand, offene Aufgaben | [`README.md`](../README.md) | [Überblick](../README.md#überblick) · [Stand](../README.md#stand) · [Offene Aufgaben](../README.md#offene-aufgaben-im-betrieb) |
-| Geplante Funktionen | [`roadmap.md`](roadmap.md) | [Übersicht](roadmap.md#übersicht) · [Funktionen im Detail](roadmap.md#funktionen-im-detail) |
+| Geplante Funktionen und Ideen aus dem Team | [`roadmap.md`](roadmap.md) | [Übersicht](roadmap.md#übersicht) · [Funktionen im Detail](roadmap.md#funktionen-im-detail) |
+| Anwendungsbeispiele | [`use-cases.md`](use-cases.md) | [Priorisierung im Projektteam](use-cases.md#priorisierung-im-projektteam) |
+| Testszenarien | [`testszenarien.md`](testszenarien.md) | Szenarien je Funktion mit Zuordnung zu den Tests |
 | Tech-Stack | [`tech-stack.md`](tech-stack.md) | [Überblick](tech-stack.md#überblick) · [Versionen](tech-stack.md#versionen) · [Umgebungen](tech-stack.md#umgebungen) · [Änderungsprotokoll](tech-stack.md#änderungsprotokoll) |
 | Architektur mit Schaubildern | [`architecture.md`](architecture.md) | [Systemüberblick](architecture.md#systemüberblick) · [Ablauf](architecture.md#ablauf-eines-austauschs) · [Jobs](architecture.md#hintergrundjobs) · [Datenmodell](architecture.md#datenmodell) · [Regeln](architecture.md#regeln-im-code) · [Repo-Struktur](architecture.md#repo-struktur) |
 | API-Endpunkte | [`api.md`](api.md) | Fehlerformat, Endpunkte je Bereich |
