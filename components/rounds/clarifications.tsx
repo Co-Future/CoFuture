@@ -67,7 +67,7 @@ export function Clarifications({ roundId, items, questions, canAsk, canAnswer }:
             <li key={item.id} className="flex flex-col gap-2 rounded-lg border border-line bg-card p-4 shadow-card">
               <p className="flex flex-wrap items-center gap-2 text-body-sm text-ink-muted">
                 <MessageCircleQuestion size={16} strokeWidth={1.75} aria-hidden />
-                {item.questionNumber ? `Zu Frage ${item.questionNumber}` : "Zum ganzen Austausch"}
+                {item.questionNumber ? `Zu Frage ${item.questionNumber}` : "Zur ganzen Runde"}
                 {item.isOwn ? " · deine Rückfrage" : ` · von ${item.authorName}`} · {formatDateTime(item.createdAt)}
               </p>
               <p className="whitespace-pre-line text-body">{item.body}</p>
@@ -99,7 +99,7 @@ export function Clarifications({ roundId, items, questions, canAsk, canAnswer }:
               onChange={(event) => setQuestionId(event.target.value)}
               className="min-h-11 rounded-md border border-border-strong bg-card px-3 text-body"
             >
-              <option value="">den ganzen Austausch</option>
+              <option value="">die ganze Runde</option>
               {questions.map((q) => (
                 <option key={q.id} value={q.id}>
                   Frage {q.number}
@@ -115,7 +115,7 @@ export function Clarifications({ roundId, items, questions, canAsk, canAnswer }:
             maxLength={2000}
             value={body}
             onChange={(event) => setBody(event.target.value)}
-            hint="Nur du und die Person, die den Austausch gestartet hat, sehen die Rückfrage und die Antwort."
+            hint="Nur du und die Person, die die Runde gestartet hat, sehen die Rückfrage und die Antwort."
           />
           <div>
             <Button type="submit" variant="secondary" disabled={pending}>

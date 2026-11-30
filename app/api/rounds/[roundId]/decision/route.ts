@@ -8,7 +8,8 @@ import { uuidSchema } from "@/lib/validation/team";
 /**
  * POST /api/rounds/{roundId}/decision { body, rationale, clusterRefs? } → 201 { id }.
  * Records the decision of a closed round and sets it to "decided". Round creator or team lead, no guests.
- * A person decides; AsyncMeet's map is only referenced (clusterRefs).
+ * A person decides; AsyncMeet's map is only referenced (clusterRefs). After a vote the team has decided:
+ * the database keeps the text as voted on and only takes the rationale.
  */
 export async function POST(request: Request, ctx: RouteContext<"/api/rounds/[roundId]/decision">) {
   const { roundId } = await ctx.params;
@@ -32,6 +33,10 @@ export async function POST(request: Request, ctx: RouteContext<"/api/rounds/[rou
   if (error?.code === "42501") return apiError(403, "forbidden", "Beschließen kann nur, wer die Runde gestartet hat, oder die Teamleitung.");
   if (error?.hint === "round_open") return apiError(409, "round_open", "Die Runde läuft noch. Schließ sie zuerst.");
   if (error?.hint === "already_decided") return apiError(409, "already_decided", "Für diese Runde gibt es schon einen Beschluss.");
+  if (error?.hint === "no_decision") return apiError(409, "no_decision", "Zu einer Frage gibt es keinen Beschluss.");
+  if (error?.hint === "vote_not_accepted") {
+    return apiError(409, "vote_not_accepted", "Der Vorschlag wurde nicht angenommen. Daraus entsteht kein Beschluss.");
+  }
   if (error || !data) return apiError(500, "decide_failed", "Der Beschluss konnte nicht gespeichert werden.");
   // The database added the decision to the knowledge store; add its embedding in the background.
   after(() => runEmbedJobs().catch((e) => console.error("embed after decision", e)));

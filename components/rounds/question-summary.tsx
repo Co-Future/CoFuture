@@ -1,4 +1,5 @@
 import { CircleHelp, MessageSquareQuote, Split, User, Users } from "lucide-react";
+import Link from "next/link";
 import { PersonChip } from "@/components/rounds/exchange-ui";
 import { weightLabel, weightOf } from "@/lib/exchange/weights";
 
@@ -6,7 +7,8 @@ export type SummaryPoint = { title: string; kind: string; summary: string; sourc
 type Props = {
   overview: { text: string; source_ids: string[] } | null;
   points: SummaryPoint[];
-  openQuestions: { question: string; source_ids: string[] }[];
+  /** href: start the next round with this open point. */
+  openQuestions: { question: string; source_ids: string[]; href?: string }[];
   /** Internal source id (pseudonym) → display name. */
   names: Record<string, string>;
   /** Source ids (pseudonyms) of everyone who answered this question. */
@@ -80,6 +82,11 @@ export function QuestionSummary({ overview, points, openQuestions, names, answer
             {openQuestions.map((q, i) => (
               <li key={i}>
                 {q.question} <span className="text-body-sm text-ink-muted">({who(q.source_ids).join(", ")})</span>
+                {q.href ? (
+                  <Link href={q.href} className="ml-1 inline-flex min-h-11 items-center text-body-sm text-primary underline">
+                    Im nächsten Schritt klären
+                  </Link>
+                ) : null}
               </li>
             ))}
           </ul>
