@@ -155,7 +155,7 @@ describe("knowledge store", () => {
     expect(data!.map((d) => d.title)).toEqual(expect.arrayContaining(["Termin passt", "Zusammenfassung"]));
   });
 
-  it("decisions are added with their rationale and visible to the team", async () => {
+  it("decisions are added with their rationale, visible to people who see every question", async () => {
     await lead.client.from("rounds").update({ status: "closed" }).eq("id", roundId);
     const { error } = await lead.client.rpc("decide_round", {
       p_round_id: roundId,
@@ -164,7 +164,7 @@ describe("knowledge store", () => {
       p_cluster_refs: [0, 1],
     });
     expect(error).toBeNull();
-    const { data } = await lars.client
+    const { data } = await tom.client
       .from("knowledge_items")
       .select("title, content")
       .eq("round_id", roundId)
@@ -172,9 +172,9 @@ describe("knowledge store", () => {
       .single();
     expect(data?.title).toBe("Das Treffen ist am Donnerstag.");
     expect(data?.content).toContain("Begründung: Passt fast allen");
-    expect(
-      (await neighbour.client.from("knowledge_items").select("id").eq("kind", "decision").eq("round_id", roundId)).data,
-    ).toEqual([]);
+    for (const u of [lars, neighbour]) {
+      expect((await u.client.from("knowledge_items").select("id").eq("kind", "decision").eq("round_id", roundId)).data).toEqual([]);
+    }
   });
 
   it("nobody writes items or claims embedding work from the client", async () => {

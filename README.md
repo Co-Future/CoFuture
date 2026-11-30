@@ -35,7 +35,7 @@ Asynchroner **Austausch** statt Live-Meetings ([ADR 012](docs/adr/012-austausch-
 3. Sprachaufnahmen werden transkribiert, das Audio wird danach gelöscht.
 4. Rückfragen an die Leitung stehen im Austausch selbst. Sie sehen nur die fragende Person und die Leitung. Eine Frage nur für bestimmte Personen sehen nur diese und die Leitung.
 5. AsyncMeet erstellt **je Frage eine Perspektivenkarte**: Themen, Konsens, Dissens, Einzelstimmen, jede Aussage mit Quelle und Gewichtung („5 von 8 Antworten“).
-6. AsyncMeet schlägt Beschlüsse mit Belegen vor. Das Team beschließt mit Begründung, der Beschluss geht an alle. Offene Punkte klärt ein Folge-Austausch.
+6. AsyncMeet schlägt Beschlüsse mit Belegen vor. Das Team beschließt mit Begründung, der Beschluss geht an alle, bei gezielten Fragen nur an Personen, die alle Fragen sehen. Offene Punkte klärt ein Folge-Austausch.
 7. Zusammenfassungen und Beschlüsse landen im **Wissensspeicher**. Alle können ihn durchsuchen und Fragen stellen, die Antwort kommt mit Quellen.
 
 Neben dem Austausch gibt es drei weitere Formen: **Frage** an einzelne Personen, **Abfrage** mit gezählten Antworten und **Abstimmung** über einen Vorschlag. Jeder Beschluss zeigt, wie er zustande kam, bei älteren steht „nicht erfasst“ ([ADR 014](docs/adr/014-formen-anonyme-runden.md)).
@@ -97,7 +97,8 @@ Stand 30.11.2026, Version 0.12.0 ([`CHANGELOG.md`](CHANGELOG.md)). AsyncMeet lä
 - [x] Release 0.12.0 mit allen Schritten bis 9 ([Ablauf](docs/versioning.md#release)).
 - [ ] **Pflicht, noch niemand zugeteilt: Abfragen und Abstimmungen in den Wissensspeicher bringen (Schritt 10c).** Heute landen ihre Ergebnisse dort nicht. Nur festgehaltene Beschlüsse werden wie bisher übernommen, ohne Zahlen und ohne ihren Weg. Aufgabe und Abnahme stehen in der [Roadmap](docs/roadmap.md#10c-wissensspeicher-pflicht-offen).
 - [x] Zugriffsrechte für Antworten, KI-Rohdaten und Titel gezielter Fragen korrigiert (#58, Migration `round_access`).
-- [ ] **In Arbeit, Freigabe des Lösungswegs steht aus:** Vor anonymen Runden (10b) verhindern, dass ein Beschluss in einem gemischten Austausch Inhalte gezielter Fragen für andere sichtbar macht, auch im Wissensspeicher ([ADR 014](docs/adr/014-formen-anonyme-runden.md)). Danach alle Rechte noch einmal prüfen.
+- [x] Beschlüsse geschützt: Nur wer alle Fragen einer Runde sieht, sieht ihren Beschluss, auch im Wissensspeicher. Gezielte Fragen bleiben auch nach dem Löschen von Konten geschützt ([ADR 014](docs/adr/014-formen-anonyme-runden.md), Migration `decision_visibility`).
+- [ ] Vor anonymen Runden (10b) alle Zugriffsrechte noch einmal prüfen.
 - [ ] Zugriffsrechte und vier Formen fertig testen: Integrationstests `round-access` und `forms` gegen Staging (die CI führt sie nicht aus) und jede Form im Browser. Beides war beim Merge von #57 und #58 noch offen.
 - [ ] Vercel-Schutz für Preview-Links ausschalten, damit alle sie ohne Vercel-Login öffnen können.
 - [x] Integrationstests für die Organisations-Funktionen (`tests/integration/organizations.test.ts`).

@@ -8,7 +8,7 @@ import { apiFetch } from "@/lib/api/client";
 
 type Props = { decisionId: string; hasRead: boolean; readCount: number; memberCount: number };
 
-/** Confirm reading for yourself. Everyone sees only the count, never who has not read. */
+/** Confirm reading for yourself. Numbers cover only people who may see the decision, never who has not read. */
 export function ReadReceipt({ decisionId, hasRead, readCount, memberCount }: Props) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -37,7 +37,7 @@ export function ReadReceipt({ decisionId, hasRead, readCount, memberCount }: Pro
         </Button>
       )}
       <span className="text-body-sm text-ink-muted">
-        {readCount} von {memberCount} im Team haben gelesen
+        {readCount} von {memberCount} Personen, die den Beschluss sehen, haben ihn gelesen
       </span>
       {error ? (
         <p role="alert" className="w-full text-body-sm text-danger-ink">

@@ -127,7 +127,7 @@ Regeln in der Datenbank:
 - **Vorschläge:** AsyncMeet schlägt aus Zusammenfassung und Themengruppen (mit Gewichtung, vom Code gezählt) bis zu zwei Beschlüsse vor. Jeder Vorschlag hat `clusterRefs`, ohne gültige Themengruppe wird er verworfen. Gespeichert wird nichts: Erst `POST …/decision` mit dem (geänderten) Text hält den Beschluss fest. Fehler `no_summary` (409), `proposal_failed` (503).
 - **Einsprechen:** Der Transkriptions-Job (`purpose: decision`) teilt den Text in `result.structured.decision = { body, rationale }`. An das Modell geht nur das Transkript.
 - `cluster_refs` sind die Positionen der Cluster in `analyses.map.clusters`, auf die sich die Begründung stützt.
-- Alle im Team sehen den Beschluss (`decisions`, Realtime). Lesebestätigungen sieht jede Person nur für sich; `decision_read_count()` liefert nur Zahlen („3 von 5 gelesen“), nie Namen.
+- Den Beschluss sieht nur, wer alle Fragen der Runde sieht (`can_see_decision()`, auch für Realtime und den Wissensspeicher). Ohne gezielte Fragen ist das das ganze Team. Beschluss, Vorschlag und Diktat brauchen dasselbe Recht. Ohne dieses Recht antworten Beschluss und Vorschlag mit `hidden_questions` (403), das Diktat mit `forbidden` (403). Lesebestätigungen sieht jede Person nur für sich; `decision_read_count()` liefert nur Zahlen („3 von 5 gelesen“), nie Namen, und zählt nur Personen, die den Beschluss sehen dürfen.
 - Folgerunden (`rounds.parent_round_id`) gehören zum selben Team, die Ursprungsrunde muss geschlossen oder entschieden sein.
 
 ## Wissensspeicher
