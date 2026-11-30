@@ -92,7 +92,7 @@ Stand 30.11.2026, Version 0.12.0 ([`CHANGELOG.md`](CHANGELOG.md)). AsyncMeet lä
 - [x] Gemini lief fast nie: Ohne kurze Denkzeit brauchte es bis zu 95 s und lief ins Zeitlimit. Behoben mit `thinking: "low"`.
 - [ ] Groq als Reserve reicht nicht für mehrere Fragen: Der Gratis-Tarif erlaubt nur 1.000 Ausgabe-Token pro Minute, eine Karte braucht etwa 700. Mit Gemini als Erstem und dem bezahlten Tarif ab 07.01.2027 prüfen, ob das noch auftritt.
 - [x] Release 0.12.0 mit allen Schritten bis 9 ([Ablauf](docs/versioning.md#release)).
-- [ ] Zugriffsrechte für Antworten, Auswertungen, Titel, Beschlüsse und Wissensspeicher prüfen und bei Bedarf korrigieren, mit Integrationstests. Voraussetzung für anonyme Runden ([ADR 014](docs/adr/014-formen-anonyme-runden.md)).
+- [ ] Vor anonymen Runden: verhindern, dass ein Beschluss in einem gemischten Austausch Inhalte gezielter Fragen für andere sichtbar macht ([ADR 014](docs/adr/014-formen-anonyme-runden.md)). Die übrigen geplanten Korrekturen an den Zugriffsrechten sind in der Migration `round_access` enthalten. Vor anonymen Runden alle Rechte noch einmal prüfen.
 - [ ] Prod-Datenbank `cofuture-prod` einrichten. Dort sind noch keine Migrationen, die App läuft gegen Staging.
 - [ ] Vercel-Schutz für Preview-Links ausschalten, damit alle sie ohne Vercel-Login öffnen können.
 - [x] Integrationstests für die Organisations-Funktionen (`tests/integration/organizations.test.ts`).

@@ -44,12 +44,10 @@ describe("round lifecycle", () => {
     expect((await outsider.client.rpc("round_response_count", { p_round_id: roundId })).data).toBe(0);
   });
 
-  it("the question freezes after the first answer", async () => {
+  it("the question cannot be changed after the start", async () => {
     const roundId = await newRound(member);
-    expect((await member.client.from("rounds").update({ question: "Neue Frage?" }).eq("id", roundId)).error).toBeNull();
-    await reply(member, roundId, "Antwort");
-    const frozen = await member.client.from("rounds").update({ question: "Noch eine?" }).eq("id", roundId);
-    expect(frozen.error?.hint).toBe("question_frozen");
+    const changed = await member.client.from("rounds").update({ question: "Neue Frage?" }).eq("id", roundId);
+    expect(changed.error?.code).toBe("42501");
   });
 
   it("deadlines move only into the future", async () => {

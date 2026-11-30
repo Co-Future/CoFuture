@@ -71,6 +71,32 @@ export type Database = {
           },
         ]
       }
+      analysis_job_details: {
+        Row: {
+          created_at: string
+          job_id: string
+          raw: Json
+        }
+        Insert: {
+          created_at?: string
+          job_id: string
+          raw: Json
+        }
+        Update: {
+          created_at?: string
+          job_id?: string
+          raw?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "analysis_job_details_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: true
+            referencedRelation: "analysis_jobs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       analysis_jobs: {
         Row: {
           attempts: number
@@ -1417,6 +1443,7 @@ export type Database = {
         Returns: boolean
       }
       round_response_count: { Args: { p_round_id: string }; Returns: number }
+      round_safe_title: { Args: { p_round_id: string }; Returns: string }
       save_answers: {
         Args: {
           p_answers: Json

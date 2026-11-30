@@ -11,6 +11,11 @@ Die Versionen bis 0.10.1 wurden am 19.11.2026 nachträglich aus der Git-Historie
 - Wissen: ein Suchfeld für Suchbegriffe und Fragen, wie bei einer Suchmaschine. Oben steht die Übersicht von AsyncMeet mit nummerierten Quellen, darunter die Ergebnisse. Die Ergebnisse erscheinen sofort, die Übersicht lädt nach. Die Zahlen führen zum passenden Ergebnis. Der Knopf „Frage beantworten“ entfällt
 - „Kommt noch“ zeigt die geplanten Formen Frage, Austausch, Abfrage und Abstimmung, anonyme Runden, nachvollziehbare Beschlüsse und neue Ergebnisse im Wissensspeicher. Das Konzept steht in ADR 014, umgesetzt ist es noch nicht
 
+### Behoben
+
+- Antworten, KI-Rohdaten und Titel gezielter Fragen sind auch über die Datenbank-Schnittstelle nur für Personen lesbar, die sie sehen dürfen. Runden und Antworten lassen sich nur noch über geprüfte Funktionen anlegen
+- Wenn jemand alle Antworten entfernt hat, können andere wieder neu antworten
+
 ## [0.12.0] – 30.11.2026
 
 ### Neu
