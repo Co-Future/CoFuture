@@ -72,6 +72,52 @@ describe("notifications", () => {
     expect(await mine(outsider, "briefing")).toHaveLength(0);
   });
 
+  it("tells only people who may see the round about its summary and decision, without the decision text", async () => {
+    const admin = createAdminClient();
+    const finish = async (questions: { body: string; targets?: string[] }[]) => {
+      const started = await lead.client.rpc("create_exchange", { p_team_id: teamId, p_questions: questions as never });
+      expect(started.error).toBeNull();
+      const roundId = started.data!;
+      expect((await lead.client.from("rounds").update({ status: "closed" }).eq("id", roundId)).error).toBeNull();
+      const analysis = await admin.from("analyses").upsert(
+        {
+          round_id: roundId,
+          provider: "test",
+          model: "test",
+          prompt_version: "test",
+          response_count: 1,
+          covered_count: 1,
+          map: { clusters: [], open_questions: [], overview: null },
+        },
+        { onConflict: "round_id" },
+      );
+      expect(analysis.error).toBeNull();
+      const decided = await lead.client.rpc("decide_round", { p_round_id: roundId, p_body: `Vertraulich ${run}`, p_rationale: "Grund" });
+      expect(decided.error).toBeNull();
+      return roundId;
+    };
+    const titles = async (u: TestUser, kind: string, roundId: string) =>
+      (await mine(u, kind)).filter((n) => n.link.startsWith(`/app/runden/${roundId}`)).map((n) => n.title);
+
+    const secret = `Nur für Ida ${run}`;
+    const targeted = await finish([{ body: secret, targets: [ida.userId] }]);
+    expect(await titles(ida, "summary", targeted)).toEqual([`Zusammenfassung ist da: ${secret}`]);
+    expect(await titles(ida, "decision", targeted)).toEqual([`Neuer Beschluss: ${secret}`]);
+    expect(await titles(max, "summary", targeted)).toEqual([]);
+    expect(await titles(max, "decision", targeted)).toEqual([]);
+    expect(await titles(lead, "decision", targeted)).toEqual([]);
+
+    const open = `Frage an alle ${run}`;
+    const mixed = await finish([{ body: open }, { body: "Nur Ida", targets: [ida.userId] }]);
+    expect(await titles(max, "summary", mixed)).toEqual([`Zusammenfassung ist da: ${open}`]);
+    expect(await titles(max, "decision", mixed)).toEqual([`Neuer Beschluss: ${open}`]);
+    const everything = [...(await mine(max, "decision")), ...(await mine(ida, "decision"))];
+    expect(JSON.stringify(everything)).not.toContain("Vertraulich");
+
+    const direct = await max.client.rpc("person_can_see_round", { p_user_id: ida.userId, p_round_id: targeted });
+    expect(direct.error).not.toBeNull();
+  });
+
   it("shows only your own notifications and lets only you mark them read", async () => {
     const own = await max.client.from("notifications").select("user_id");
     expect(own.data!.every((n) => n.user_id === max.userId)).toBe(true);

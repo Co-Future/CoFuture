@@ -196,9 +196,10 @@ Integrationstests legen eigene Wegwerf-Konten an (`cofuture.test+…`) und lösc
 | N1 | Neue Runde | Alle Gefragten bekommen eine Benachrichtigung mit Frist, wer gestartet hat nicht; gezielte Fragen nur die Zielpersonen | I `notifications` |
 | N2 | Frist endet in 24 Stunden | Nur wer noch nicht geantwortet hat, genau einmal | I `notifications` |
 | N3 | Antwort im Rückkanal | Die Person, die gefragt hat, auch anonym; nicht bei eigener Antwort; niemand sonst | I `notifications` |
-| N4 | Briefing, Beschluss, Zusammenfassung | Das Team, nicht wer es geschrieben hat, niemand außerhalb | I `notifications` |
+| N4 | Briefing | Das Team, nicht wer es geschrieben hat, niemand außerhalb | I `notifications` |
 | N5 | Lesen und als gelesen markieren | Nur eigene, öffnen markiert als gelesen, „Alle als gelesen markieren“, keine direkten Inserts | U `routes-notifications` · I `notifications` · E2E manuell |
 | N6 | Zähler live | Neue Benachrichtigung erscheint ohne Neuladen in der Seitenleiste | E2E manuell |
+| N7 | Beschluss oder Zusammenfassung, auch bei gezielten Fragen | Nur wer die Runde sehen darf, beim Beschluss nicht wer ihn festgehalten hat. Titel der Runde, nie der Beschlusstext | I `notifications` |
 
 ## 10. Gestaltungsprinzipien
 

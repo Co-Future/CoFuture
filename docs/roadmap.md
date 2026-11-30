@@ -117,6 +117,7 @@ Konzept freigegeben (Constantin, 30.11.2026). Alle Regeln stehen in [ADR 014](ad
 
 - Hinweis bei neuer Runde an dich (jede Form), Frist in 24 Stunden ohne deine Antwort, fertiger Zusammenfassung, neuem Beschluss, neuem Briefing und beantworteter Rückfrage *(fertig, 30.11.2026)*
 - Hinweis bei neuer Antwort im Rückkanal an die Person, die gefragt hat, auch bei anonymen Beiträgen (über `feedback_owners`, ohne den Namen preiszugeben) *(fertig, Wunsch von Luca)*
+- Zusammenfassung und Beschluss nur für Personen, die die Runde sehen dürfen, mit dem Titel der Runde statt des Beschlusstexts *(fertig)*
 - In der App als Seite „Benachrichtigungen“ mit Zähler in der Seitenleiste und Glocke auf dem Handy, live ohne Neuladen, „Alle als gelesen markieren“ *(fertig)*
 - Per E-Mail als kurze Nachricht mit Link, abschaltbar je Person *(offen)*
 - Keine Inhalte aus Antworten in der E-Mail, nur Titel und Link *(offen)*

@@ -1614,6 +1614,10 @@ export type Database = {
           user_id: string
         }[]
       }
+      person_can_see_round: {
+        Args: { p_round_id: string; p_user_id: string }
+        Returns: boolean
+      }
       purge_notifications: { Args: never; Returns: undefined }
       purge_test_users: {
         Args: { p_older_than?: string; p_run?: string }
