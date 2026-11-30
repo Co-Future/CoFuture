@@ -57,6 +57,7 @@ export async function answerFromKnowledge(question: string, sources: AnswerSourc
     jsonSchema: answerJsonSchema,
     schema: answerSchema,
     timeoutMs: 20_000,
+    thinking: "low",
   });
   return {
     statements: finalizeAnswer(

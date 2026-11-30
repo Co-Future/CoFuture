@@ -87,6 +87,7 @@ export async function proposeDecision(input: {
     schema: proposalSchema,
     // Someone waits in the form.
     timeoutMs: 20_000,
+    thinking: "low",
   });
   return { proposals: finalizeProposals(result.data, input.groups), model: result.model, promptVersion: PROMPT_VERSION };
 }
@@ -120,6 +121,7 @@ export async function splitDictatedDecision(
     jsonSchema: dictationJsonSchema,
     schema: dictationSchema,
     timeoutMs: 15_000,
+    thinking: "low",
   });
   return { ...finalizeDictation(result.data, transcript), model: result.model, promptVersion: PROMPT_VERSION };
 }
