@@ -1,7 +1,7 @@
-import { MessageCircleQuestion, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { KnowledgeAnswerSection } from "@/components/knowledge/knowledge-answer";
+import { KnowledgeOverview, KnowledgeOverviewLoading } from "@/components/knowledge/knowledge-overview";
 import { KnowledgeHitCard } from "@/components/knowledge/knowledge-hit";
 import { buttonStyles } from "@/components/ui/form";
 import { getCurrentUser } from "@/lib/auth/current-user";
@@ -9,7 +9,7 @@ import { createClient } from "@/lib/db/server";
 import { recentKnowledge, searchKnowledge, type KnowledgeSearch } from "@/lib/knowledge/search";
 import { getCurrentOrganization } from "@/lib/organizations/current";
 import { getMyTeams } from "@/lib/teams/my-teams";
-import { knowledgeQuestionSchema, knowledgeSearchSchema } from "@/lib/validation/knowledge";
+import { knowledgeSearchSchema } from "@/lib/validation/knowledge";
 
 export const metadata: Metadata = { title: "Wissen – CoFuture" };
 
@@ -21,7 +21,6 @@ async function Knowledge({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
   const rawQuery = typeof params.q === "string" ? params.q : "";
   const rawTeam = typeof params.team === "string" && params.team ? params.team : undefined;
-  const asking = params.mode === "ask";
 
   if (!org) {
     return (
@@ -34,15 +33,11 @@ async function Knowledge({ searchParams }: { searchParams: SearchParams }) {
   const teamName = new Map(teams.map((t) => [t.id, t.name]));
   const teamId = rawTeam && teamName.has(rawTeam) ? rawTeam : undefined;
 
-  const parsedQuestion = asking && rawQuery ? knowledgeQuestionSchema.safeParse({ question: rawQuery, team: teamId }) : null;
-  const parsed = rawQuery && !asking ? knowledgeSearchSchema.safeParse({ q: rawQuery, team: teamId }) : null;
+  // One field for search terms and questions (step 8d): results plus an AI overview, like a search engine.
+  const parsed = rawQuery ? knowledgeSearchSchema.safeParse({ q: rawQuery, team: teamId }) : null;
   let result: KnowledgeSearch | null = null;
   let searchError: string | null =
-    parsed && !parsed.success
-      ? (parsed.error.issues[0]?.message ?? "Die Suche ist ungültig.")
-      : parsedQuestion && !parsedQuestion.success
-        ? (parsedQuestion.error.issues[0]?.message ?? "Die Frage ist ungültig.")
-        : null;
+    parsed && !parsed.success ? (parsed.error.issues[0]?.message ?? "Die Suche ist ungültig.") : null;
   if (parsed?.success) {
     try {
       result = await searchKnowledge(supabase, { organizationId: org.id, query: parsed.data.q, teamId });
@@ -50,7 +45,7 @@ async function Knowledge({ searchParams }: { searchParams: SearchParams }) {
       searchError = "Die Suche hat nicht geklappt. Versuch es gleich noch einmal.";
     }
   }
-  const recent = result || rawQuery || asking ? [] : await recentKnowledge(supabase, { organizationId: org.id, teamId });
+  const recent = result || rawQuery ? [] : await recentKnowledge(supabase, { organizationId: org.id, teamId });
 
   return (
     <>
@@ -70,7 +65,7 @@ async function Knowledge({ searchParams }: { searchParams: SearchParams }) {
             type="search"
             defaultValue={rawQuery}
             maxLength={200}
-            placeholder="z. B. Hotline am Freitag"
+            placeholder="z. B. Hotline am Freitag oder: Warum testen wir die Vier-Tage-Woche?"
             className="min-h-11 rounded-md border border-border-strong bg-card px-3 text-body text-ink"
           />
         </div>
@@ -94,16 +89,10 @@ async function Knowledge({ searchParams }: { searchParams: SearchParams }) {
             </select>
           </div>
         ) : null}
-        <div className="flex flex-wrap gap-3">
-          <button type="submit" name="mode" value="search" className={buttonStyles.primary}>
-            <Search size={20} strokeWidth={1.75} aria-hidden />
-            Wissen durchsuchen
-          </button>
-          <button type="submit" name="mode" value="ask" className={buttonStyles.secondary}>
-            <MessageCircleQuestion size={20} strokeWidth={1.75} aria-hidden />
-            Frage beantworten
-          </button>
-        </div>
+        <button type="submit" className={buttonStyles.primary}>
+          <Search size={20} strokeWidth={1.75} aria-hidden />
+          Suchen
+        </button>
       </form>
 
       {searchError ? (
@@ -112,53 +101,48 @@ async function Knowledge({ searchParams }: { searchParams: SearchParams }) {
         </p>
       ) : null}
 
-      {parsedQuestion?.success ? (
-        <Suspense
-          key={`${parsedQuestion.data.question}-${teamId ?? ""}`}
-          fallback={
-            <p role="status" className="mt-8 text-body text-ink-muted">
-              AsyncMeet sucht im Wissensspeicher und fasst die Antwort zusammen …
-            </p>
-          }
-        >
-          <KnowledgeAnswerSection
-            supabase={supabase}
-            organizationId={org.id}
-            question={parsedQuestion.data.question}
-            teamId={teamId}
-            teamName={teamName}
-          />
-        </Suspense>
-      ) : result ? (
-        <section aria-labelledby="hits-heading" className="mt-8 flex flex-col gap-4">
-          <div>
-            <h2 id="hits-heading" className="text-h2">
-              {result.hits.length === 0
-                ? "Keine Treffer"
-                : result.hits.length === 1
-                  ? "1 Treffer"
-                  : `${result.hits.length} Treffer`}
-            </h2>
-            <p className="mt-1 text-body-sm text-ink-muted">
-              {result.mode === "hybrid"
-                ? "Gesucht nach Stichwort und nach Bedeutung. Du siehst nur, was du auch im Original sehen darfst."
-                : "Gerade nur nach Stichwort gesucht, die Suche nach Bedeutung ist kurz nicht erreichbar."}
-            </p>
-          </div>
-          {result.hits.length === 0 ? (
-            <p className="text-body text-ink-muted">
-              Dazu gibt es noch nichts im Wissensspeicher. Er füllt sich mit jeder Zusammenfassung und jedem Beschluss.
-            </p>
-          ) : (
-            <ul className="flex flex-col gap-3">
-              {result.hits.map((hit) => (
-                <li key={hit.id}>
-                  <KnowledgeHitCard hit={hit} teamName={teamName.get(hit.teamId) ?? "Team"} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+      {result ? (
+        <div className="mt-8 flex flex-col gap-8">
+          {result.hits.length > 0 ? (
+            <Suspense key={`${rawQuery}-${teamId ?? ""}`} fallback={<KnowledgeOverviewLoading />}>
+              <KnowledgeOverview supabase={supabase} query={parsed?.success ? parsed.data.q : rawQuery} search={result} />
+            </Suspense>
+          ) : null}
+          <section aria-labelledby="hits-heading" className="flex flex-col gap-4">
+            <div>
+              <h2 id="hits-heading" className="text-h2">
+                {result.hits.length === 0
+                  ? "Keine Ergebnisse"
+                  : result.hits.length === 1
+                    ? "1 Ergebnis"
+                    : `${result.hits.length} Ergebnisse`}
+              </h2>
+              <p className="mt-1 text-body-sm text-ink-muted">
+                {result.mode === "hybrid"
+                  ? "Gesucht nach Stichwort und nach Bedeutung. Du siehst nur, was du auch im Original sehen darfst."
+                  : "Gerade nur nach Stichwort gesucht, die Suche nach Bedeutung ist kurz nicht erreichbar."}
+              </p>
+            </div>
+            {result.hits.length === 0 ? (
+              <p className="text-body text-ink-muted">
+                Dazu gibt es noch nichts im Wissensspeicher. Er füllt sich mit jeder Zusammenfassung und jedem Beschluss.
+              </p>
+            ) : (
+              <ol className="flex flex-col gap-3">
+                {result.hits.map((hit, i) => (
+                  <li key={hit.id} id={`treffer-${i + 1}`} className="group flex scroll-mt-24 items-start gap-3">
+                    <span className="mt-4 inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-sunken font-mono text-xs group-target:bg-primary group-target:text-on-primary">
+                      {i + 1}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <KnowledgeHitCard hit={hit} teamName={teamName.get(hit.teamId) ?? "Team"} />
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+        </div>
       ) : !searchError ? (
         <section aria-labelledby="recent-heading" className="mt-8 flex flex-col gap-4">
           <h2 id="recent-heading" className="text-h2">
@@ -189,7 +173,7 @@ export default function KnowledgePage({ searchParams }: PageProps<"/app/wissen">
       <h1 className="text-h1">Wissen</h1>
       <p className="mt-2 mb-6 text-body-lg text-ink-muted">
         Zusammenfassungen, Themengruppen und Beschlüsse aus allen Teams deiner Organisation, die du sehen darfst. Such nach
-        Stichworten oder stell eine Frage, AsyncMeet antwortet mit Quellen.
+        Stichworten oder stell eine Frage: Oben fasst AsyncMeet die Antwort mit Quellen zusammen, darunter stehen die Ergebnisse.
       </p>
       <Suspense fallback={<p className="text-body text-ink-muted">Wird geladen …</p>}>
         <Knowledge searchParams={searchParams} />
