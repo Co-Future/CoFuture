@@ -6,6 +6,10 @@ Die Versionen bis 0.10.1 wurden am 19.11.2026 nachträglich aus der Git-Historie
 
 ## [Unreleased]
 
+### Neu
+
+- Beantwortete Fragen und Hinweise aus dem Rückkanal landen im Wissensspeicher, ohne Namen und nur für das Team sichtbar. Die Suche findet sie, der Treffer führt zum Beitrag im Rückkanal
+
 ### Geändert
 
 - Wissen: ein Suchfeld für Suchbegriffe und Fragen, wie bei einer Suchmaschine. Oben steht die Übersicht von AsyncMeet mit nummerierten Quellen, darunter die Ergebnisse. Die Ergebnisse erscheinen sofort, die Übersicht lädt nach. Die Zahlen führen zum passenden Ergebnis. Der Knopf „Frage beantworten“ entfällt. Unter der Übersicht lassen sich bis zu 5 Nachfragen stellen („Wer hat das entschieden?“), jede Antwort mit eigenen Quellen

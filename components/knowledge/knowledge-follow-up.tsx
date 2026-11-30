@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { Button, FormError } from "@/components/ui/form";
 import { apiFetch } from "@/lib/api/client";
+import { knowledgeHref } from "@/lib/knowledge/href";
 import type { KnowledgeAnswer } from "@/lib/knowledge/search";
 import { knowledgeQuestionSchema, MAX_FOLLOW_UPS } from "@/lib/validation/knowledge";
 
@@ -19,7 +20,7 @@ type Props = {
   teamNames: Record<string, string>;
 };
 
-const KIND = { overview: "Zusammenfassung", cluster: "Themengruppe", decision: "Beschluss" } as const;
+const KIND = { overview: "Zusammenfassung", cluster: "Themengruppe", decision: "Beschluss", feedback: "Rückkanal" } as const;
 const joined = (a: KnowledgeAnswer | null) => (a ? a.statements.map((s) => s.text).join(" ") : "");
 
 /**
@@ -136,7 +137,7 @@ function TurnAnswer({ turn, teamNames }: { turn: Turn; teamNames: Record<string,
               {s.sources.map((h) => (
                 <Link
                   key={h.id}
-                  href={`/app/runden/${h.roundId}`}
+                  href={knowledgeHref(h)}
                   aria-label={`Quelle ${number.get(h.id)}: ${h.title}`}
                   className="inline-flex min-h-6 min-w-6 items-center justify-center rounded-full bg-primary-soft px-1.5 font-mono text-xs text-ink hover:underline"
                 >
@@ -155,7 +156,7 @@ function TurnAnswer({ turn, teamNames }: { turn: Turn; teamNames: Record<string,
           {used.map((h) => (
             <li key={h.id} className="flex items-start gap-2">
               <span className="font-mono text-xs text-ink-muted">{number.get(h.id)}</span>
-              <Link href={`/app/runden/${h.roundId}`} className="underline">
+              <Link href={knowledgeHref(h)} className="underline">
                 {h.title}
               </Link>
               <span className="text-ink-muted">

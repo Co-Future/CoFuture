@@ -55,6 +55,7 @@ export const plannedFeatures: PlannedFeature[] = [
     Icon: Bell,
     functions: [
       "Hinweis bei neuem Austausch, naher Frist, fertiger Zusammenfassung und neuem Beschluss",
+      "Hinweis bei neuer Antwort im Rückkanal, auch bei anonymen Fragen",
       "In der App als Liste mit Zähler, live ohne Neuladen",
       "Per E-Mail als kurze Nachricht mit Link, abschaltbar je Person",
       "Keine Inhalte aus Antworten in der E-Mail, nur Titel und Link",

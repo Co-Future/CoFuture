@@ -11,11 +11,18 @@ const filters: { id: Filter; label: string }[] = [
   { id: "all", label: "Alle" },
 ];
 
-type Props = { threads: FeedbackThread[]; canLead: boolean; canModerate: boolean; canReply: boolean };
+type Props = {
+  threads: FeedbackThread[];
+  canLead: boolean;
+  canModerate: boolean;
+  canReply: boolean;
+  /** From ?filter=: links from the knowledge store open all threads, answered ones included. */
+  initialFilter?: Filter;
+};
 
 /** Threads of a team with a filter by status. */
-export function FeedbackBoard({ threads, canLead, canModerate, canReply }: Props) {
-  const [filter, setFilter] = useState<Filter>("open");
+export function FeedbackBoard({ threads, canLead, canModerate, canReply, initialFilter = "open" }: Props) {
+  const [filter, setFilter] = useState<Filter>(initialFilter);
   const shown = filter === "all" ? threads : threads.filter((t) => t.status === filter);
   const count = (f: Filter) => (f === "all" ? threads.length : threads.filter((t) => t.status === f).length);
 

@@ -34,6 +34,13 @@ Der Wissensspeicher (Roadmap-Schritt 8) soll Ergebnisse aus dem Austausch auffin
 - **Im Request, nicht als Job:** Die Antwort ist kurz (wenige Quellen, Zeitlimit 20 s je Anbieter) und wird direkt gebraucht. Deshalb läuft sie bewusst im Request (`maxDuration` 60 s), anders als Transkription und Perspektivenkarte.
 - An das Modell gehen nur Frage, Titel, Inhalt und Datum der gefundenen Einträge, keine Namen.
 
+### Nachtrag 9c (30.11.2026, Freigabe durch Luca)
+
+- **Beantwortete Beiträge aus dem Rückkanal** kommen als eigene Art `feedback` in den Wissensspeicher: der Beitrag und alle Antworten in einem Eintrag. Das ist eine Ausnahme von „keine einzelnen Antworten“: Der Rückkanal ist ohnehin für das ganze Team sichtbar, und eine beantwortete Frage ist genau das Wissen, das später wieder gesucht wird.
+- **Ohne Namen:** Weder Absender noch Antwortende stehen im Eintrag. Antworten einer Teamleitung sind mit „Leitung“ markiert, das ist eine Rolle, keine Person. Anonyme Beiträge bleiben anonym.
+- **Sichtbarkeit:** alle im Team, wie der Rückkanal selbst (`is_team_member`). `round_id` ist bei diesen Einträgen leer, stattdessen steht `feedback_thread_id` da. Treffer verlinken auf den Beitrag im Rückkanal.
+- **Aktuell halten per Trigger:** Ein Beitrag kommt hinein, sobald er beantwortet ist und mindestens eine Antwort hat. Neue Antworten aktualisieren den Eintrag, „Wieder öffnen“ entfernt ihn, Löschen löscht ihn.
+
 ## Folgen
 
 - Kosten: laut Google 0,15 $ je 1 Mio. Tokens, für unser Volumen vernachlässigbar. Im Gratis-Tarif reichen die Limits für die Entwicklung. Vor echten Nutzern gilt wie beim Sprachmodell: bezahlter Tarif.

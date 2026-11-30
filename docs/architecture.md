@@ -165,6 +165,7 @@ erDiagram
   teams ||--o{ feedback_briefings : Briefings
   feedback_briefings ||--o{ feedback_threads : Rückfragen
   teams ||--o| feedback_bundles : "ähnliche Fragen"
+  feedback_threads ||--o| knowledge_items : "beantwortet"
 ```
 
 | Tabelle | Zweck |
@@ -184,7 +185,7 @@ erDiagram
 | `feedback_threads`, `feedback_owners`, `feedback_replies` | Rückkanal: Fragen und Hinweise ans Team, Antworten, Status offen oder beantwortet. Bei anonymen Beiträgen steht kein Autor in `feedback_threads`; wer schrieb, steht nur in `feedback_owners` und ist nur für die Person selbst lesbar |
 | `feedback_briefings` | Briefings der Leitung, Rückfragen dazu sind Beiträge mit `briefing_id` |
 | `feedback_bundles` | ein Ergebnis je Team: ähnliche offene Beiträge, von AsyncMeet zu Themen gebündelt, mit den Ids der Beiträge |
-| `knowledge_items` | Wissensspeicher: Zusammenfassungen, Cluster und Beschlüsse mit Volltext-Index und Vektor, Sichtbarkeit wie das Original ([ADR 013](adr/013-wissensspeicher.md)) |
+| `knowledge_items` | Wissensspeicher: Zusammenfassungen, Cluster, Beschlüsse und beantwortete Beiträge aus dem Rückkanal mit Volltext-Index und Vektor, Sichtbarkeit wie das Original ([ADR 013](adr/013-wissensspeicher.md)) |
 
 ## Regeln im Code
 
@@ -231,6 +232,7 @@ Größere Änderungen an der Architektur, neueste oben. Kleinere stehen nur im [
 
 | Datum | Version | Änderung | ADR / PR |
 | --- | --- | --- | --- |
+| 30.11.2026 | – | Rückkanal im Wissensspeicher (9c): Art `feedback`, `knowledge_items.feedback_thread_id`, Trigger auf `feedback_threads` und `feedback_replies`, `search_knowledge()` liefert die Beitrags-Id | [013](adr/013-wissensspeicher.md), dieser PR |
 | 30.11.2026 | 0.12.0 | Rückkanal (9b): Tabellen `feedback_briefings` und `feedback_bundles`, neuer KI-Schritt `lib/ai/feedback-bundle.ts` im Request (wie Beschlussvorschläge), Gemini mit `thinking: "low"` | #51 |
 | 30.11.2026 | 0.12.0 | Rückkanal (9a): Tabellen `feedback_threads`, `feedback_owners`, `feedback_replies`, Schreiben nur über Funktionen, Realtime auf Beiträge und Antworten | #50 |
 | 25.11.2026 | 0.12.0 | Beschlussvorschläge und Beschluss einsprechen (7c): Vorschlag im Request über `lib/ai/decision.ts`, Diktat als Transkriptions-Job mit `purpose: decision`, RLS-Regel `jobs_insert_transcribe_decision` | #46 |

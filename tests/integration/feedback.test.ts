@@ -154,4 +154,27 @@ describe("feedback", () => {
     expect((await outsider.client.from("feedback_bundles").select("team_id").eq("team_id", teamId)).data).toHaveLength(0);
     expect((await member.client.from("feedback_bundles").insert({ team_id: teamId })).error).not.toBeNull();
   });
+
+  it("puts answered threads into the knowledge store, without names, visible to the team only", async () => {
+    const id = (await ask(asker, true, `Zählen Online-Kurse ${run} auch als Weiterbildung?`)).data!;
+    const item = (by: TestUser) => by.client.from("knowledge_items").select("kind, title, question, content").eq("feedback_thread_id", id);
+
+    await owner.client.rpc("reply_feedback", { p_thread_id: id, p_body: "Ja, bis zu zwei im Jahr." });
+    expect((await item(member)).data).toHaveLength(0); // still open
+
+    expect((await asker.client.rpc("set_feedback_status", { p_thread_id: id, p_status: "answered" })).error).toBeNull();
+    const rows = (await item(member)).data!;
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ kind: "feedback", question: "Frage im Rückkanal" });
+    expect(rows[0].content).toContain("- Leitung: Ja, bis zu zwei im Jahr.");
+    expect(rows[0].content).not.toContain("Test f-owner");
+    expect((await item(guest)).data).toHaveLength(1);
+    expect((await item(outsider)).data).toHaveLength(0);
+
+    await member.client.rpc("reply_feedback", { p_thread_id: id, p_body: "Gilt auch für Sprachkurse." });
+    expect((await item(member)).data![0].content).toContain("- Gilt auch für Sprachkurse.");
+
+    await owner.client.rpc("set_feedback_status", { p_thread_id: id, p_status: "open" });
+    expect((await item(member)).data).toHaveLength(0);
+  });
 });

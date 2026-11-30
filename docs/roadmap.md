@@ -72,6 +72,7 @@ Festgelegt (Luca, 30.11.2026): Alle im Team dürfen antworten, Antworten der Tea
 - Status offen oder beantwortet, Filter danach, Live-Updates *(fertig, 9a)*
 - Ähnliche Fragen werden gebündelt, jedes Thema mit den Beiträgen, aus denen es entsteht *(fertig, 9b)*
 - Briefings der Leitung mit Rückfragen, auch anonym *(fertig, 9b)*
+- Beantwortete Beiträge landen im Wissensspeicher: Frage und Antworten ohne Namen, sichtbar für das Team. Die neue Suche findet sie *(fertig, 9c)*
 
 **Umsetzung:** Tabellen `feedback_threads`, `feedback_owners` (privat, wer schrieb) und `feedback_replies` mit RLS, Schreiben nur über Funktionen, Realtime *(9a)*. 9b: Tabellen `feedback_briefings` und `feedback_bundles` (ein Ergebnis je Team, für alle gleich), Bündeln auf Knopfdruck im Request über `lib/ai/feedback-bundle.ts` (Prompt `prompts/v1/feedback-bundle.ts`, Gemini mit kurzer Denkzeit, Reserve Groq), an die KI gehen nur Art und Text der offenen Beiträge, keine Namen. *Fertig.*
 
@@ -94,6 +95,7 @@ Konzept freigegeben (Constantin, 30.11.2026), noch nicht umgesetzt. Alle Regeln 
 ### Benachrichtigungen
 
 - Hinweis bei neuem Austausch, naher Frist, fertiger Zusammenfassung und neuem Beschluss
+- **Nicht vergessen:** Hinweis bei neuer Antwort im Rückkanal an die Person, die gefragt hat, auch bei anonymen Beiträgen (über `feedback_owners`, ohne den Namen preiszugeben) *(Wunsch von Luca, 30.11.2026)*
 - In der App als Liste mit Zähler, live ohne Neuladen
 - Per E-Mail als kurze Nachricht mit Link, abschaltbar je Person
 - Keine Inhalte aus Antworten in der E-Mail, nur Titel und Link

@@ -2,16 +2,19 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { embedTexts, MIN_SIMILARITY, queryText, toVectorLiteral } from "@/lib/ai/embed";
 import { answerFromKnowledge } from "@/lib/ai/knowledge-answer";
 import type { Database } from "@/lib/db/types";
+export { knowledgeHref } from "@/lib/knowledge/href";
 
 export type KnowledgeHit = {
   id: string;
-  kind: "overview" | "cluster" | "decision";
+  kind: "overview" | "cluster" | "decision" | "feedback";
   clusterKind: string | null;
   title: string;
   question: string;
   /** Excerpt with matches marked as [[…]] (full-text hits), otherwise the start of the content. */
   snippet: string;
-  roundId: string;
+  /** Null for Rückkanal items (feedbackThreadId instead). */
+  roundId: string | null;
+  feedbackThreadId: string | null;
   questionId: string | null;
   teamId: string;
   createdAt: string;
@@ -62,6 +65,7 @@ export async function searchKnowledge(
       question: row.question,
       snippet: row.matched_text ? row.snippet : row.content,
       roundId: row.round_id,
+      feedbackThreadId: row.feedback_thread_id,
       questionId: row.question_id,
       teamId: row.team_id,
       createdAt: row.created_at,
@@ -78,7 +82,7 @@ export async function recentKnowledge(
 ): Promise<KnowledgeHit[]> {
   let query = supabase
     .from("knowledge_items")
-    .select("id, kind, cluster_kind, title, question, content, round_id, question_id, team_id, created_at")
+    .select("id, kind, cluster_kind, title, question, content, round_id, question_id, team_id, feedback_thread_id, created_at")
     .eq("organization_id", input.organizationId)
     .order("created_at", { ascending: false })
     .limit(input.limit ?? 10);
@@ -93,6 +97,7 @@ export async function recentKnowledge(
     question: row.question,
     snippet: row.content,
     roundId: row.round_id,
+    feedbackThreadId: row.feedback_thread_id,
     questionId: row.question_id,
     teamId: row.team_id,
     createdAt: row.created_at,
@@ -181,7 +186,7 @@ export async function answerFromHits(
       hits.map((h) => h.id),
     );
   const content = new Map((rows ?? []).map((r) => [r.id, r.content]));
-  const kindLabel = { overview: "Zusammenfassung", cluster: "Themengruppe", decision: "Beschluss" } as const;
+  const kindLabel = { overview: "Zusammenfassung", cluster: "Themengruppe", decision: "Beschluss", feedback: "Rückkanal" } as const;
   const sources = hits.map((h, i) => ({
     id: `Q${i + 1}`,
     hit: h,
