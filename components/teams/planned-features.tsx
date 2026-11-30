@@ -79,7 +79,6 @@ export const plannedFeatures: PlannedFeature[] = [
     Icon: ListChecks,
     functions: [
       "Wiederkehrende Kurzrunde mit festen Fragen, zum Beispiel montags 9:00 Uhr",
-      "Erinnerung im Dashboard unter „Wartet auf deine Antwort“",
       "Zusammenfassung zu Fortschritt, Blockern und Fristen",
       "Offene Aufgaben mit Frist",
     ],
@@ -112,7 +111,7 @@ export const plannedFeatures: PlannedFeature[] = [
       "Antworten werden in jeder Sprache verstanden",
       "Original bleibt als Quelle sichtbar, Übersetzung ist markiert",
     ],
-    stack: "Spalte im Profil, Übersetzung als Job über lib/ai, Whisper erkennt die Sprache",
+    stack: "Spalte im Profil, Übersetzung als Job über lib/ai. Die Transkription ist heute fest auf Deutsch eingestellt",
   },
   {
     id: "besprechungen",
