@@ -4,8 +4,16 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/form";
 import { apiFetch } from "@/lib/api/client";
+import type { RoundForm } from "@/lib/rounds/forms";
 
-export function CloseRoundButton({ roundId }: { roundId: string }) {
+const TEXT = {
+  question: { button: "Als geklärt markieren", confirm: "Klärung bestätigen" },
+  exchange: { button: "Austausch jetzt schließen", confirm: "Schließen bestätigen" },
+  poll: { button: "Abfrage jetzt schließen", confirm: "Schließen bestätigen" },
+  vote: { button: "Abstimmung jetzt schließen", confirm: "Schließen bestätigen" },
+} as const;
+
+export function CloseRoundButton({ roundId, form }: { roundId: string; form: RoundForm }) {
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);
   const [pending, setPending] = useState(false);
@@ -33,13 +41,13 @@ export function CloseRoundButton({ roundId }: { roundId: string }) {
             Abbrechen
           </Button>
           <Button onClick={close} disabled={pending}>
-            Schließen bestätigen
+            {TEXT[form].confirm}
           </Button>
         </div>
       ) : (
         <div>
           <Button variant="secondary" onClick={() => setConfirming(true)}>
-            Austausch jetzt schließen
+            {TEXT[form].button}
           </Button>
         </div>
       )}

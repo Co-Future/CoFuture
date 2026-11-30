@@ -5,9 +5,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AddMemberForm } from "@/components/teams/add-member-form";
 import { RemoveMemberButton } from "@/components/teams/remove-member-button";
-import { Countdown } from "@/components/rounds/countdown";
 import { RoundsLiveRefresh } from "@/components/rounds/live-refresh";
-import { StatusBadge } from "@/components/rounds/status-badge";
+import { RoundList } from "@/components/rounds/round-list";
 import { buttonStyles } from "@/components/ui/form";
 import { RoleBadge } from "@/components/teams/role-badge";
 import { TeamDangerZone } from "@/components/teams/team-danger-zone";
@@ -28,7 +27,7 @@ async function TeamDetail({ params }: { params: Promise<{ teamId: string }> }) {
     supabase.from("teams").select("id, name, organization_id").eq("id", teamId).maybeSingle(),
     supabase
       .from("rounds")
-      .select("id, question, deadline, status")
+      .select("id, question, deadline, status, form, vote_accepted")
       .eq("team_id", teamId)
       .order("created_at", { ascending: false }),
     supabase.from("team_members").select("user_id, role, profiles(display_name)").eq("team_id", teamId).order("joined_at"),
@@ -66,6 +65,9 @@ async function TeamDetail({ params }: { params: Promise<{ teamId: string }> }) {
       .sort((a, b) => a.name.localeCompare(b.name, "de"));
   }
   const allRounds = rounds ?? [];
+  const { data: participation } = allRounds.length
+    ? await supabase.rpc("round_participation", { p_round_ids: allRounds.map((r) => r.id) })
+    : { data: [] };
   const openRounds = allRounds.filter((r) => r.status === "open");
   const pastRounds = allRounds.filter((r) => r.status !== "open");
   const stats = [
@@ -91,7 +93,7 @@ async function TeamDetail({ params }: { params: Promise<{ teamId: string }> }) {
         {isGuest ? null : (
           <Link href={`/app/teams/${team.id}/runden/neu`} className={buttonStyles.primary}>
             <Plus size={20} strokeWidth={1.75} aria-hidden />
-            Austausch starten
+            Runde starten
           </Link>
         )}
       </div>
@@ -118,16 +120,16 @@ async function TeamDetail({ params }: { params: Promise<{ teamId: string }> }) {
         <div className="flex flex-col gap-10">
           <section aria-labelledby="open-heading">
             <h2 id="open-heading" className="mb-4 text-h2">
-              Laufender Austausch
+              Laufende Runden
             </h2>
             {openRounds.length > 0 ? (
-              <RoundList rounds={openRounds} />
+              <RoundList rounds={openRounds} participation={participation ?? []} />
             ) : (
               <div className="rounded-lg border border-line bg-card p-4">
                 <p className="text-body text-ink-muted">
                   {allRounds.length === 0
-                    ? "Noch kein Austausch. Starte den ersten."
-                    : "Gerade läuft kein Austausch. Starte einen, wenn es etwas zu klären gibt."}
+                    ? "Noch keine Runde. Starte die erste."
+                    : "Gerade läuft keine Runde. Starte eine, wenn es etwas zu klären gibt."}
                 </p>
               </div>
             )}
@@ -175,7 +177,7 @@ async function TeamDetail({ params }: { params: Promise<{ teamId: string }> }) {
                         )}
                       </p>
                       <p className="mt-1 text-body font-semibold">{d.body}</p>
-                      <p className="mt-1 text-body-sm text-ink-muted">Zum Austausch: {d.rounds?.question}</p>
+                      <p className="mt-1 text-body-sm text-ink-muted">Zur Runde: {d.rounds?.question}</p>
                     </Link>
                   </li>
                 ))}
@@ -188,7 +190,7 @@ async function TeamDetail({ params }: { params: Promise<{ teamId: string }> }) {
               <h2 id="past-heading" className="mb-4 text-h2">
                 Abgeschlossen
               </h2>
-              <RoundList rounds={pastRounds} />
+              <RoundList rounds={pastRounds} participation={participation ?? []} />
             </section>
           ) : null}
         </div>
@@ -242,30 +244,6 @@ async function TeamDetail({ params }: { params: Promise<{ teamId: string }> }) {
         </aside>
       </div>
     </>
-  );
-}
-
-type RoundRow = { id: string; question: string; deadline: string | null; status: "open" | "closed" | "decided" };
-
-function RoundList({ rounds }: { rounds: RoundRow[] }) {
-  return (
-    <ul className="flex flex-col gap-3">
-      {rounds.map((round) => (
-        <li key={round.id}>
-          <Link
-            href={`/app/runden/${round.id}`}
-            className="flex flex-col gap-2 rounded-lg border border-line bg-card p-4 shadow-card hover:border-border-strong"
-          >
-            <span className="text-h3">{round.question}</span>
-            <span className="flex flex-wrap items-center gap-3 text-body-sm text-ink-muted">
-              <StatusBadge status={round.status} />
-              {round.deadline ? `Frist: ${formatDateTime(round.deadline)}` : "Ohne Frist"}
-              {round.status === "open" && round.deadline ? <Countdown deadline={round.deadline} /> : null}
-            </span>
-          </Link>
-        </li>
-      ))}
-    </ul>
   );
 }
 

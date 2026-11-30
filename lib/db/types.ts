@@ -650,6 +650,60 @@ export type Database = {
           },
         ]
       }
+      notifications: {
+        Row: {
+          body: string | null
+          created_at: string
+          id: string
+          kind: string
+          link: string
+          read_at: string | null
+          ref_id: string
+          team_id: string | null
+          title: string
+          user_id: string
+        }
+        Insert: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          kind: string
+          link: string
+          read_at?: string | null
+          ref_id: string
+          team_id?: string | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          link?: string
+          read_at?: string | null
+          ref_id?: string
+          team_id?: string | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       organization_invitations: {
         Row: {
           created_at: string
@@ -1490,6 +1544,10 @@ export type Database = {
       }
       delete_team: { Args: { p_team_id: string }; Returns: undefined }
       find_user_id_by_email: { Args: { p_email: string }; Returns: string }
+      form_label: {
+        Args: { p_form: Database["public"]["Enums"]["round_form"] }
+        Returns: string
+      }
       invite_to_organization: {
         Args: {
           p_email: string
@@ -1505,6 +1563,7 @@ export type Database = {
       is_team_lead: { Args: { p_team_id: string }; Returns: boolean }
       is_team_member: { Args: { p_team_id: string }; Returns: boolean }
       leads_team: { Args: { p_team_id: string }; Returns: boolean }
+      mark_notifications_read: { Args: { p_ids?: string[] }; Returns: number }
       my_organization_invitations: {
         Args: never
         Returns: {
@@ -1518,6 +1577,19 @@ export type Database = {
         }[]
       }
       my_waiting_rounds: { Args: never; Returns: string[] }
+      notify: {
+        Args: {
+          p_body: string
+          p_kind: string
+          p_link: string
+          p_ref_id: string
+          p_team_id: string
+          p_title: string
+          p_user_id: string
+        }
+        Returns: undefined
+      }
+      notify_deadlines: { Args: never; Returns: number }
       organization_invitations_list: {
         Args: { p_org_id: string }
         Returns: {
@@ -1542,6 +1614,7 @@ export type Database = {
           user_id: string
         }[]
       }
+      purge_notifications: { Args: never; Returns: undefined }
       purge_test_users: {
         Args: { p_older_than?: string; p_run?: string }
         Returns: number

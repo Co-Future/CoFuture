@@ -25,7 +25,7 @@ export async function loadDecisionContext(
   roundId: string,
   userId: string,
 ): Promise<DecisionContext> {
-  const { data: round } = await supabase.from("rounds").select("id, team_id, status, created_by").eq("id", roundId).maybeSingle();
+  const { data: round } = await supabase.from("rounds").select("id, team_id, status, created_by, form").eq("id", roundId).maybeSingle();
   if (!round) return { ok: false, status: 404, code: "not_found", message: "Den Austausch gibt es nicht." };
 
   const [
@@ -57,6 +57,9 @@ export async function loadDecisionContext(
       code: "forbidden",
       message: "Beschließen kann nur, wer den Austausch gestartet hat, oder die Teamleitung.",
     };
+  }
+  if (round.form !== "exchange") {
+    return { ok: false, status: 409, code: "no_summary", message: "Vorschläge gibt es nur nach einem Austausch." };
   }
   if (round.status === "open") return { ok: false, status: 409, code: "round_open", message: "Der Austausch läuft noch." };
   if (decision || round.status === "decided") {

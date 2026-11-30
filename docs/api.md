@@ -19,7 +19,7 @@ Jeder Fehler hat dieselbe Form:
 | `forbidden` | 403 | Keine Berechtigung |
 | `not_found`, `user_not_found` | 404 | Nicht vorhanden bzw. kein Konto zu dieser E-Mail |
 | `invite_invalid` | 410 | Zugangslink abgelaufen oder schon benutzt |
-| `already_member`, `email_exists`, `last_lead`, `last_owner`, `not_empty`, `not_eligible`, `self`, `round_closed`, `invalid_status` | 409 | Konflikt mit dem aktuellen Zustand |
+| `already_member`, `email_exists`, `last_lead`, `last_owner`, `not_empty`, `not_eligible`, `self`, `round_closed`, `invalid_status`, `no_decision`, `vote_not_accepted` | 409 | Konflikt mit dem aktuellen Zustand |
 
 ## Organisationen und Zugang
 
@@ -59,13 +59,24 @@ Zugangslinks (`/zugang/{token}`) gelten 72 Stunden und nur einmal. Gespeichert w
 
 | Methode | Pfad | Body | Antwort | Wer |
 | --- | --- | --- | --- | --- |
-| `POST` | `/api/teams/{teamId}/rounds` | `{ "questions": [{ "body": string, "targets"?: uuid[], "asksStarter"?: boolean }], "deadline"?: ISO-8601, "context"?: string, "parentRoundId"?: uuid }` | `201 { id }` | Austausch starten. Mitglieder des Teams, keine Gäste. Ohne `targets` geht eine Frage an alle |
+| `POST` | `/api/teams/{teamId}/rounds` | je Form, siehe unten | `201 { id }` | Runde starten. Mitglieder des Teams, keine Gäste |
 | `PATCH` | `/api/rounds/{roundId}` | `{ "status": "closed" }` | `200 { id, status }` | wer die Runde gestartet hat, Leitung |
-| `PUT` | `/api/rounds/{roundId}/answers` | `{ "answers": [{ "questionId": uuid, "body": string }], "source"?: "text" \| "voice" }` | `200 { pseudonym }` | Gefragte Mitglieder, solange offen. Leerer Text entfernt die Antwort |
+| `PUT` | `/api/rounds/{roundId}/answers` | `{ "answers": [{ "questionId": uuid, "body": string }], "source"?: "text" \| "voice" }`, bei Abfrage und Abstimmung je Antwort `{ "questionId": uuid, "choice": number[], "comment"?: string }` (Positionen ab 0) | `200 { pseudonym }` | Gefragte Mitglieder, solange offen. Leerer Text oder leere Auswahl entfernt die Antwort |
 | `POST` | `/api/rounds/{roundId}/clarifications` | `{ "body": string, "questionId"?: uuid }` | `201 { id }` | Rückfrage, Mitglieder, solange offen |
 | `POST` | `/api/clarifications/{id}/answer` | `{ "answer": string }` | `200` | nur wer den Austausch gestartet hat |
 
-Regeln in der Datenbank: Die Frage ist nach der ersten Antwort gesperrt, Fristen lassen sich nur in die Zukunft verschieben, Status nur `open → closed → decided`. `pg_cron` schließt Runden jede Minute nach Fristende. Andere Antworten sind erst nach dem Schließen sichtbar, über die View `round_responses` ohne Personenbezug.
+**Felder je Form** beim Start (ohne `form` ist es ein Austausch, `parentRoundId?: uuid` geht immer):
+
+| `form` | Felder |
+| --- | --- |
+| `question` | `questions: [{ body, targets: uuid[] }]` mit genau einem Eintrag und mindestens einer anderen Person, ohne Frist |
+| `exchange` | `questions: [{ body, targets?, asksStarter? }]`, `deadline?`, `context?` |
+| `poll` | `questions: [{ body, answerType: "yes_no" \| "scale" } oder { body, answerType: "single" \| "multiple", options: string[2–10] }]`, `targets?`, `asksStarter?`, `deadline?`. Alle Fragen gehen an dieselben Personen |
+| `vote` | `questions: [{ body }]` mit genau einem Vorschlag, `majority: "simple" \| "two_thirds" \| "unanimous"`, `quorumPercent: 1–100`, `deadline?`. Es stimmt das ganze Team ohne Gäste ab |
+
+Fehler: `invalid_questions`, `invalid_options`, `invalid_vote_rules`, `invalid_target` und `invalid_choice` (400). Beim Beschluss: `no_decision` (409, eine Frage hat keinen Beschluss) und `vote_not_accepted` (409). Nach einer Abstimmung wird `body` beim Beschluss nicht übernommen, es gilt der abgestimmte Text.
+
+Regeln in der Datenbank: Fragen lassen sich nach dem Start nicht mehr ändern, Fristen lassen sich nur in die Zukunft verschieben, Status nur `open → closed → decided`. `pg_cron` schließt Runden jede Minute nach Fristende. Andere Antworten sind erst nach dem Schließen sichtbar, über die View `round_responses` ohne Personenbezug.
 
 ## Sprachantworten
 

@@ -74,7 +74,7 @@ sequenceDiagram
   J->>S: Ergebnis im Job, Audio löschen
   S--)L: Realtime: Fragenkarten prüfen und anpassen
   L->>N: POST /api/teams/{id}/rounds
-  N->>S: create_exchange(): rounds, round_questions, round_question_targets
+  N->>S: create_round(): rounds, round_questions, round_question_targets, round_question_asked
 
   P->>N: PUT /api/rounds/{id}/answers (Text)
   N->>S: save_answers(): responses (A01 …), response_answers
@@ -85,7 +85,7 @@ sequenceDiagram
   N->>S: round_clarifications (nur Person und Leitung)
 
   Note over S: Frist vorbei (pg_cron) oder Runde schließen
-  S->>S: rounds.status = closed, Trigger legt analysis_jobs (analyze) an
+  S->>S: rounds.status = closed, freeze_round_result() speichert die Zahlen, Trigger legt analysis_jobs (analyze) an
   L->>N: Rundenseite öffnen, POST /api/rounds/{id}/analysis
   N-)J: lib/jobs/analyze.ts
   J->>K: Perspektivenkarte je Frage (nur Pseudonyme und Texte)
@@ -105,6 +105,14 @@ sequenceDiagram
   P->>N: POST /api/decisions/{id}/read
   N->>S: decision_reads (nur eigene)
 ```
+
+**Andere Formen (ADR 014):** Das Diagramm zeigt den Austausch. Alle Formen nutzen dieselben Endpunkte für Start, Antworten und Schließen.
+
+| Form | Unterschied |
+| --- | --- |
+| Frage | Antworten sind sofort für die Beteiligten sichtbar, keine Auswertung, kein Beschluss |
+| Abfrage | `save_answers()` prüft die Auswahl, beim Schließen zählt die Datenbank, kein KI-Schritt |
+| Abstimmung | wie Abfrage, dazu entscheidet `vote_is_accepted()` nach Mehrheitsregel und Mindestbeteiligung. `decide_round()` übernimmt den abgestimmten Text |
 
 ## Hintergrundjobs
 
@@ -147,12 +155,14 @@ erDiagram
   rounds ||--o{ rounds : "Folgerunde"
   rounds ||--o{ round_questions : hat
   round_questions ||--o{ round_question_targets : "geht an"
+  round_questions ||--o{ round_question_asked : "beim Start gefragt"
   rounds ||--o{ responses : hat
   responses ||--o{ response_answers : "je Frage"
   round_questions ||--o{ response_answers : beantwortet
   rounds ||--o{ round_clarifications : Rückfragen
   rounds ||--o{ analysis_jobs : Aufträge
   teams ||--o{ analysis_jobs : "Fragen einsprechen"
+  analysis_jobs ||--o| analysis_job_details : "Rohantwort (nur Server)"
   rounds ||--o| analyses : Perspektivenkarte
   rounds ||--o| decisions : Beschluss
   decisions ||--o{ decision_reads : Lesebestätigung
@@ -175,13 +185,15 @@ erDiagram
 | `organization_invitations` | Einladungen an bestehende Konten, mit Annehmen und Ablehnen |
 | `invites` | einmalige Zugangslinks, nur der Hash wird gespeichert |
 | `teams`, `team_members` | Teams einer Organisation und ihre Mitglieder |
-| `rounds` | ein Austausch mit optionaler Frist und Status, `parent_round_id` für Folgerunden |
-| `round_questions`, `round_question_targets` | Fragen eines Austauschs und an wen sie gehen |
+| `rounds` | eine Runde mit Form (Frage, Austausch, Abfrage, Abstimmung), optionaler Frist und Status, Regeln und Ergebnis einer Abstimmung, Zahl der Gefragten und Teilnehmenden, `parent_round_id` für Folgerunden |
+| `round_questions`, `round_question_targets` | Fragen einer Runde mit Antwortart, Auswahl und gezählten Antworten, und an wen sie gehen |
+| `round_question_asked` | wer beim Start gefragt wurde. Spätere Änderungen im Team ändern nichts daran |
 | `responses`, `response_answers` | eine Antwort je Person (Pseudonym A01 …) und ihre Teile je Frage |
 | `round_clarifications` | Rückfragen an die Leitung, sichtbar nur für Beteiligte |
 | `analysis_jobs` | Hintergrundaufträge `transcribe` und `analyze` mit Status, Versuchen, Ergebnis und Fehler |
-| `analyses` | Perspektivenkarte je Runde mit `prompt_version` |
-| `decisions`, `decision_reads` | Beschluss mit Begründung und Lesebestätigungen ohne Namen |
+| `analysis_job_details` | Rohantwort des Modells zu einem Analyse-Job, nur für den Server lesbar |
+| `analyses` | Perspektivenkarte je Austausch mit `prompt_version` |
+| `decisions`, `decision_reads` | Beschluss mit Begründung, Weg und Zahlen (ohne Weg heißt „nicht erfasst“) und Lesebestätigungen ohne Namen |
 | `feedback_threads`, `feedback_owners`, `feedback_replies` | Rückkanal: Fragen und Hinweise ans Team, Antworten, Status offen oder beantwortet. Bei anonymen Beiträgen steht kein Autor in `feedback_threads`; wer schrieb, steht nur in `feedback_owners` und ist nur für die Person selbst lesbar |
 | `feedback_briefings` | Briefings der Leitung, Rückfragen dazu sind Beiträge mit `briefing_id` |
 | `feedback_bundles` | ein Ergebnis je Team: ähnliche offene Beiträge, von AsyncMeet zu Themen gebündelt, mit den Ids der Beiträge |
@@ -233,6 +245,8 @@ Größere Änderungen an der Architektur, neueste oben. Kleinere stehen nur im [
 | Datum | Version | Änderung | ADR / PR |
 | --- | --- | --- | --- |
 | 30.11.2026 | – | Rückkanal im Wissensspeicher (9c): Art `feedback`, `knowledge_items.feedback_thread_id`, Trigger auf `feedback_threads` und `feedback_replies`, `search_knowledge()` liefert die Beitrags-Id | [013](adr/013-wissensspeicher.md), dieser PR |
+| 30.11.2026 | – | Vier Formen (10a): `rounds.form`, `round_question_asked`, gezählte Antworten und Weg im Beschluss, Start über `create_round()` | [014](adr/014-formen-anonyme-runden.md), dieser PR |
+| 30.11.2026 | – | Zugriffsrechte: Volltexte, KI-Rohdaten (`analysis_job_details`) und Titel gezielter Fragen geschützt. Runden und Antworten werden nur über Funktionen angelegt und geändert, Schließen und Frist ändern bleiben geschützte Updates | [014](adr/014-formen-anonyme-runden.md), dieser PR |
 | 30.11.2026 | 0.12.0 | Rückkanal (9b): Tabellen `feedback_briefings` und `feedback_bundles`, neuer KI-Schritt `lib/ai/feedback-bundle.ts` im Request (wie Beschlussvorschläge), Gemini mit `thinking: "low"` | #51 |
 | 30.11.2026 | 0.12.0 | Rückkanal (9a): Tabellen `feedback_threads`, `feedback_owners`, `feedback_replies`, Schreiben nur über Funktionen, Realtime auf Beiträge und Antworten | #50 |
 | 25.11.2026 | 0.12.0 | Beschlussvorschläge und Beschluss einsprechen (7c): Vorschlag im Request über `lib/ai/decision.ts`, Diktat als Transkriptions-Job mit `purpose: decision`, RLS-Regel `jobs_insert_transcribe_decision` | #46 |

@@ -1,12 +1,32 @@
 import { apiError, readJson, requireUserId } from "@/lib/api/respond";
 import { createClient } from "@/lib/db/server";
-import { createExchangeSchema } from "@/lib/validation/round";
+import { createAnyRoundSchema, type CreateAnyRoundInput } from "@/lib/validation/round";
 import { uuidSchema } from "@/lib/validation/team";
 
+/** Questions in the shape create_round() expects. Who is asked depends on the form. */
+function questionsFor(input: CreateAnyRoundInput) {
+  switch (input.form) {
+    case "exchange":
+      return input.questions.map((q) => ({ body: q.body, targets: q.targets, asks_starter: q.asksStarter }));
+    case "question":
+      return input.questions.map((q) => ({ body: q.body, targets: q.targets }));
+    case "poll":
+      return input.questions.map((q) => ({
+        body: q.body,
+        answer_type: q.answerType,
+        ...("options" in q ? { options: q.options } : {}),
+        targets: input.targets,
+        asks_starter: input.asksStarter,
+      }));
+    case "vote":
+      return input.questions.map((q) => ({ body: q.body }));
+  }
+}
+
 /**
- * POST /api/teams/{teamId}/rounds { questions: [{ body, targets? }], deadline?, context?, parentRoundId? } → 201 { id }.
- * Starts an exchange with its questions in one step. Team members except guests.
- * Targets are user ids of team members; none means the question goes to everyone.
+ * POST /api/teams/{teamId}/rounds { form?, questions, … } → 201 { id }. Fields per form: docs/api.md.
+ * Starts a question, exchange (default), poll or vote in one step. Team members except guests.
+ * The database stores who is asked.
  */
 export async function POST(request: Request, ctx: RouteContext<"/api/teams/[teamId]/rounds">) {
   const { teamId } = await ctx.params;
@@ -16,22 +36,29 @@ export async function POST(request: Request, ctx: RouteContext<"/api/teams/[team
   const auth = await requireUserId(supabase);
   if ("response" in auth) return auth.response;
 
-  const body = await readJson(request, createExchangeSchema);
+  const body = await readJson(request, createAnyRoundSchema);
   if ("response" in body) return body.response;
 
-  const { data, error } = await supabase.rpc("create_exchange", {
+  const input = body.data;
+  const { data, error } = await supabase.rpc("create_round", {
     p_team_id: teamId,
-    p_questions: body.data.questions.map((q) => ({ body: q.body, targets: q.targets, asks_starter: q.asksStarter })),
-    p_deadline: body.data.deadline,
-    p_context: body.data.context,
-    p_parent_round_id: body.data.parentRoundId,
+    p_form: input.form,
+    p_questions: questionsFor(input),
+    p_deadline: "deadline" in input ? input.deadline : undefined,
+    p_context: input.form === "exchange" ? input.context : undefined,
+    p_parent_round_id: input.parentRoundId,
+    p_majority: input.form === "vote" ? input.majority : undefined,
+    p_quorum_percent: input.form === "vote" ? input.quorumPercent : undefined,
   });
 
-  if (error?.hint === "invalid_parent") return apiError(400, "invalid_parent", "Der Ursprungs-Austausch gehört nicht zu diesem Team.");
-  if (error?.hint === "parent_open") return apiError(409, "parent_open", "Der Ursprungs-Austausch läuft noch. Warte, bis er geschlossen ist.");
-  if (error?.hint === "invalid_target") return apiError(400, "invalid_target", "Fragen können nur an Personen aus dem Team gehen.");
+  if (error?.hint === "invalid_parent") return apiError(400, "invalid_parent", "Die vorherige Runde gehört nicht zu diesem Team.");
+  if (error?.hint === "parent_open") return apiError(409, "parent_open", "Die vorherige Runde läuft noch. Warte, bis sie geschlossen ist.");
+  if (error?.hint === "invalid_target") return apiError(400, "invalid_target", "Wähl Personen aus dem Team aus. Eine Frage geht nur an andere, eine Runde braucht mindestens eine gefragte Person.");
   if (error?.hint === "invalid_deadline") return apiError(400, "invalid_deadline", "Die Frist muss in der Zukunft liegen.");
-  if (error?.code === "42501") return apiError(403, "forbidden", "Nur Mitglieder des Teams können einen Austausch starten.");
-  if (error || !data) return apiError(500, "create_failed", "Der Austausch konnte nicht gestartet werden.");
+  if (error?.hint === "invalid_options") return apiError(400, "invalid_options", "Gib 2 bis 10 verschiedene Antworten vor.");
+  if (error?.hint === "invalid_vote_rules") return apiError(400, "invalid_vote_rules", "Eine Abstimmung braucht eine Mehrheitsregel und eine Mindestbeteiligung.");
+  if (error?.hint === "invalid_questions") return apiError(400, "invalid_questions", "Die Fragen passen nicht zu dieser Form.");
+  if (error?.code === "42501") return apiError(403, "forbidden", "Nur Mitglieder des Teams können eine Runde starten, Gäste nicht.");
+  if (error || !data) return apiError(500, "create_failed", "Die Runde konnte nicht gestartet werden.");
   return Response.json({ id: data }, { status: 201 });
 }

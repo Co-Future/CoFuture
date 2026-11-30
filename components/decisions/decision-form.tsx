@@ -97,7 +97,9 @@ export function DecisionForm({ roundId, clusters }: Props) {
 
       <div className="flex flex-col gap-3 rounded-md bg-sunken p-3">
         <p className="text-body-sm text-ink-muted">
-          Lass dir einen Vorschlag aus der Zusammenfassung machen oder sprich den Beschluss ein. Du prüfst und entscheidest.
+          {clusters.length > 0
+            ? "Lass dir einen Vorschlag aus der Zusammenfassung machen oder sprich den Beschluss ein. Du prüfst und entscheidest."
+            : "Schreib den Beschluss oder sprich ihn ein. Du prüfst und entscheidest."}
         </p>
         <div className="flex flex-wrap items-start gap-3">
           {clusters.length > 0 ? (
@@ -122,7 +124,7 @@ export function DecisionForm({ roundId, clusters }: Props) {
         {proposal.name === "shown" ? (
           proposal.proposals.length === 0 ? (
             <p role="status" className="text-body-sm text-ink">
-              Die Zusammenfassung trägt keinen klaren Beschluss. Schreib ihn selbst oder starte eine Folgerunde.
+              Die Zusammenfassung trägt keinen klaren Beschluss. Schreib ihn selbst oder starte eine neue Runde.
             </p>
           ) : (
             <ul className="flex flex-col gap-3" aria-label="Vorschläge von AsyncMeet">

@@ -1,6 +1,8 @@
 import {
   Bell,
+  BookOpenCheck,
   CalendarClock,
+  EyeOff,
   Languages,
   Plug,
   Workflow,
@@ -9,7 +11,6 @@ import {
   ListChecks,
   Mail,
   Smile,
-  Vote,
   type LucideIcon,
 } from "lucide-react";
 
@@ -30,22 +31,31 @@ export type PlannedFeature = {
 // Same content as docs/roadmap.md. Remove an entry once the feature ships.
 export const plannedFeatures: PlannedFeature[] = [
   {
-    id: "formen",
-    title: "Formen und anonyme Runden",
-    description: "Frage, Austausch, Abfrage oder Abstimmung, je nachdem, was du erreichen möchtest.",
+    id: "anonyme-runden",
+    title: "Anonyme Runden",
+    description: "Austausch, Abfrage und Abstimmung, ohne dass jemand sieht, wer was geantwortet hat.",
     phase: "later",
-    Icon: Vote,
+    Icon: EyeOff,
     functions: [
-      "Vier Formen: Frage, Austausch, Abfrage und Abstimmung",
-      "Austausch, Abfrage und Abstimmung mit Namen oder anonym, anonyme Ergebnisse erst ab 5 Teilnehmenden und 5 Antworten je Frage",
-      "Beteiligung wie „8 von 10“ mit fester Zahl der Gefragten, getrennt von Auswahl, Stimmen und Erwähnungen",
-      "Abstimmungen mit fester Mehrheitsregel und Mindestbeteiligung",
-      "Jeder Beschluss zeigt, wie er zustande kam",
-      "Schritte bauen aufeinander auf und sind in beide Richtungen verlinkt",
-      "Ergebnisse von Abfragen und Abstimmungen im Wissensspeicher, auch abgelehnte Vorschläge, aber keine einzelnen Antworten oder Stimmen",
-      "Im Wissensspeicher steht bei Beschlüssen, wie sie zustande kamen",
+      "Austausch, Abfrage und Abstimmung wahlweise anonym",
+      "Ergebnisse erst ab 5 Teilnehmenden und 5 Antworten je Frage",
+      "Abstimmungen standardmäßig anonym",
     ],
-    stack: "Supabase mit RLS für Rechte, Zählung im Code. Vor anonymen Runden werden die Zugriffsrechte geprüft",
+    stack: "Supabase mit RLS. Vorher werden die Zugriffsrechte abschließend geprüft",
+  },
+  {
+    id: "ergebnisse-im-wissen",
+    title: "Abfragen und Abstimmungen im Wissen",
+    description: "Ergebnisse finden und fragen, wie etwas beschlossen wurde.",
+    phase: "later",
+    Icon: BookOpenCheck,
+    functions: [
+      "Ergebnisse von Abfragen und Abstimmungen, auch abgelehnte Vorschläge",
+      "Bei Beschlüssen steht, wie sie zustande kamen",
+      "Keine einzelnen Antworten oder Stimmen, sichtbar ist nur, was man auch im Original sehen darf",
+      "Zahlen in KI-Antworten werden mit der Quelle abgeglichen",
+    ],
+    stack: "Neue Eintragsarten im Wissensspeicher, Aufnahme per Trigger, Abgleich im Code",
   },
   {
     id: "benachrichtigungen",
@@ -175,7 +185,7 @@ export const plannedFeatures: PlannedFeature[] = [
       "Verlauf über die Zeit für das ganze Team",
       "Gleiche Sicht für alle, keine Auswertung einzelner Personen",
     ],
-    stack: "Anonyme Abfrage aus „Formen und anonyme Runden“, pg_cron für Wiederholungen",
+    stack: "Anonyme Abfrage aus „Anonyme Runden“, pg_cron für Wiederholungen",
   },
   {
     id: "slack-teams",

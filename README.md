@@ -83,7 +83,7 @@ Stand 30.11.2026, Version 0.12.0 ([`CHANGELOG.md`](CHANGELOG.md)). AsyncMeet lä
 | 7c | Austausch mit mehreren Fragen: einsprechen und abgleichen, mehrere Zielpersonen je Frage, Prüfschritt mit eigenen Fragen, Antworten je Frage zusammengefasst, Rückfragen, Zusammenfassung je Frage und Antworten je Person, Frist optional, Gewichtung je Punkt, Beschlüsse mit Vorschlag von AsyncMeet und Diktat ([ADR 012](docs/adr/012-austausch-mehrere-fragen.md)) | fertig |
 | 8 | Wissensspeicher: Speicher mit Rechten wie im Original, Suche nach Stichwort und Bedeutung über die Organisation, ein Suchfeld wie bei einer Suchmaschine: oben die Übersicht von AsyncMeet mit Quellen, darunter die Ergebnisse (Seite „Wissen“) ([Roadmap](docs/roadmap.md#8-wissensspeicher-mvp), [ADR 013](docs/adr/013-wissensspeicher.md)) | fertig |
 | 9 | Rückkanal: Fragen und Hinweise ans Team mit Anzeigenamen oder anonym, Antworten für alle sichtbar, Status offen oder beantwortet, live (9a). Briefings der Leitung mit Rückfragen, AsyncMeet bündelt ähnliche offene Fragen mit Belegen (9b), beantwortete Beiträge im Wissensspeicher (9c) ([Roadmap](docs/roadmap.md#9-rückkanal-mvp)) | fertig |
-| 10 | Formen (Frage, Austausch, Abfrage, Abstimmung), anonyme Runden und nachvollziehbare Beschlüsse ([ADR 014](docs/adr/014-formen-anonyme-runden.md)) | Konzept freigegeben, Umsetzung offen |
+| 10 | Formen (Frage, Austausch, Abfrage, Abstimmung), anonyme Runden und nachvollziehbare Beschlüsse ([ADR 014](docs/adr/014-formen-anonyme-runden.md)) | 10a vier Formen mit Namen umgesetzt. **Offen:** 10b anonyme Runden, 10c Wissensspeicher |
 
 ### Offene Aufgaben im Betrieb
 
@@ -92,7 +92,8 @@ Stand 30.11.2026, Version 0.12.0 ([`CHANGELOG.md`](CHANGELOG.md)). AsyncMeet lä
 - [x] Gemini lief fast nie: Ohne kurze Denkzeit brauchte es bis zu 95 s und lief ins Zeitlimit. Behoben mit `thinking: "low"`.
 - [ ] Groq als Reserve reicht nicht für mehrere Fragen: Der Gratis-Tarif erlaubt nur 1.000 Ausgabe-Token pro Minute, eine Karte braucht etwa 700. Mit Gemini als Erstem und dem bezahlten Tarif ab 07.01.2027 prüfen, ob das noch auftritt.
 - [x] Release 0.12.0 mit allen Schritten bis 9 ([Ablauf](docs/versioning.md#release)).
-- [ ] Zugriffsrechte für Antworten, Auswertungen, Titel, Beschlüsse und Wissensspeicher prüfen und bei Bedarf korrigieren, mit Integrationstests. Voraussetzung für anonyme Runden ([ADR 014](docs/adr/014-formen-anonyme-runden.md)).
+- [ ] **Pflicht, noch niemand zugeteilt: Abfragen und Abstimmungen in den Wissensspeicher bringen (Schritt 10c).** Heute landen ihre Ergebnisse dort nicht. Nur festgehaltene Beschlüsse werden wie bisher übernommen, ohne Zahlen und ohne ihren Weg. Aufgabe und Abnahme stehen in der [Roadmap](docs/roadmap.md#10c-wissensspeicher-pflicht-offen).
+- [ ] Vor anonymen Runden (10b): verhindern, dass ein Beschluss in einem gemischten Austausch Inhalte gezielter Fragen für andere sichtbar macht ([ADR 014](docs/adr/014-formen-anonyme-runden.md)). Die übrigen geplanten Korrekturen an den Zugriffsrechten sind in der Migration `round_access` enthalten. Vor 10b alle Rechte noch einmal prüfen.
 - [ ] Prod-Datenbank `cofuture-prod` einrichten. Dort sind noch keine Migrationen, die App läuft gegen Staging.
 - [ ] Vercel-Schutz für Preview-Links ausschalten, damit alle sie ohne Vercel-Login öffnen können.
 - [x] Integrationstests für die Organisations-Funktionen (`tests/integration/organizations.test.ts`).

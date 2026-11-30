@@ -1,6 +1,6 @@
 # ADR 014: Vier Formen, anonyme Runden und nachvollziehbare Beschlüsse
 
-**Status:** Konzept freigegeben von Constantin am 30.11.2026, noch nicht umgesetzt. Ergänzt [ADR 012](012-austausch-mehrere-fragen.md) und [ADR 013](013-wissensspeicher.md) und ersetzt sie nach der Umsetzung, wo sie sich widersprechen. Bis dahin beschreiben ADR 012 und 013 das Verhalten der App.
+**Status:** Konzept freigegeben von Constantin am 30.11.2026. Die vier Formen mit Namen sind umgesetzt (10a). Anonyme Runden (10b) und die Ergebnisse im Wissensspeicher (10c, Pflicht) sind offen. Ergänzt [ADR 012](012-austausch-mehrere-fragen.md) und [ADR 013](013-wissensspeicher.md) und ersetzt sie für umgesetzte Teile, wo sie sich widersprechen. Für offene Teile gelten ADR 012 und 013 weiter.
 
 ## Kontext
 
@@ -124,4 +124,13 @@ Vor der Umsetzung:
 - Es ist geklärt, wie personenbezogene Details in anonymen Zusammenfassungen zuverlässig erkannt und entfernt werden. Gelingt das bei einer Zusammenfassung nicht sicher, wird sie nicht im Wissensspeicher gespeichert.
 - Datenmodell, API und Aufteilung in kleine PRs sind festgelegt. Bestehende Runden bleiben ein Austausch mit Namen. Fehlende historische Zahlen zur Beteiligung werden nicht nachträglich erfunden.
 
-Diese ADR ändert noch keinen Programmablauf. Der Arbeitsstand steht in der [Roadmap](../roadmap.md#10-formen-anonyme-runden-und-nachvollziehbare-beschlüsse).
+### Umsetzung 10a
+
+- **Datenmodell:** `rounds.form` ist die Form. `round_question_asked` und `asked_count` halten beim Start fest, wer gefragt ist. Wer später ins Team kommt, sieht Fragen ans ganze Team, antwortet aber nicht mehr mit. `freeze_round_result()` speichert die Zahlen beim Schließen. Sie bleiben auch erhalten, wenn ein Konto gelöscht wird.
+- **Schreiben nur über Funktionen:** `create_round()` startet jede Form, `save_answers()` prüft jede Auswahl. Schließen und Speichern können sich nicht überholen, weil beide dieselbe Zeile sperren.
+- **Abstimmung:** Das Ergebnis berechnet die Datenbank mit `vote_is_accepted()`. `voteOutcome()` in `lib/rounds/forms.ts` nutzt dieselben Regeln, um es zu erklären. `decide_round()` übernimmt den abgestimmten Text und lehnt nicht angenommene Vorschläge ab.
+- **Frage:** Sie hat genau einen Text und keine Frist. Sie endet, wenn die fragende Person sie als geklärt markiert.
+- **Vorläufig mit Namen:** Solange 10b fehlt, laufen auch Abstimmungen mit Namen. Das steht beim Start und beim Antworten dabei.
+- **Zugriffsrechte:** Die Migration `round_access` schützt Volltexte, KI-Rohdaten und Titel gezielter Fragen. Der Schutz von Beschlusstexten in einem gemischten Austausch ist noch offen und muss vor 10b fertig sein.
+
+Der Arbeitsstand steht in der [Roadmap](../roadmap.md#10-formen-anonyme-runden-und-nachvollziehbare-beschlüsse).
