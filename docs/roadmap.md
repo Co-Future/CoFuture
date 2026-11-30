@@ -93,7 +93,7 @@ Konzept freigegeben (Constantin, 30.11.2026). Alle Regeln stehen in [ADR 014](ad
 
 - Austausch, Abfrage und Abstimmung wahlweise anonym, Ergebnisse erst ab 5 Teilnehmenden und 5 Antworten je Frage
 - Abstimmungen sind dann standardmäßig anonym. Bis dahin laufen alle Formen mit Namen, das steht vor dem Antworten dabei.
-- **Vorher nötig:** Zugriffsrechte abschließend prüfen. Ein Beschluss darf in einem gemischten Austausch keine Inhalte gezielter Fragen zeigen. Backups, Protokolle und Transkriptions-Jobs klären.
+- **Vorher nötig:** Zugriffsrechte abschließend prüfen (der Schutz von Beschlüssen bei gezielten Fragen ist *fertig*). Backups, Protokolle und Transkriptions-Jobs klären.
 - **Achtung:** Die alte Spalte `rounds.anonymous` steht überall auf `true`, obwohl Namen sichtbar sind. Sie sagt nichts über die Anonymität aus und darf dafür nicht verwendet werden.
 
 #### 10c. Wissensspeicher (Pflicht, offen)

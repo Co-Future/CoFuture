@@ -37,7 +37,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/rounds/[rou
     return apiError(
       403,
       "forbidden",
-      "Einen Beschluss einsprechen kann nur, wer den Austausch gestartet hat, oder die Teamleitung.",
+      "Einen Beschluss einsprechen kann nur, wer den Austausch gestartet hat, oder die Teamleitung. Beide müssen alle Fragen sehen.",
     );
   }
   if (error || !job) return apiError(500, "queue_failed", "Die Aufnahme konnte nicht verarbeitet werden.");

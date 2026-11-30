@@ -7,7 +7,8 @@ import { uuidSchema } from "@/lib/validation/team";
 
 /**
  * POST /api/rounds/{roundId}/decision { body, rationale, clusterRefs? } → 201 { id }.
- * Records the decision of a closed round and sets it to "decided". Round creator or team lead, no guests.
+ * Records the decision of a closed round and sets it to "decided". Round creator or team lead, no guests,
+ * only if they see every question.
  * A person decides; AsyncMeet's map is only referenced (clusterRefs). After a vote the team has decided:
  * the database keeps the text as voted on and only takes the rationale.
  */
@@ -30,6 +31,9 @@ export async function POST(request: Request, ctx: RouteContext<"/api/rounds/[rou
   });
 
   if (error?.code === "P0002") return apiError(404, "not_found", "Die Runde gibt es nicht.");
+  if (error?.hint === "hidden_questions") {
+    return apiError(403, "hidden_questions", "Beschließen kann nur, wer alle Fragen der Runde sieht.");
+  }
   if (error?.code === "42501") return apiError(403, "forbidden", "Beschließen kann nur, wer die Runde gestartet hat, oder die Teamleitung.");
   if (error?.hint === "round_open") return apiError(409, "round_open", "Die Runde läuft noch. Schließ sie zuerst.");
   if (error?.hint === "already_decided") return apiError(409, "already_decided", "Für diese Runde gibt es schon einen Beschluss.");

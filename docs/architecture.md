@@ -194,7 +194,7 @@ erDiagram
 | `analysis_jobs` | Hintergrundaufträge `transcribe` und `analyze` mit Status, Versuchen, Ergebnis und Fehler |
 | `analysis_job_details` | Rohantwort des Modells zu einem Analyse-Job, nur für den Server lesbar |
 | `analyses` | Perspektivenkarte je Austausch mit `prompt_version` |
-| `decisions`, `decision_reads` | Beschluss mit Begründung, Weg und Zahlen (ohne Weg heißt „nicht erfasst“) und Lesebestätigungen ohne Namen |
+| `decisions`, `decision_reads` | Beschluss mit Begründung, Weg und Zahlen (ohne Weg heißt „nicht erfasst“) und Lesebestätigungen ohne Namen. Sichtbar nur für Personen, die alle Fragen der Runde sehen (`can_see_decision()`) |
 | `feedback_threads`, `feedback_owners`, `feedback_replies` | Rückkanal: Fragen und Hinweise ans Team, Antworten, Status offen oder beantwortet. Bei anonymen Beiträgen steht kein Autor in `feedback_threads`; wer schrieb, steht nur in `feedback_owners` und ist nur für die Person selbst lesbar |
 | `feedback_briefings` | Briefings der Leitung, Rückfragen dazu sind Beiträge mit `briefing_id` |
 | `feedback_bundles` | ein Ergebnis je Team: ähnliche offene Beiträge, von AsyncMeet zu Themen gebündelt, mit den Ids der Beiträge |
@@ -250,6 +250,7 @@ Größere Änderungen an der Architektur, neueste oben. Kleinere stehen nur im [
 | 30.11.2026 | – | Benachrichtigungen: Tabelle `notifications`, Trigger auf Runden, Zusammenfassungen, Beschlüssen, Rückkanal und Rückfragen, `pg_cron`-Jobs `notify-deadlines` und `purge-notifications`, Realtime | dieser PR |
 | 30.11.2026 | – | Rückkanal im Wissensspeicher (9c): Art `feedback`, `knowledge_items.feedback_thread_id`, Trigger auf `feedback_threads` und `feedback_replies`, `search_knowledge()` liefert die Beitrags-Id | [013](adr/013-wissensspeicher.md), dieser PR |
 | 30.11.2026 | – | Vier Formen (10a): `rounds.form`, `round_question_asked`, gezählte Antworten und Weg im Beschluss, Start über `create_round()` | [014](adr/014-formen-anonyme-runden.md), dieser PR |
+| 30.11.2026 | – | Beschlüsse nur für Personen, die alle Fragen sehen: `can_see_decision()` für Tabelle, Realtime, Wissensspeicher, Lesebestätigung und Benachrichtigungen. `round_questions.targeted` bleibt nach dem Löschen von Konten erhalten | [014](adr/014-formen-anonyme-runden.md), dieser PR |
 | 30.11.2026 | – | Zugriffsrechte: Volltexte, KI-Rohdaten (`analysis_job_details`) und Titel gezielter Fragen geschützt. Runden und Antworten werden nur über Funktionen angelegt und geändert, Schließen und Frist ändern bleiben geschützte Updates | [014](adr/014-formen-anonyme-runden.md), dieser PR |
 | 30.11.2026 | 0.12.0 | Rückkanal (9b): Tabellen `feedback_briefings` und `feedback_bundles`, neuer KI-Schritt `lib/ai/feedback-bundle.ts` im Request (wie Beschlussvorschläge), Gemini mit `thinking: "low"` | #51 |
 | 30.11.2026 | 0.12.0 | Rückkanal (9a): Tabellen `feedback_threads`, `feedback_owners`, `feedback_replies`, Schreiben nur über Funktionen, Realtime auf Beiträge und Antworten | #50 |

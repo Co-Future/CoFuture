@@ -29,6 +29,11 @@ Die Versionen bis 0.10.1 wurden am 19.11.2026 nachträglich aus der Git-Historie
 - Benachrichtigungen zu Beschluss und Zusammenfassung bekommt nur, wer die Runde sehen darf. Statt des Beschlusstexts steht dort der Titel der Runde. Bereits gespeicherte Benachrichtigungen werden korrigiert oder gelöscht
 - Eine Aufnahme im Austausch löscht keine Antworten mehr. „Antworten ersetzen“ (vorher „Alle neu einsprechen“) ändert nur Antworten, zu denen die Aufnahme etwas enthält. Erkennt AsyncMeet keine Antwort, bleibt alles gespeichert, und der Text der Aufnahme bleibt sichtbar
 
+### Sicherheit
+
+- Gibt es gezielte Fragen, sieht den Beschluss nur, wer alle Fragen der Runde sieht. Das gilt auch für Dashboard, Archiv, Wissen, KI-Antworten, Lesebestätigung und Benachrichtigungen. Nur diese Personen können beschließen, einen Vorschlag anfordern oder den Beschluss einsprechen. Für das ganze Team startest du danach einen nächsten Schritt mit Fragen an alle
+- Gezielte Fragen und ihre Beschlüsse werden nicht mehr für das ganze Team sichtbar, wenn die Konten aller Zielpersonen gelöscht sind
+
 ## [0.12.0] – 30.11.2026
 
 ### Neu
