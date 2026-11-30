@@ -1,6 +1,6 @@
 # ADR 014: Vier Formen, anonyme Runden und nachvollziehbare Beschlüsse
 
-**Status:** Konzept freigegeben von Constantin am 30.11.2026, noch nicht umgesetzt. Ergänzt [ADR 012](012-austausch-mehrere-fragen.md) und ersetzt sie nach der Umsetzung, wo sich beide widersprechen. Bis dahin beschreibt ADR 012 das Verhalten der App.
+**Status:** Konzept freigegeben von Constantin am 30.11.2026, noch nicht umgesetzt. Ergänzt [ADR 012](012-austausch-mehrere-fragen.md) und [ADR 013](013-wissensspeicher.md) und ersetzt sie nach der Umsetzung, wo sie sich widersprechen. Bis dahin beschreiben ADR 012 und 013 das Verhalten der App.
 
 ## Kontext
 
@@ -90,6 +90,26 @@ Anonym heißt: In der App sieht niemand, wer was geantwortet hat, auch nicht die
 - **Zuordnung:** Solange die Runde offen ist, speichert ein geschützter Bereich, welche Antwort zu wem gehört. So gibt es keine doppelten Antworten, und die eigene bleibt änderbar. Beim Schließen wird die Zuordnung gelöscht, auch in Transkriptions-Jobs und Audiopfaden.
 - **Grenzen:** Schreibstil oder Details können jemanden verraten. Ein einstimmiges Ergebnis mit voller Beteiligung zeigt, wie alle abgestimmt haben. Ein Hinweis vor dem Absenden sagt das. CoFuture verspricht keine absolute Anonymität.
 
+### Wissensspeicher
+
+Ins Wissen kommen nur Ergebnisse geschlossener Runden, nie einzelne Antworten oder Stimmen. Das gilt auch für Runden mit Namen. Suche und Frage mit Belegen aus ADR 013 bleiben, dazu kommen neue Arten von Einträgen.
+
+| Form | Eintrag im Wissensspeicher |
+| --- | --- |
+| **Frage** | keiner, die Antworten sind nur für die Beteiligten |
+| **Austausch** | wie in ADR 013: Zusammenfassungen und Themengruppen |
+| **Abfrage** | neu: Ergebnis je Frage mit Auswahl, Zahl der Antworten und Beteiligung |
+| **Abstimmung** | neu: Vorschlag, Beteiligung, Stimmen, Mehrheitsregel, Mindestbeteiligung und Ergebnis, auch wenn der Vorschlag nicht angenommen wurde |
+| **Beschluss** | wie in ADR 013 mit Begründung, neu: wie er zustande kam |
+
+- **Keine leeren Ergebnisse:** Fragen ohne Antworten und Abstimmungen ohne Stimmen ergeben keinen Eintrag.
+- **Kommentare:** Freiwillige Kommentare in Abfragen und Begründungen zu einer Stimme kommen nicht in den Wissensspeicher. Die Begründung des Beschlusses bleibt enthalten.
+- **Getrennte Einträge:** Abstimmung und Beschluss sind eigene, verlinkte Einträge. Das Ergebnis einer Abstimmung steht schon vor dem Beschluss im Wissen und gilt nicht selbst als Beschluss.
+- **Zahlen:** Der Code berechnet sie, gespeichert werden sie als feste Werte. In einer KI-Antwort gleicht der Code Zahlen und Ergebnis mit der zitierten Quelle ab. Aussagen mit Abweichungen werden verworfen. Die Frage „Wie wurde das beschlossen?“ lässt sich so mit Belegen beantworten.
+- **Anonyme Runden:** Die Datenbank prüft die Schwelle für Runde und Frage, **bevor** sie einen Eintrag anlegt. Ohne Eintrag gibt es auch keinen Suchindex, keinen Vektor und keine Daten für die KI-Antwort. Verstecken in der Oberfläche reicht nicht. Einträge enthalten weder Namen von Teilnehmenden noch eine Zuordnung zu Personen. Personenbezogene Details in Zusammenfassungen werden vor dem Speichern entfernt. Einzelstimmen bleiben als Aussage erhalten. Das Restrisiko steht im Hinweis zur Anonymität.
+- **Rechte:** Jeder Eintrag hat genau die Sichtbarkeit seines Originals. Das gilt für Stichwortsuche, Suche nach Bedeutung, KI-Antworten und Links zu vorherigen Schritten. Verborgene Schritte zeigen weder Titel noch Zahlen.
+- **Bestehende Einträge:** Sie bleiben erhalten, außer die Prüfung der Zugriffsrechte zeigt, dass ein Eintrag korrigiert werden muss. Alte Beschlüsse bekommen keine nachträglich geschätzten Zahlen. Fehlt der Weg, steht dort „nicht erfasst“.
+
 ### Gestaltungsprinzipien
 
 Namen als Voreinstellung in Austausch und Abfrage bleiben eine Ausnahme von „Pseudonym als Standard“, wie in ADR 012. Gemeint ist der Anzeigename, den jede Person selbst wählt. Klarnamen gibt es nur mit Zustimmung. Die Ausnahme von „Gleiche Sicht für alle“ gilt weiter für gezielte Fragen im Austausch, Rückfragen und die neue Form Frage. Alle anderen Prinzipien gelten unverändert.
@@ -98,8 +118,10 @@ Namen als Voreinstellung in Austausch und Abfrage bleiben eine Ausnahme von „P
 
 Vor der Umsetzung:
 
-- Die bestehenden Zugriffsrechte für Antworten, Auswertungen, Titel und Beschlüsse sind geprüft und bei Bedarf korrigiert, mit Integrationstests. **Vorher gibt es keine anonymen Runden.**
+- Die bestehenden Zugriffsrechte für Antworten, Auswertungen, Titel, Beschlüsse und Einträge im Wissensspeicher sind geprüft und bei Bedarf korrigiert, mit Integrationstests. **Vorher gibt es keine anonymen Runden.**
 - Zugriffe, Backups, Protokolle und laufende Transkriptions-Jobs sind geklärt. Davon hängt ab, was der Hinweis zur Anonymität versprechen darf.
+- Integrationstests für den Wissensspeicher sind geplant: gleiche Rechte wie im Original, beide 5er-Schwellen vor dem Speichern, keine Einträge aus Fragen und keine Namen von Teilnehmenden in Einträgen aus anonymen Runden. Dazu kommen Tests für den Abgleich der Zahlen in KI-Antworten.
+- Es ist geklärt, wie personenbezogene Details in anonymen Zusammenfassungen zuverlässig erkannt und entfernt werden. Gelingt das bei einer Zusammenfassung nicht sicher, wird sie nicht im Wissensspeicher gespeichert.
 - Datenmodell, API und Aufteilung in kleine PRs sind festgelegt. Bestehende Runden bleiben ein Austausch mit Namen. Fehlende historische Zahlen zur Beteiligung werden nicht nachträglich erfunden.
 
 Diese ADR ändert noch keinen Programmablauf. Der Arbeitsstand steht in der [Roadmap](../roadmap.md#10-formen-anonyme-runden-und-nachvollziehbare-beschlüsse).

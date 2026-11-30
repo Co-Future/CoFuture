@@ -8,7 +8,7 @@ Die Versionen bis 0.10.1 wurden am 19.11.2026 nachträglich aus der Git-Historie
 
 ### Geändert
 
-- „Kommt noch“ zeigt die geplanten Formen Frage, Austausch, Abfrage und Abstimmung, anonyme Runden und nachvollziehbare Beschlüsse. Das Konzept steht in ADR 014, umgesetzt ist es noch nicht
+- „Kommt noch“ zeigt die geplanten Formen Frage, Austausch, Abfrage und Abstimmung, anonyme Runden, nachvollziehbare Beschlüsse und neue Ergebnisse im Wissensspeicher. Das Konzept steht in ADR 014, umgesetzt ist es noch nicht
 
 ## [0.12.0] – 30.11.2026
 

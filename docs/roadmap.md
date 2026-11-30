@@ -84,6 +84,7 @@ Konzept freigegeben (Constantin, 30.11.2026), noch nicht umgesetzt. Alle Regeln 
 - Abstimmungen mit fester Mehrheitsregel und Mindestbeteiligung
 - Jeder Beschluss zeigt, wie er zustande kam
 - Schritte bauen aufeinander auf und sind in beide Richtungen verlinkt
+- Der Wissensspeicher nimmt auch Ergebnisse von Abfragen und Abstimmungen auf, auch abgelehnte Vorschläge. Bei Beschlüssen steht, wie sie zustande kamen. Einzelne Antworten und Stimmen kommen nicht hinein.
 
 **Vorher nötig:** Zugriffsrechte prüfen und bei Bedarf korrigieren. Ohne diesen Schritt gibt es keine anonymen Runden.
 

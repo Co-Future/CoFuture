@@ -42,6 +42,8 @@ export const plannedFeatures: PlannedFeature[] = [
       "Abstimmungen mit fester Mehrheitsregel und Mindestbeteiligung",
       "Jeder Beschluss zeigt, wie er zustande kam",
       "Schritte bauen aufeinander auf und sind in beide Richtungen verlinkt",
+      "Ergebnisse von Abfragen und Abstimmungen im Wissensspeicher, auch abgelehnte Vorschläge, aber keine einzelnen Antworten oder Stimmen",
+      "Im Wissensspeicher steht bei Beschlüssen, wie sie zustande kamen",
     ],
     stack: "Supabase mit RLS für Rechte, Zählung im Code. Vor anonymen Runden werden die Zugriffsrechte geprüft",
   },
