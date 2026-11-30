@@ -85,6 +85,7 @@ Stand 30.11.2026, Version 0.12.0 ([`CHANGELOG.md`](CHANGELOG.md)). AsyncMeet lä
 | 7c | Austausch mit mehreren Fragen: einsprechen und abgleichen, mehrere Zielpersonen je Frage, Prüfschritt mit eigenen Fragen, Antworten je Frage zusammengefasst, Rückfragen, Zusammenfassung je Frage und Antworten je Person, Frist optional, Gewichtung je Punkt, Beschlüsse mit Vorschlag von AsyncMeet und Diktat ([ADR 012](docs/adr/012-austausch-mehrere-fragen.md)) | fertig |
 | 8 | Wissensspeicher: Speicher mit Rechten wie im Original, Suche nach Stichwort und Bedeutung über die Organisation, ein Suchfeld wie bei einer Suchmaschine: oben die Übersicht von AsyncMeet mit Quellen, darunter die Ergebnisse (Seite „Wissen“) ([Roadmap](docs/roadmap.md#8-wissensspeicher-mvp), [ADR 013](docs/adr/013-wissensspeicher.md)) | fertig |
 | 9 | Rückkanal: Fragen und Hinweise ans Team mit Anzeigenamen oder anonym, Antworten für alle sichtbar, Status offen oder beantwortet, live (9a). Briefings der Leitung mit Rückfragen, AsyncMeet bündelt ähnliche offene Fragen mit Belegen (9b), beantwortete Beiträge im Wissensspeicher (9c) ([Roadmap](docs/roadmap.md#9-rückkanal-mvp)) | fertig |
+| – | Benachrichtigungen in der App: neue Runde an dich, Frist, Zusammenfassung, Beschluss, Briefing, Antworten im Rückkanal und auf Rückfragen, live mit Zähler ([Roadmap](docs/roadmap.md#benachrichtigungen)). E-Mail folgt | fertig |
 | 10 | Formen (Frage, Austausch, Abfrage, Abstimmung), anonyme Runden und nachvollziehbare Beschlüsse ([ADR 014](docs/adr/014-formen-anonyme-runden.md)) | 10a vier Formen mit Namen umgesetzt. **Offen:** 10b anonyme Runden, 10c Wissensspeicher |
 
 ### Offene Aufgaben im Betrieb
@@ -98,7 +99,6 @@ Stand 30.11.2026, Version 0.12.0 ([`CHANGELOG.md`](CHANGELOG.md)). AsyncMeet lä
 - [x] Zugriffsrechte für Antworten, KI-Rohdaten und Titel gezielter Fragen korrigiert (#58, Migration `round_access`).
 - [ ] **In Arbeit, Freigabe des Lösungswegs steht aus:** Vor anonymen Runden (10b) verhindern, dass ein Beschluss in einem gemischten Austausch Inhalte gezielter Fragen für andere sichtbar macht, auch im Wissensspeicher ([ADR 014](docs/adr/014-formen-anonyme-runden.md)). Danach alle Rechte noch einmal prüfen.
 - [ ] Zugriffsrechte und vier Formen fertig testen: Integrationstests `round-access` und `forms` gegen Staging (die CI führt sie nicht aus) und jede Form im Browser. Beides war beim Merge von #57 und #58 noch offen.
-- [ ] Prod-Datenbank `cofuture-prod` einrichten. Dort sind noch keine Migrationen, die App läuft gegen Staging.
 - [ ] Vercel-Schutz für Preview-Links ausschalten, damit alle sie ohne Vercel-Login öffnen können.
 - [x] Integrationstests für die Organisations-Funktionen (`tests/integration/organizations.test.ts`).
 - [ ] `pg_cron` ruft `/api/worker` als Sicherheitsnetz auf, sobald die Produktions-URL fest steht.
@@ -108,6 +108,11 @@ Stand 30.11.2026, Version 0.12.0 ([`CHANGELOG.md`](CHANGELOG.md)). AsyncMeet lä
 - [ ] Playwright-E2E-Tests im Repo (Grundlage: manuelle Szenarien und Demo-Durchlauf in `docs/testszenarien.md`).
 - [ ] Messung: Auswertung von 30 Antworten unter 60 s (Erfolgskriterium), zum Beispiel mit der Büro-Simulation.
 - [x] Zuständigkeiten: Jede Person übernimmt, was als Nächstes ansteht (siehe oben).
+
+Zurückgestellt (Luca, 30.11.2026), kommt zum Schluss:
+
+- [ ] Prod-Datenbank `cofuture-prod` einrichten. Dort sind noch keine Migrationen, die App läuft gegen Staging.
+- [ ] Demo-Organisation um Rückkanal, Briefing und neue Formen ergänzen, sobald wir sie für eine Vorführung brauchen.
 
 ---
 

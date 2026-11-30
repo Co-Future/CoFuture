@@ -16,7 +16,7 @@ Die Ideen aus dem Team (Tom, #47) sind hier eingearbeitet: neue Einträge für B
 | [8](#8-wissensspeicher-mvp) | Wissensspeicher | Beschlüsse und Ergebnisse durchsuchen, Fragen mit Belegen beantworten | MVP | fertig |
 | [9](#9-rückkanal-mvp) | Rückkanal | Fragen und Hinweise an die Leitung, Antworten für alle sichtbar | MVP | fertig |
 | [10](#10-formen-anonyme-runden-und-nachvollziehbare-beschlüsse) | Formen und anonyme Runden | Frage, Austausch, Abfrage und Abstimmung, mit Namen oder anonym, Beschlüsse mit ihrem Weg | Danach | 10a umgesetzt, 10b und **10c (Pflicht)** offen |
-| [–](#benachrichtigungen) | Benachrichtigungen | Hinweise zu neuen Austauschen, Fristen und Beschlüssen in der App und per E-Mail | Danach | offen |
+| [–](#benachrichtigungen) | Benachrichtigungen | Hinweise zu neuen Austauschen, Fristen und Beschlüssen in der App und per E-Mail | Danach | in der App fertig, E-Mail offen |
 | [–](#statusrunden) | Statusrunden | wiederkehrende Kurzrunden mit Zusammenfassung zu Fortschritt und Blockern | Danach | offen |
 | [–](#ki-pipeline-für-prozesse-und-anforderungen) | KI-Pipeline erweitern | Prozesse, Use Cases, Probleme und Anforderungen erkennen, Deutung als solche markiert | Danach | offen |
 | [–](#mehrsprachigkeit) | Mehrsprachigkeit | bevorzugte Sprache je Person, Fragen und Zusammenfassungen übersetzt | Danach | offen |
@@ -115,13 +115,13 @@ Konzept freigegeben (Constantin, 30.11.2026). Alle Regeln stehen in [ADR 014](ad
 
 ### Benachrichtigungen
 
-- Hinweis bei neuem Austausch, naher Frist, fertiger Zusammenfassung und neuem Beschluss
-- **Nicht vergessen:** Hinweis bei neuer Antwort im Rückkanal an die Person, die gefragt hat, auch bei anonymen Beiträgen (über `feedback_owners`, ohne den Namen preiszugeben) *(Wunsch von Luca, 30.11.2026)*
-- In der App als Liste mit Zähler, live ohne Neuladen
-- Per E-Mail als kurze Nachricht mit Link, abschaltbar je Person
-- Keine Inhalte aus Antworten in der E-Mail, nur Titel und Link
+- Hinweis bei neuer Runde an dich (jede Form), Frist in 24 Stunden ohne deine Antwort, fertiger Zusammenfassung, neuem Beschluss, neuem Briefing und beantworteter Rückfrage *(fertig, 30.11.2026)*
+- Hinweis bei neuer Antwort im Rückkanal an die Person, die gefragt hat, auch bei anonymen Beiträgen (über `feedback_owners`, ohne den Namen preiszugeben) *(fertig, Wunsch von Luca)*
+- In der App als Seite „Benachrichtigungen“ mit Zähler in der Seitenleiste und Glocke auf dem Handy, live ohne Neuladen, „Alle als gelesen markieren“ *(fertig)*
+- Per E-Mail als kurze Nachricht mit Link, abschaltbar je Person *(offen)*
+- Keine Inhalte aus Antworten in der E-Mail, nur Titel und Link *(offen)*
 
-**Umsetzung:** Tabelle `notifications` mit RLS, angelegt per Trigger, Anzeige über Supabase Realtime (`subscribeToChanges()`). E-Mail erst mit Resend und eigener Domain (neuer Dienst, Zeile im Tech-Stack).
+**Umsetzung:** Tabelle `notifications` mit RLS (nur eigene), angelegt per Trigger auf `round_question_asked`, `analyses`, `decisions`, `feedback_replies`, `feedback_briefings` und `round_clarifications`, Fristen per `pg_cron` alle 15 Minuten, gelesene nach 60 Tagen gelöscht, Anzeige über Realtime *(fertig)*. E-Mail erst mit Resend und eigener Domain (neuer Dienst, ADR und Zeile im Tech-Stack).
 
 ### Statusrunden
 

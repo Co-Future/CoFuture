@@ -59,18 +59,15 @@ export const plannedFeatures: PlannedFeature[] = [
   },
   {
     id: "benachrichtigungen",
-    title: "Benachrichtigungen",
-    description: "Hinweise zu neuen Austauschen, Fristen und Beschlüssen, in der App und per E-Mail.",
+    title: "Benachrichtigungen per E-Mail",
+    description: "In der App gibt es sie schon. Als Nächstes kommen sie auf Wunsch auch per E-Mail.",
     phase: "later",
     Icon: Bell,
     functions: [
-      "Hinweis bei neuem Austausch, naher Frist, fertiger Zusammenfassung und neuem Beschluss",
-      "Hinweis bei neuer Antwort im Rückkanal, auch bei anonymen Fragen",
-      "In der App als Liste mit Zähler, live ohne Neuladen",
       "Per E-Mail als kurze Nachricht mit Link, abschaltbar je Person",
       "Keine Inhalte aus Antworten in der E-Mail, nur Titel und Link",
     ],
-    stack: "Tabelle notifications mit RLS, Anzeige über Realtime. E-Mail erst mit Resend und eigener Domain",
+    stack: "Resend mit eigener Domain, ausgelöst aus der Tabelle notifications; neuer Dienst, daher vorher eine ADR",
   },
   {
     id: "statusrunden",

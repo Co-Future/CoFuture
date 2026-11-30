@@ -172,4 +172,14 @@ Fehler: `forbidden` (403), `not_found` (404), `has_replies` (409), `invalid_brie
 - Geschrieben wird nur über `create_feedback()`, `reply_feedback()`, `set_feedback_status()` und `delete_feedback()`; direkte Inserts sind gesperrt.
 - Gelesen wird direkt in der Seite `/app/teams/{teamId}/rueckkanal` (`lib/feedback/load.ts`), live über Realtime.
 
+## Benachrichtigungen
+
+| Methode | Pfad | Body | Antwort | Wer |
+| --- | --- | --- | --- | --- |
+| `POST` | `/api/notifications/read` | `{ "ids"?: uuid[] (1 bis 100) }` | `200 { count }` | jede Person für ihre eigenen; ohne `ids` alle |
+
+- Angelegt werden Benachrichtigungen nur in der Datenbank (Trigger, `pg_cron`), nie von der App. Arten: `round`, `deadline`, `summary`, `decision`, `reply`, `briefing`, `clarification`.
+- RLS: Jede Person sieht nur ihre eigenen. Texte enthalten nur, was sie ohnehin sehen darf (Listentitel nach ADR 014), nie wer geantwortet hat.
+- Gelesen wird direkt in der Seite `/app/benachrichtigungen` und für den Zähler in der Seitenleiste (`lib/notifications/load.ts`), live über Realtime.
+
 Lesen (Organisationen, Teams, Mitglieder, Runden, Antworten) läuft direkt in Server Components über Supabase mit RLS, ohne eigenen Endpunkt.

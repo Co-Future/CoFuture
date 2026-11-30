@@ -189,6 +189,17 @@ Integrationstests legen eigene Wegwerf-Konten an (`cofuture.test+…`) und lösc
 | W4 | Nachfrage unter der Übersicht („Was ist mit der Hotline?“) | Antwort mit eigenen Quellen, Bezug zur ursprünglichen Suche, höchstens 5 Nachfragen | U `knowledge-answer` · I `knowledge-search` · E2E manuell |
 | W5 | KI fällt aus | Hinweis statt Übersicht, Ergebnisse vollständig | manuell |
 
+## 9d. Benachrichtigungen
+
+| ID | Szenario | Erwartung | Abgedeckt |
+| --- | --- | --- | --- |
+| N1 | Neue Runde | Alle Gefragten bekommen eine Benachrichtigung mit Frist, wer gestartet hat nicht; gezielte Fragen nur die Zielpersonen | I `notifications` |
+| N2 | Frist endet in 24 Stunden | Nur wer noch nicht geantwortet hat, genau einmal | I `notifications` |
+| N3 | Antwort im Rückkanal | Die Person, die gefragt hat, auch anonym; nicht bei eigener Antwort; niemand sonst | I `notifications` |
+| N4 | Briefing, Beschluss, Zusammenfassung | Das Team, nicht wer es geschrieben hat, niemand außerhalb | I `notifications` |
+| N5 | Lesen und als gelesen markieren | Nur eigene, öffnen markiert als gelesen, „Alle als gelesen markieren“, keine direkten Inserts | U `routes-notifications` · I `notifications` · E2E manuell |
+| N6 | Zähler live | Neue Benachrichtigung erscheint ohne Neuladen in der Seitenleiste | E2E manuell |
+
 ## 10. Gestaltungsprinzipien
 
 Querschnitt: Diese Szenarien prüfen die nicht verhandelbaren Regeln aus der README.

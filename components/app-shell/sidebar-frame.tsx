@@ -10,7 +10,7 @@ import { Logo } from "@/components/logo";
  * Desktop: fixed sidebar on the left. Mobile: top bar with a menu button that opens the
  * same sidebar as a drawer. Closes on navigation and with Escape.
  */
-export function SidebarFrame({ children }: { children: ReactNode }) {
+export function SidebarFrame({ children, mobileAction }: { children: ReactNode; mobileAction?: ReactNode }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [lastPath, setLastPath] = useState(pathname);
@@ -33,16 +33,19 @@ export function SidebarFrame({ children }: { children: ReactNode }) {
         <Link href="/app" aria-label="CoFuture Übersicht">
           <Logo fontSize={20} />
         </Link>
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-expanded={open}
-          aria-controls="app-sidebar"
-          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md hover:bg-sunken"
-        >
-          <Menu size={20} strokeWidth={1.75} aria-hidden />
-          <span className="sr-only">Menü öffnen</span>
-        </button>
+        <div className="flex items-center gap-1">
+          {mobileAction}
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            aria-expanded={open}
+            aria-controls="app-sidebar"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md hover:bg-sunken"
+          >
+            <Menu size={20} strokeWidth={1.75} aria-hidden />
+            <span className="sr-only">Menü öffnen</span>
+          </button>
+        </div>
       </div>
 
       {open ? <div className="fixed inset-0 z-30 bg-ink/40 lg:hidden" aria-hidden onClick={() => setOpen(false)} /> : null}
