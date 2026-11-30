@@ -1,11 +1,14 @@
 import { Sparkles, TriangleAlert } from "lucide-react";
 import type { createClient } from "@/lib/db/server";
+import { KnowledgeFollowUp } from "@/components/knowledge/knowledge-follow-up";
 import { answerFromHits, type KnowledgeSearch } from "@/lib/knowledge/search";
 
 type Props = {
   supabase: Awaited<ReturnType<typeof createClient>>;
   query: string;
   search: KnowledgeSearch;
+  teamId?: string;
+  teamNames: Record<string, string>;
 };
 
 const card = "flex flex-col gap-4 rounded-lg border border-line bg-card p-4 shadow-card sm:p-6";
@@ -14,7 +17,7 @@ const card = "flex flex-col gap-4 rounded-lg border border-line bg-card p-4 shad
  * AI overview above the results (step 8d), like a search engine: AsyncMeet answers from the best hits,
  * each statement with the numbers of the results it relies on. Streams in after the results.
  */
-export async function KnowledgeOverview({ supabase, query, search }: Props) {
+export async function KnowledgeOverview({ supabase, query, search, teamId, teamNames }: Props) {
   let answer: Awaited<ReturnType<typeof answerFromHits>>;
   try {
     answer = await answerFromHits(supabase, query, search);
@@ -69,8 +72,7 @@ export async function KnowledgeOverview({ supabase, query, search }: Props) {
         </>
       ) : (
         <p className="text-body text-ink-muted">
-          In den besten Ergebnissen steht nichts dazu. AsyncMeet erfindet nichts dazu, schau dir die Ergebnisse unten
-          an.
+          In den besten Ergebnissen steht nichts dazu. AsyncMeet erfindet nichts dazu, schau dir die Ergebnisse unten an.
         </p>
       )}
       <p className="text-body-sm text-ink-muted">
@@ -82,6 +84,12 @@ export async function KnowledgeOverview({ supabase, query, search }: Props) {
           </span>
         ) : null}
       </p>
+      <KnowledgeFollowUp
+        query={query}
+        teamId={teamId}
+        overview={answer.statements.map((s) => s.text).join(" ")}
+        teamNames={teamNames}
+      />
     </section>
   );
 }

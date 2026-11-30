@@ -153,4 +153,15 @@ describe("knowledge search", () => {
     expect(a.consulted.map((h) => h.title)).not.toContain("Vertrauliche Gehaltsfrage");
     expect(a.statements.flatMap((s) => s.sources.map((h) => h.title))).not.toContain("Vertrauliche Gehaltsfrage");
   }, 60_000);
+
+  it("answers a follow-up with the original search as context", async () => {
+    const a = await askKnowledge(lars.client, {
+      organizationId: orgId,
+      question: "Und was gilt am Freitag?",
+      followUp: { context: "Hotline", history: [{ question: "Hotline", answer: "Die Hotline muss erreichbar bleiben." }] },
+    });
+    // The follow-up alone matches nothing about the hotline; the context search brings it in.
+    expect(a.consulted.map((h) => h.title)).toContain("Hotline-Erreichbarkeit sicherstellen");
+    for (const s of a.statements) for (const h of s.sources) expect(a.consulted.map((c) => c.id)).toContain(h.id);
+  }, 60_000);
 });

@@ -127,10 +127,33 @@ export type KnowledgeAnswer = {
  */
 export async function askKnowledge(
   supabase: SupabaseClient<Database>,
-  input: { organizationId: string; question: string; teamId?: string },
+  input: {
+    organizationId: string;
+    question: string;
+    teamId?: string;
+    /** Follow-up (8d): also search for the original query, and give the model the conversation so far. */
+    followUp?: { context: string; history: { question: string; answer: string }[] };
+  },
 ): Promise<KnowledgeAnswer> {
-  const search = await searchKnowledge(supabase, { ...input, query: input.question, limit: ANSWER_SOURCES });
-  return answerFromHits(supabase, input.question, search);
+  const base = { organizationId: input.organizationId, teamId: input.teamId, limit: ANSWER_SOURCES };
+  if (!input.followUp) {
+    const search = await searchKnowledge(supabase, { ...base, query: input.question });
+    return answerFromHits(supabase, input.question, search);
+  }
+  // "Who evaluates that?" alone finds little: search for the follow-up and for the original query, alternating.
+  const [own, context] = await Promise.all([
+    searchKnowledge(supabase, { ...base, query: input.question }),
+    searchKnowledge(supabase, { ...base, query: input.followUp.context }),
+  ]);
+  const merged = new Map<string, KnowledgeHit>();
+  for (let i = 0; i < ANSWER_SOURCES; i++) {
+    for (const hit of [own.hits[i], context.hits[i]]) if (hit && !merged.has(hit.id)) merged.set(hit.id, hit);
+  }
+  const search: KnowledgeSearch = {
+    hits: [...merged.values()].slice(0, ANSWER_SOURCES),
+    mode: own.mode === "hybrid" && context.mode === "hybrid" ? "hybrid" : "text",
+  };
+  return answerFromHits(supabase, input.question, search, input.followUp.history);
 }
 
 /** How many of the best hits AsyncMeet reads for its answer. */
@@ -144,6 +167,7 @@ export async function answerFromHits(
   supabase: SupabaseClient<Database>,
   question: string,
   search: KnowledgeSearch,
+  history?: { question: string; answer: string }[],
 ): Promise<KnowledgeAnswer> {
   const hits = search.hits.slice(0, ANSWER_SOURCES);
   if (hits.length === 0) return { statements: [], consulted: [], mode: search.mode, model: null, promptVersion: null };
@@ -168,7 +192,7 @@ export async function answerFromHits(
     date: h.createdAt.slice(0, 10),
   }));
 
-  const answer = await answerFromKnowledge(question, sources);
+  const answer = await answerFromKnowledge(question, sources, history);
   const byId = new Map(sources.map((s) => [s.id, s.hit]));
   return {
     statements: answer.statements.map((s) => ({ text: s.text, sources: s.sourceIds.map((id) => byId.get(id)!) })),
