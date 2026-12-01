@@ -9,7 +9,6 @@ import {
   Headset,
   ListChecks,
   Mail,
-  Smile,
   type LucideIcon,
 } from "lucide-react";
 
@@ -149,20 +148,6 @@ export const plannedFeatures: PlannedFeature[] = [
       "Landet im Kundenkontakt und wird einem Team zugewiesen",
     ],
     stack: "Öffentlicher Route Handler mit Zod, Tabelle ohne Client-Zugriff, Ratenlimit in Postgres",
-  },
-  {
-    id: "stimmungsbild",
-    title: "Stimmungsbild",
-    description: "Anonymes Bild für das Team als Ganzes. Keine Auswertung einzelner Personen.",
-    phase: "later",
-    Icon: Smile,
-    functions: [
-      "Kurze anonyme Abfrage mit Skala und optionalem Text",
-      "Ergebnis erst ab 5 Antworten sichtbar",
-      "Verlauf über die Zeit für das ganze Team",
-      "Gleiche Sicht für alle, keine Auswertung einzelner Personen",
-    ],
-    stack: "Anonyme Abfrage aus „Anonyme Runden“, pg_cron für Wiederholungen",
   },
   {
     id: "slack-teams",

@@ -1,4 +1,4 @@
-import { ArrowRight, CircleCheck, Clock, Gavel, Lock, MessagesSquare, Plus, Users } from "lucide-react";
+import { ArrowRight, CircleCheck, Clock, Gavel, Lock, MessagesSquare, Plus, Smile, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -36,7 +36,7 @@ async function TeamDetail({ params }: { params: Promise<{ teamId: string }> }) {
   if (!team || !members) notFound();
 
   const isLead = members.some((m) => m.user_id === user.id && m.role === "lead");
-  const [{ data: isGuest }, { data: isOrgOwner }, { data: decisions }, { data: ownReads }, { count: openFeedback }] = await Promise.all([
+  const [{ data: isGuest }, { data: isOrgOwner }, { data: decisions }, { data: ownReads }, { count: openFeedback }, { data: moodCheck }] = await Promise.all([
     supabase.rpc("is_guest_for_team", { p_team_id: team.id }),
     team.organization_id ? supabase.rpc("is_org_admin", { p_org_id: team.organization_id }) : Promise.resolve({ data: false }),
     // RLS: decisions of exchanges you may see.
@@ -48,6 +48,7 @@ async function TeamDetail({ params }: { params: Promise<{ teamId: string }> }) {
     // RLS: only your own read receipts.
     supabase.from("decision_reads").select("decision_id"),
     supabase.from("feedback_threads").select("id", { count: "exact", head: true }).eq("team_id", teamId).eq("status", "open"),
+    supabase.from("mood_checks").select("active").eq("team_id", teamId).maybeSingle(),
   ]);
   const readIds = new Set((ownReads ?? []).map((r) => r.decision_id));
   const canManage = isLead || Boolean(isOrgOwner);
@@ -149,6 +150,23 @@ async function TeamDetail({ params }: { params: Promise<{ teamId: string }> }) {
                   {openFeedback ? `${openFeedback} offen${openFeedback === 1 ? "e Frage" : "e Fragen"}` : "Keine offenen Fragen"}
                 </span>
                 <span className="text-body-sm text-ink-muted">Fragen und Hinweise an die Leitung, auf Wunsch anonym</span>
+              </span>
+              <ArrowRight aria-hidden size={20} strokeWidth={1.75} className="shrink-0" />
+            </Link>
+          </section>
+
+          <section aria-labelledby="mood-heading">
+            <h2 id="mood-heading" className="mb-4 flex items-center gap-2 text-h2">
+              <Smile aria-hidden size={20} strokeWidth={1.75} />
+              Stimmungsbild
+            </h2>
+            <Link
+              href={`/app/teams/${team.id}/stimmungsbild`}
+              className="flex items-center justify-between gap-3 rounded-lg border border-line bg-card p-4 shadow-card hover:border-border-strong"
+            >
+              <span className="flex flex-col gap-1">
+                <span className="text-body font-semibold">{moodCheck?.active ? "Eingeschaltet" : "Ausgeschaltet"}</span>
+                <span className="text-body-sm text-ink-muted">Kurze anonyme Frage mit Skala, Verlauf für das ganze Team</span>
               </span>
               <ArrowRight aria-hidden size={20} strokeWidth={1.75} className="shrink-0" />
             </Link>

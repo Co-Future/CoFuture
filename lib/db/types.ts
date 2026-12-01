@@ -750,6 +750,58 @@ export type Database = {
           },
         ]
       }
+      mood_checks: {
+        Row: {
+          active: boolean
+          cadence: Database["public"]["Enums"]["mood_cadence"]
+          created_by: string | null
+          duration_days: number
+          next_run_at: string | null
+          paused_reason: string | null
+          question: string
+          team_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          cadence?: Database["public"]["Enums"]["mood_cadence"]
+          created_by?: string | null
+          duration_days?: number
+          next_run_at?: string | null
+          paused_reason?: string | null
+          question?: string
+          team_id: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          cadence?: Database["public"]["Enums"]["mood_cadence"]
+          created_by?: string | null
+          duration_days?: number
+          next_run_at?: string | null
+          paused_reason?: string | null
+          question?: string
+          team_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mood_checks_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mood_checks_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: true
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notifications: {
         Row: {
           body: string | null
@@ -1244,6 +1296,7 @@ export type Database = {
           form: Database["public"]["Enums"]["round_form"]
           id: string
           is_anonymous: boolean
+          is_mood_check: boolean
           majority: Database["public"]["Enums"]["majority_rule"] | null
           parent_round_id: string | null
           question: string
@@ -1265,6 +1318,7 @@ export type Database = {
           form?: Database["public"]["Enums"]["round_form"]
           id?: string
           is_anonymous?: boolean
+          is_mood_check?: boolean
           majority?: Database["public"]["Enums"]["majority_rule"] | null
           parent_round_id?: string | null
           question: string
@@ -1285,6 +1339,7 @@ export type Database = {
           form?: Database["public"]["Enums"]["round_form"]
           id?: string
           is_anonymous?: boolean
+          is_mood_check?: boolean
           majority?: Database["public"]["Enums"]["majority_rule"] | null
           parent_round_id?: string | null
           question?: string
@@ -1708,6 +1763,10 @@ export type Database = {
       is_team_member: { Args: { p_team_id: string }; Returns: boolean }
       leads_team: { Args: { p_team_id: string }; Returns: boolean }
       mark_notifications_read: { Args: { p_ids?: string[] }; Returns: number }
+      mood_interval: {
+        Args: { p_cadence: Database["public"]["Enums"]["mood_cadence"] }
+        Returns: string
+      }
       my_organization_invitations: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1815,6 +1874,7 @@ export type Database = {
           question: string
         }[]
       }
+      run_mood_checks: { Args: Record<PropertyKey, never>; Returns: number }
       save_answers: {
         Args: {
           p_answers: Json
@@ -1868,6 +1928,32 @@ export type Database = {
         }
         Returns: undefined
       }
+      set_mood_check: {
+        Args: {
+          p_active: boolean
+          p_cadence: Database["public"]["Enums"]["mood_cadence"]
+          p_duration_days: number
+          p_question: string
+          p_team_id: string
+        }
+        Returns: {
+          active: boolean
+          cadence: Database["public"]["Enums"]["mood_cadence"]
+          created_by: string | null
+          duration_days: number
+          next_run_at: string | null
+          paused_reason: string | null
+          question: string
+          team_id: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "mood_checks"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       set_organization_role: {
         Args: {
           p_org_id: string
@@ -1878,6 +1964,7 @@ export type Database = {
       }
       shares_org_with: { Args: { p_user_id: string }; Returns: boolean }
       shares_team_with: { Args: { p_user_id: string }; Returns: boolean }
+      start_mood_round: { Args: { p_team_id: string }; Returns: string }
       sync_analysis_knowledge: {
         Args: { p_round_id: string }
         Returns: undefined
@@ -1914,6 +2001,7 @@ export type Database = {
       job_status: "pending" | "running" | "done" | "failed"
       knowledge_kind: "overview" | "cluster" | "decision" | "feedback"
       majority_rule: "simple" | "two_thirds" | "unanimous"
+      mood_cadence: "weekly" | "biweekly" | "monthly"
       org_role: "owner" | "member" | "guest"
       response_source: "text" | "voice"
       round_form: "question" | "exchange" | "poll" | "vote"
@@ -2053,6 +2141,7 @@ export const Constants = {
       job_status: ["pending", "running", "done", "failed"],
       knowledge_kind: ["overview", "cluster", "decision", "feedback"],
       majority_rule: ["simple", "two_thirds", "unanimous"],
+      mood_cadence: ["weekly", "biweekly", "monthly"],
       org_role: ["owner", "member", "guest"],
       response_source: ["text", "voice"],
       round_form: ["question", "exchange", "poll", "vote"],
