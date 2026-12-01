@@ -1297,6 +1297,7 @@ export type Database = {
           id: string
           is_anonymous: boolean
           is_mood_check: boolean
+          is_status_round: boolean
           majority: Database["public"]["Enums"]["majority_rule"] | null
           parent_round_id: string | null
           question: string
@@ -1319,6 +1320,7 @@ export type Database = {
           id?: string
           is_anonymous?: boolean
           is_mood_check?: boolean
+          is_status_round?: boolean
           majority?: Database["public"]["Enums"]["majority_rule"] | null
           parent_round_id?: string | null
           question: string
@@ -1340,6 +1342,7 @@ export type Database = {
           id?: string
           is_anonymous?: boolean
           is_mood_check?: boolean
+          is_status_round?: boolean
           majority?: Database["public"]["Enums"]["majority_rule"] | null
           parent_round_id?: string | null
           question?: string
@@ -1368,6 +1371,100 @@ export type Database = {
             columns: ["team_id"]
             isOneToOne: false
             referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      status_checks: {
+        Row: {
+          active: boolean
+          created_by: string | null
+          duration_hours: number
+          next_run_at: string | null
+          paused_reason: string | null
+          questions: string[]
+          start_time: string
+          team_id: string
+          updated_at: string
+          weekday: number
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_by?: string | null
+          duration_hours?: number
+          next_run_at?: string | null
+          paused_reason?: string | null
+          questions?: string[]
+          start_time?: string
+          team_id: string
+          updated_at?: string
+          weekday?: number
+        }
+        Update: {
+          active?: boolean
+          created_by?: string | null
+          duration_hours?: number
+          next_run_at?: string | null
+          paused_reason?: string | null
+          questions?: string[]
+          start_time?: string
+          team_id?: string
+          updated_at?: string
+          weekday?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "status_checks_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "status_checks_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: true
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      status_reports: {
+        Row: {
+          blockers: NonNullable<Json>
+          created_at: string
+          model: string | null
+          progress: NonNullable<Json>
+          prompt_version: string | null
+          round_id: string
+          tasks: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          blockers?: NonNullable<Json>
+          created_at?: string
+          model?: string | null
+          progress?: NonNullable<Json>
+          prompt_version?: string | null
+          round_id: string
+          tasks?: NonNullable<Json>
+        }
+        Update: {
+          blockers?: NonNullable<Json>
+          created_at?: string
+          model?: string | null
+          progress?: NonNullable<Json>
+          prompt_version?: string | null
+          round_id?: string
+          tasks?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "status_reports_round_id_fkey"
+            columns: ["round_id"]
+            isOneToOne: true
+            referencedRelation: "rounds"
             referencedColumns: ["id"]
           },
         ]
@@ -1875,6 +1972,7 @@ export type Database = {
         }[]
       }
       run_mood_checks: { Args: Record<PropertyKey, never>; Returns: number }
+      run_status_checks: { Args: Record<PropertyKey, never>; Returns: number }
       save_answers: {
         Args: {
           p_answers: Json
@@ -1962,9 +2060,43 @@ export type Database = {
         }
         Returns: undefined
       }
+      set_status_check: {
+        Args: {
+          p_active: boolean
+          p_duration_hours: number
+          p_questions: string[]
+          p_start_now?: boolean
+          p_start_time: string
+          p_team_id: string
+          p_weekday: number
+        }
+        Returns: {
+          active: boolean
+          created_by: string | null
+          duration_hours: number
+          next_run_at: string | null
+          paused_reason: string | null
+          questions: string[]
+          start_time: string
+          team_id: string
+          updated_at: string
+          weekday: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "status_checks"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       shares_org_with: { Args: { p_user_id: string }; Returns: boolean }
       shares_team_with: { Args: { p_user_id: string }; Returns: boolean }
       start_mood_round: { Args: { p_team_id: string }; Returns: string }
+      start_status_round: { Args: { p_team_id: string }; Returns: string }
+      status_next_run: {
+        Args: { p_after: string; p_time: string; p_weekday: number }
+        Returns: string
+      }
       sync_analysis_knowledge: {
         Args: { p_round_id: string }
         Returns: undefined
