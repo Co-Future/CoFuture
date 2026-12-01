@@ -193,6 +193,8 @@ Integrationstests legen eigene Wegwerf-Konten an (`cofuture.test+…`) und lösc
 | W3 | Inhalte, die man im Original nicht sehen darf | Weder in Ergebnissen noch in der Übersicht | I `knowledge-search` |
 | W4 | Nachfrage unter der Übersicht („Was ist mit der Hotline?“) | Antwort mit eigenen Quellen, Bezug zur ursprünglichen Suche, höchstens 5 Nachfragen | U `knowledge-answer` · I `knowledge-search` · E2E manuell |
 | W5 | KI fällt aus | Hinweis statt Übersicht, Ergebnisse vollständig | manuell |
+| W6 | Dieselbe Suche noch einmal (Neuladen, Zurück) | Gespeicherte Antwort, kein Modellaufruf; ändert sich eine Quelle, neue Antwort | U `ai-budget` · I `knowledge-search` |
+| W7 | Mehr als 10 KI-Aufrufe in einer Minute | Hinweis statt Übersicht, API `429 rate_limited` mit `Retry-After`; gespeicherte Antworten gehen weiter | U `routes-feedback` · I `knowledge-search` |
 
 ## 9d. Benachrichtigungen
 

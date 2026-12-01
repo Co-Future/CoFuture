@@ -199,6 +199,7 @@ erDiagram
 | `feedback_briefings` | Briefings der Leitung, Rückfragen dazu sind Beiträge mit `briefing_id` |
 | `feedback_bundles` | ein Ergebnis je Team: ähnliche offene Beiträge, von AsyncMeet zu Themen gebündelt, mit den Ids der Beiträge |
 | `notifications` | Benachrichtigungen je Person, nur für sie sichtbar, angelegt per Trigger und `pg_cron` (Fristen), ohne Doppelte (`user_id`, `kind`, `ref_id`). Zusammenfassung nur für Personen mit Zugriff auf die Runde (`person_can_see_round()`, gleiche Regeln wie `can_see_round()`, nur zusammen ändern), Beschluss nur für Personen, die ihn sehen dürfen (`decision_visible_to()`), nie mit Beschlusstext |
+| `ai_answer_cache`, `ai_usage` | Zwischenspeicher für Antworten aus dem Wissen und Zählung der KI-Aufrufe je Person. Nur für den Server (RLS ohne Policies, Zugriff mit dem Secret Key aus `lib/ai/budget.ts`) |
 | `knowledge_items` | Wissensspeicher: Zusammenfassungen, Cluster, Beschlüsse und beantwortete Beiträge aus dem Rückkanal mit Volltext-Index und Vektor, Sichtbarkeit wie das Original ([ADR 013](adr/013-wissensspeicher.md)) |
 
 ## Regeln im Code
@@ -246,6 +247,7 @@ Größere Änderungen an der Architektur, neueste oben. Kleinere stehen nur im [
 
 | Datum | Version | Änderung | ADR / PR |
 | --- | --- | --- | --- |
+| 01.12.2026 | – | Limit und Zwischenspeicher für KI-Aufrufe: Tabellen `ai_answer_cache` und `ai_usage`, `pg_cron`-Job `purge-ai-budget` | dieser PR |
 | 30.11.2026 | – | Benachrichtigungen abgesichert: `person_can_see_round()` prüft die Empfänger bei der Zusammenfassung, `decision_visible_to()` beim Beschluss, kein Beschlusstext in `notifications` | dieser PR |
 | 30.11.2026 | – | Benachrichtigungen: Tabelle `notifications`, Trigger auf Runden, Zusammenfassungen, Beschlüssen, Rückkanal und Rückfragen, `pg_cron`-Jobs `notify-deadlines` und `purge-notifications`, Realtime | dieser PR |
 | 30.11.2026 | – | Rückkanal im Wissensspeicher (9c): Art `feedback`, `knowledge_items.feedback_thread_id`, Trigger auf `feedback_threads` und `feedback_replies`, `search_knowledge()` liefert die Beitrags-Id | [013](adr/013-wissensspeicher.md), dieser PR |

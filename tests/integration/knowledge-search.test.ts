@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { createAdminClient } from "@/lib/db/admin";
 import { runEmbedJobs } from "@/lib/jobs/embed";
+import { AI_LIMITS, AiRateLimitError } from "@/lib/ai/budget";
 import { askKnowledge, searchKnowledge } from "@/lib/knowledge/search";
 import { setUpTeam, signUp, startExchange, type TestUser } from "./helpers";
 
@@ -164,4 +165,28 @@ describe("knowledge search", () => {
     expect(a.consulted.map((h) => h.title)).toContain("Hotline-Erreichbarkeit sicherstellen");
     for (const s of a.statements) for (const h of s.sources) expect(a.consulted.map((c) => c.id)).toContain(h.id);
   }, 60_000);
+
+  it("reuses a cached answer for the same sources and limits model calls per person", async () => {
+    const input = { organizationId: orgId, question: "Was gilt für die Hotline?" };
+    const first = await askKnowledge(lars.client, input);
+    const t0 = Date.now();
+    const second = await askKnowledge(lars.client, input);
+    expect(second.statements).toEqual(first.statements);
+    expect(Date.now() - t0).toBeLessThan(3_000); // no model call
+
+    const admin = createAdminClient();
+    await admin.from("ai_usage").insert(Array.from({ length: AI_LIMITS.knowledge }, () => ({ user_id: lars.userId, kind: "knowledge" })));
+    await expect(
+      askKnowledge(lars.client, {
+        ...input,
+        userId: lars.userId,
+        // Same sources, different conversation: a new cache key, so it needs a model call.
+        followUp: { context: "Hotline", history: [{ question: "Hotline", answer: `Stand ${Date.now()}` }] },
+      }),
+    ).rejects.toBeInstanceOf(AiRateLimitError);
+    // A cached answer still works when the limit is used up.
+    const cached = await askKnowledge(lars.client, { ...input, userId: lars.userId });
+    expect(cached.statements).toEqual(first.statements);
+    await admin.from("ai_usage").delete().eq("user_id", lars.userId);
+  }, 90_000);
 });

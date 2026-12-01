@@ -124,7 +124,7 @@ Regeln in der Datenbank:
 
 - `decide_round()` schreibt den Beschluss und setzt die Runde in einem Schritt auf `decided`. Ohne Beschluss lässt sich `decided` nicht setzen.
 - Ein Beschluss pro Runde. Beschlüsse lassen sich nicht ändern oder löschen, damit sie nachvollziehbar bleiben.
-- **Vorschläge:** AsyncMeet schlägt aus Zusammenfassung und Themengruppen (mit Gewichtung, vom Code gezählt) bis zu zwei Beschlüsse vor. Jeder Vorschlag hat `clusterRefs`, ohne gültige Themengruppe wird er verworfen. Gespeichert wird nichts: Erst `POST …/decision` mit dem (geänderten) Text hält den Beschluss fest. Fehler `no_summary` (409), `proposal_failed` (503).
+- **Vorschläge:** AsyncMeet schlägt aus Zusammenfassung und Themengruppen (mit Gewichtung, vom Code gezählt) bis zu zwei Beschlüsse vor. Jeder Vorschlag hat `clusterRefs`, ohne gültige Themengruppe wird er verworfen. Gespeichert wird nichts: Erst `POST …/decision` mit dem (geänderten) Text hält den Beschluss fest. Fehler `no_summary` (409), `rate_limited` (429), `proposal_failed` (503).
 - **Einsprechen:** Der Transkriptions-Job (`purpose: decision`) teilt den Text in `result.structured.decision = { body, rationale }`. An das Modell geht nur das Transkript.
 - `cluster_refs` sind die Positionen der Cluster in `analyses.map.clusters`, auf die sich die Begründung stützt.
 - Den Beschluss sieht nur, wer alle Fragen der Runde sieht (`can_see_decision()`, auch für Realtime und den Wissensspeicher). Ohne gezielte Fragen ist das das ganze Team. Beschluss, Vorschlag und Diktat brauchen dasselbe Recht. Ohne dieses Recht antworten Beschluss und Vorschlag mit `hidden_questions` (403), das Diktat mit `forbidden` (403). Lesebestätigungen sieht jede Person nur für sich; `decision_read_count()` liefert nur Zahlen („3 von 5 gelesen“), nie Namen, und zählt nur Personen, die den Beschluss sehen dürfen.
@@ -142,7 +142,7 @@ Zusammenfassungen, Themengruppen und Beschlüsse, durchsuchbar über die ganze a
 - `mode` ist `hybrid` (Stichwort und Bedeutung) oder `text`, wenn Gemini für die Suchanfrage nicht erreichbar war.
 - Jeder Treffer: `kind` (`overview`, `cluster`, `decision`, `feedback` für beantwortete Beiträge aus dem Rückkanal), `clusterKind`, `title`, `question`, `snippet` (Fundstellen als `[[…]]` markiert), `roundId` (bei `feedback` leer), `feedbackThreadId`, `questionId`, `teamId`, `createdAt`, `matchedText`, `matchedMeaning`.
 - In der Datenbank: `search_knowledge()` mit den Rechten der Person (`security invoker`), Volltext (`german`) und Vektorsuche, zusammengeführt per Reciprocal Rank Fusion. Treffer nach Bedeutung erst ab einer Ähnlichkeit von 0,65.
-- **Frage mit Belegen:** sucht die 8 besten Treffer und lässt AsyncMeet nur daraus antworten (`lib/ai/knowledge-answer.ts`, Prompt `prompts/v1/knowledge-answer.ts`). Jede Aussage in `statements` hat `sources` (Treffer aus `consulted`), Aussagen ohne gültige Quelle werden verworfen. Ohne Treffer ruft die App kein Modell auf, `statements` ist dann leer. Fehler `answer_failed` (503), wenn alle KI-Anbieter ausfallen.
+- **Frage mit Belegen:** sucht die 8 besten Treffer und lässt AsyncMeet nur daraus antworten (`lib/ai/knowledge-answer.ts`, Prompt `prompts/v1/knowledge-answer.ts`). Jede Aussage in `statements` hat `sources` (Treffer aus `consulted`), Aussagen ohne gültige Quelle werden verworfen. Ohne Treffer ruft die App kein Modell auf, `statements` ist dann leer. Fehler `answer_failed` (503), wenn alle KI-Anbieter ausfallen, `rate_limited` (429), wenn das Limit erreicht ist. Gleiche Eingabe mit genau denselben Quellen liefert die gespeicherte Antwort ohne Modellaufruf.
 - **Übersicht auf der Seite „Wissen“ (8d):** Die Seite sucht einmal und gibt die 8 besten Ergebnisse an AsyncMeet (`answerFromHits()`), so stimmen die Zahlen in der Übersicht mit den Positionen in der Ergebnisliste überein. Prompt `prompts/v2/knowledge-answer.ts` (`knowledge-v2`) für Fragen und Suchbegriffe; `POST /api/knowledge/ask` nutzt denselben Prompt.
 - **Nachfragen (8d):** `followUp.context` ist die ursprüngliche Suche, `history` das bisherige Gespräch (höchstens 6 Einträge, also 5 Nachfragen). Die App sucht nach der Nachfrage und nach der ursprünglichen Suche und nimmt abwechselnd die besten 8 Ergebnisse. Das Gespräch geht als Kontext an AsyncMeet, Belege kommen nur aus dem Wissensspeicher. Gespeichert wird nichts.
 - Die Seite `/app/wissen` nutzt dieselben Funktionen direkt (`lib/knowledge/search.ts`).
@@ -162,7 +162,7 @@ Fragen und Hinweise an die Leitung und das ganze Team. Alle im Team sehen Beitr�
 | `DELETE` | `/api/briefings/{briefingId}` | – | `204` | wer das Briefing schrieb, Owner der Organisation; Rückfragen bleiben |
 | `POST` | `/api/teams/{teamId}/feedback/bundle` | – | `200 { groups, threadCount }` | Teammitglieder, keine Gäste |
 
-Fehler: `forbidden` (403), `not_found` (404), `has_replies` (409), `invalid_briefing` (400, Briefing aus einem anderen Team), `bundle_failed` (503, alle KI-Anbieter ausgefallen).
+Fehler: `forbidden` (403), `not_found` (404), `has_replies` (409), `invalid_briefing` (400, Briefing aus einem anderen Team), `rate_limited` (429), `bundle_failed` (503, alle KI-Anbieter ausgefallen).
 
 - **Rückfrage zu einem Briefing:** `POST /api/teams/{teamId}/feedback` mit `briefingId`.
 - **Bündeln:** liest bis zu 60 offene Beiträge des Teams, an die KI gehen nur Art und Text (`lib/ai/feedback-bundle.ts`, Prompt `prompts/v1/feedback-bundle.ts`). Jedes Thema braucht mindestens zwei gültige Beiträge, jeder Beitrag steht in höchstens einem Thema. Das Ergebnis speichert `save_feedback_bundle()` in `feedback_bundles`, je Team eins, für alle gleich. Bei weniger als zwei offenen Beiträgen ruft die App kein Modell auf.
@@ -171,6 +171,10 @@ Fehler: `forbidden` (403), `not_found` (404), `has_replies` (409), `invalid_brie
 - Antworten erscheinen immer mit Anzeigenamen. Antworten von Teamleitungen markiert die Seite mit „Leitung“.
 - Geschrieben wird nur über `create_feedback()`, `reply_feedback()`, `set_feedback_status()` und `delete_feedback()`; direkte Inserts sind gesperrt.
 - Gelesen wird direkt in der Seite `/app/teams/{teamId}/rueckkanal` (`lib/feedback/load.ts`), live über Realtime.
+
+## Limit für KI-Aufrufe
+
+Aufrufe, auf die jemand wartet, haben ein Limit je Person und Minute (`lib/ai/budget.ts`): Übersicht und Nachfragen im Wissen 10, Bündeln im Rückkanal 3, Beschlussvorschläge 5. Gezählt werden nur echte Modellaufrufe, gespeicherte Antworten nicht. Ist das Limit erreicht, antwortet die API mit `429 rate_limited` und `Retry-After: 60`. Die Seite „Wissen“ zeigt dann statt der Übersicht einen Hinweis, die Ergebnisse bleiben vollständig.
 
 ## Benachrichtigungen
 

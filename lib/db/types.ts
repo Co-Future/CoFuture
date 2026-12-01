@@ -14,6 +14,55 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_answer_cache: {
+        Row: {
+          created_at: string
+          key: string
+          payload: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          key: string
+          payload: NonNullable<Json>
+        }
+        Update: {
+          created_at?: string
+          key?: string
+          payload?: NonNullable<Json>
+        }
+        Relationships: []
+      }
+      ai_usage: {
+        Row: {
+          created_at: string
+          id: number
+          kind: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: never
+          kind: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: never
+          kind?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_usage_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       analyses: {
         Row: {
           covered_count: number
@@ -21,20 +70,21 @@ export type Database = {
           duration_ms: number | null
           id: string
           job_id: string | null
-          map: Json
+          map: NonNullable<Json>
           model: string
           prompt_version: string
           provider: string
           response_count: number
           round_id: string
         }
+        ComputedFields: never
         Insert: {
           covered_count: number
           created_at?: string
           duration_ms?: number | null
           id?: string
           job_id?: string | null
-          map: Json
+          map: NonNullable<Json>
           model: string
           prompt_version: string
           provider: string
@@ -47,7 +97,7 @@ export type Database = {
           duration_ms?: number | null
           id?: string
           job_id?: string | null
-          map?: Json
+          map?: NonNullable<Json>
           model?: string
           prompt_version?: string
           provider?: string
@@ -75,17 +125,18 @@ export type Database = {
         Row: {
           created_at: string
           job_id: string
-          raw: Json
+          raw: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           job_id: string
-          raw: Json
+          raw: NonNullable<Json>
         }
         Update: {
           created_at?: string
           job_id?: string
-          raw?: Json
+          raw?: NonNullable<Json>
         }
         Relationships: [
           {
@@ -106,13 +157,14 @@ export type Database = {
           id: string
           kind: Database["public"]["Enums"]["job_kind"]
           locked_at: string | null
-          payload: Json
+          payload: NonNullable<Json>
           result: Json | null
           round_id: string | null
           status: Database["public"]["Enums"]["job_status"]
           team_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           created_at?: string
@@ -121,7 +173,7 @@ export type Database = {
           id?: string
           kind: Database["public"]["Enums"]["job_kind"]
           locked_at?: string | null
-          payload?: Json
+          payload?: NonNullable<Json>
           result?: Json | null
           round_id?: string | null
           status?: Database["public"]["Enums"]["job_status"]
@@ -136,7 +188,7 @@ export type Database = {
           id?: string
           kind?: Database["public"]["Enums"]["job_kind"]
           locked_at?: string | null
-          payload?: Json
+          payload?: NonNullable<Json>
           result?: Json | null
           round_id?: string | null
           status?: Database["public"]["Enums"]["job_status"]
@@ -173,6 +225,7 @@ export type Database = {
           read_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           decision_id: string
           read_at?: string
@@ -219,6 +272,7 @@ export type Database = {
           votes_no: number | null
           votes_yes: number | null
         }
+        ComputedFields: never
         Insert: {
           answered_count?: number | null
           asked_count?: number | null
@@ -288,6 +342,7 @@ export type Database = {
           team_id: string
           title: string
         }
+        ComputedFields: never
         Insert: {
           author_id?: string | null
           body: string
@@ -324,16 +379,17 @@ export type Database = {
       feedback_bundles: {
         Row: {
           created_at: string
-          groups: Json
+          groups: NonNullable<Json>
           model: string | null
           prompt_version: string | null
           provider: string | null
           team_id: string
           thread_count: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
-          groups?: Json
+          groups?: NonNullable<Json>
           model?: string | null
           prompt_version?: string | null
           provider?: string | null
@@ -342,7 +398,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
-          groups?: Json
+          groups?: NonNullable<Json>
           model?: string | null
           prompt_version?: string | null
           provider?: string | null
@@ -364,6 +420,7 @@ export type Database = {
           thread_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           thread_id: string
           user_id: string
@@ -397,6 +454,7 @@ export type Database = {
           id: string
           thread_id: string
         }
+        ComputedFields: never
         Insert: {
           author_id?: string | null
           body: string
@@ -440,6 +498,7 @@ export type Database = {
           status: Database["public"]["Enums"]["feedback_status"]
           team_id: string
         }
+        ComputedFields: never
         Insert: {
           answered_at?: string | null
           author_id?: string | null
@@ -497,6 +556,7 @@ export type Database = {
           used_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -563,6 +623,7 @@ export type Database = {
           team_id: string
           title: string
         }
+        ComputedFields: never
         Insert: {
           cluster_index?: number | null
           cluster_kind?: string | null
@@ -580,7 +641,7 @@ export type Database = {
           question: string
           question_id?: string | null
           round_id?: string | null
-          search?: unknown
+          search?: never
           team_id: string
           title: string
         }
@@ -601,7 +662,7 @@ export type Database = {
           question?: string
           question_id?: string | null
           round_id?: string | null
-          search?: unknown
+          search?: never
           team_id?: string
           title?: string
         }
@@ -663,6 +724,7 @@ export type Database = {
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           created_at?: string
@@ -714,6 +776,7 @@ export type Database = {
           team_ids: string[]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -764,6 +827,7 @@ export type Database = {
           role: Database["public"]["Enums"]["org_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           joined_at?: string
           managed?: boolean
@@ -802,6 +866,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -830,6 +895,7 @@ export type Database = {
           display_name: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_name: string
@@ -852,6 +918,7 @@ export type Database = {
           response_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           choice?: number[] | null
@@ -905,6 +972,7 @@ export type Database = {
           source: Database["public"]["Enums"]["response_source"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           author_id?: string
           body: string
@@ -954,6 +1022,7 @@ export type Database = {
           question_id: string | null
           round_id: string
         }
+        ComputedFields: never
         Insert: {
           answer?: string | null
           answered_at?: string | null
@@ -1012,6 +1081,7 @@ export type Database = {
           question_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           question_id: string
           user_id: string
@@ -1042,6 +1112,7 @@ export type Database = {
           question_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           question_id: string
           user_id: string
@@ -1082,6 +1153,7 @@ export type Database = {
           round_id: string
           targeted: boolean
         }
+        ComputedFields: never
         Insert: {
           answer_type?: Database["public"]["Enums"]["answer_type"]
           answered_count?: number | null
@@ -1140,6 +1212,7 @@ export type Database = {
           team_id: string
           vote_accepted: boolean | null
         }
+        ComputedFields: never
         Insert: {
           anonymous?: boolean
           answered_count?: number | null
@@ -1210,6 +1283,7 @@ export type Database = {
           team_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           joined_at?: string
           role?: Database["public"]["Enums"]["team_role"]
@@ -1249,6 +1323,7 @@ export type Database = {
           name: string
           organization_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -1296,6 +1371,7 @@ export type Database = {
           source: Database["public"]["Enums"]["response_source"] | null
           updated_at: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "response_answers_question_id_fkey"
@@ -1325,6 +1401,7 @@ export type Database = {
           question_id: string | null
           round_id: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "round_clarifications_question_id_fkey"
@@ -1354,6 +1431,7 @@ export type Database = {
           source: Database["public"]["Enums"]["response_source"] | null
           updated_at: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "responses_round_id_fkey"
@@ -1407,7 +1485,7 @@ export type Database = {
           id: string
           kind: Database["public"]["Enums"]["job_kind"]
           locked_at: string | null
-          payload: Json
+          payload: NonNullable<Json>
           result: Json | null
           round_id: string | null
           status: Database["public"]["Enums"]["job_status"]
@@ -1431,7 +1509,10 @@ export type Database = {
           title: string
         }[]
       }
-      close_expired_rounds: { Args: never; Returns: number }
+      close_expired_rounds: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       create_briefing: {
         Args: { p_body: string; p_team_id: string; p_title: string }
         Returns: string
@@ -1573,7 +1654,7 @@ export type Database = {
       leads_team: { Args: { p_team_id: string }; Returns: boolean }
       mark_notifications_read: { Args: { p_ids?: string[] }; Returns: number }
       my_organization_invitations: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           created_at: string
           id: string
@@ -1584,7 +1665,7 @@ export type Database = {
           team_names: string[]
         }[]
       }
-      my_waiting_rounds: { Args: never; Returns: string[] }
+      my_waiting_rounds: { Args: Record<PropertyKey, never>; Returns: string[] }
       notify: {
         Args: {
           p_body: string
@@ -1597,7 +1678,7 @@ export type Database = {
         }
         Returns: undefined
       }
-      notify_deadlines: { Args: never; Returns: number }
+      notify_deadlines: { Args: Record<PropertyKey, never>; Returns: number }
       organization_invitations_list: {
         Args: { p_org_id: string }
         Returns: {
@@ -1626,7 +1707,11 @@ export type Database = {
         Args: { p_round_id: string; p_user_id: string }
         Returns: boolean
       }
-      purge_notifications: { Args: never; Returns: undefined }
+      purge_ai_budget: { Args: Record<PropertyKey, never>; Returns: undefined }
+      purge_notifications: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       purge_test_users: {
         Args: { p_older_than?: string; p_run?: string }
         Returns: number

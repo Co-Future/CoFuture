@@ -5,6 +5,10 @@ const state = vi.hoisted(() => ({ client: null as unknown, after: [] as (() => u
 vi.mock("@/lib/db/server", () => ({ createClient: async () => state.client }));
 vi.mock("next/server", () => ({ after: (task: () => unknown) => state.after.push(task) }));
 vi.mock("@/lib/jobs/embed", () => ({ runEmbedJobs: vi.fn(async () => ({ processed: 0, done: 0, failed: 0 })) }));
+vi.mock("@/lib/ai/budget", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/ai/budget")>("@/lib/ai/budget");
+  return { ...actual, takeAiQuota: vi.fn(async () => undefined) };
+});
 vi.mock("@/lib/ai/feedback-bundle", () => ({
   MAX_BUNDLE_POSTS: 60,
   bundleFeedback: vi.fn(async () => ({
@@ -21,6 +25,7 @@ import { DELETE as deleteThread, PATCH as patchThread } from "@/app/api/feedback
 import { POST as postBundle } from "@/app/api/teams/[teamId]/feedback/bundle/route";
 import { POST as postBriefing } from "@/app/api/teams/[teamId]/briefings/route";
 import { DELETE as deleteBriefing } from "@/app/api/briefings/[briefingId]/route";
+import { AiRateLimitError, takeAiQuota } from "@/lib/ai/budget";
 import { bundleFeedback } from "@/lib/ai/feedback-bundle";
 
 const THREAD = "99999999-9999-4999-8999-999999999999";
@@ -194,6 +199,21 @@ describe("briefings and bundles", () => {
     setClient(fakeClient({ tables: { teams: [{ data: { id: TEAM } }] }, rpc: { is_guest_for_team: [{ data: true }] } }));
     const guest = await postBundle(new Request("http://localhost", { method: "POST" }), params({ teamId: TEAM }));
     expect(guest.status).toBe(403);
+  });
+
+  it("answers 429 with Retry-After when the person used up their AI calls", async () => {
+    vi.mocked(takeAiQuota).mockRejectedValueOnce(new AiRateLimitError("bundle"));
+    setClient(
+      fakeClient({
+        tables: { teams: [{ data: { id: TEAM } }], feedback_threads: [{ data: [{ id: "a", kind: "hint", body: "x" }, { id: "b", kind: "hint", body: "y" }] }] },
+        rpc: { is_guest_for_team: [{ data: false }] },
+      }),
+    );
+    const res = await postBundle(new Request("http://localhost", { method: "POST" }), params({ teamId: TEAM }));
+    expect(res.status).toBe(429);
+    expect(res.headers.get("Retry-After")).toBe("60");
+    expect(await errorCode(res)).toBe("rate_limited");
+    expect(bundleFeedback).not.toHaveBeenCalled();
   });
 
   it("answers 503 when every AI provider fails", async () => {

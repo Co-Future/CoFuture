@@ -1,4 +1,5 @@
-import { apiError, readJson, requireUserId } from "@/lib/api/respond";
+import { aiLimitReached, apiError, readJson, requireUserId } from "@/lib/api/respond";
+import { AiRateLimitError } from "@/lib/ai/budget";
 import { createClient } from "@/lib/db/server";
 import { askKnowledge } from "@/lib/knowledge/search";
 import { getCurrentOrganization } from "@/lib/organizations/current";
@@ -29,9 +30,11 @@ export async function POST(request: Request) {
       question: body.data.question,
       teamId: body.data.team,
       followUp: body.data.followUp,
+      userId: auth.userId,
     });
     return Response.json(answer);
   } catch (error) {
+    if (error instanceof AiRateLimitError) return aiLimitReached();
     console.error("knowledge answer failed", String(error));
     return apiError(
       503,

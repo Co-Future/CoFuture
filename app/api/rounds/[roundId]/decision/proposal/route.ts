@@ -1,4 +1,5 @@
-import { apiError, requireUserId } from "@/lib/api/respond";
+import { aiLimitReached, apiError, requireUserId } from "@/lib/api/respond";
+import { AiRateLimitError, takeAiQuota } from "@/lib/ai/budget";
 import { proposeDecision } from "@/lib/ai/decision";
 import { createClient } from "@/lib/db/server";
 import { loadDecisionContext } from "@/lib/decisions/context";
@@ -25,9 +26,11 @@ export async function POST(_request: Request, ctx: RouteContext<"/api/rounds/[ro
   if (context.groups.length === 0) return Response.json({ proposals: [], model: null, promptVersion: null });
 
   try {
+    await takeAiQuota(auth.userId, "proposal");
     const result = await proposeDecision({ questions: context.questions, groups: context.groups });
     return Response.json(result);
   } catch (error) {
+    if (error instanceof AiRateLimitError) return aiLimitReached();
     console.error("decision proposal failed", String(error));
     return apiError(
       503,

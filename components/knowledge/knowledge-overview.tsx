@@ -1,6 +1,7 @@
 import { Sparkles, TriangleAlert } from "lucide-react";
 import type { createClient } from "@/lib/db/server";
 import { KnowledgeFollowUp } from "@/components/knowledge/knowledge-follow-up";
+import { AiRateLimitError } from "@/lib/ai/budget";
 import { answerFromHits, type KnowledgeSearch } from "@/lib/knowledge/search";
 
 type Props = {
@@ -9,6 +10,8 @@ type Props = {
   search: KnowledgeSearch;
   teamId?: string;
   teamNames: Record<string, string>;
+  /** Who searches, for the AI limit. */
+  userId: string;
 };
 
 const card = "flex flex-col gap-4 rounded-lg border border-line bg-card p-4 shadow-card sm:p-6";
@@ -17,15 +20,17 @@ const card = "flex flex-col gap-4 rounded-lg border border-line bg-card p-4 shad
  * AI overview above the results (step 8d), like a search engine: AsyncMeet answers from the best hits,
  * each statement with the numbers of the results it relies on. Streams in after the results.
  */
-export async function KnowledgeOverview({ supabase, query, search, teamId, teamNames }: Props) {
+export async function KnowledgeOverview({ supabase, query, search, teamId, teamNames, userId }: Props) {
   let answer: Awaited<ReturnType<typeof answerFromHits>>;
   try {
-    answer = await answerFromHits(supabase, query, search);
-  } catch {
+    answer = await answerFromHits(supabase, query, search, undefined, userId);
+  } catch (error) {
     return (
       <p role="status" className="flex items-start gap-2 rounded-lg border border-line bg-card p-4 text-body text-ink-muted">
         <TriangleAlert size={20} strokeWidth={1.75} aria-hidden className="mt-0.5 shrink-0" />
-        AsyncMeet ist gerade ausgelastet, deshalb gibt es diesmal keine Übersicht. Die Ergebnisse unten sind vollständig.
+        {error instanceof AiRateLimitError
+          ? "Du hast gerade viele Fragen an AsyncMeet gestellt, deshalb gibt es diesmal keine Übersicht. In einer Minute geht es wieder. Die Ergebnisse unten sind vollständig."
+          : "AsyncMeet ist gerade ausgelastet, deshalb gibt es diesmal keine Übersicht. Die Ergebnisse unten sind vollständig."}
       </p>
     );
   }
