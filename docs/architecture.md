@@ -86,6 +86,9 @@ sequenceDiagram
 
   Note over S: Frist vorbei (pg_cron) oder Runde schließen
   S->>S: rounds.status = closed, freeze_round_result() speichert die Zahlen, Trigger legt analysis_jobs (analyze) an
+  opt Anonyme Runde (10b)
+    S->>S: anonymize_round(): Antworten nach anonymous_answers (A01 … je Frage), responses und Transkriptions-Jobs löschen
+  end
   L->>N: Rundenseite öffnen, POST /api/rounds/{id}/analysis
   N-)J: lib/jobs/analyze.ts
   J->>K: Perspektivenkarte je Frage (nur Pseudonyme und Texte)
@@ -113,6 +116,8 @@ sequenceDiagram
 | Frage | Antworten sind sofort für die Beteiligten sichtbar, keine Auswertung, kein Beschluss |
 | Abfrage | `save_answers()` prüft die Auswahl, beim Schließen zählt die Datenbank, kein KI-Schritt |
 | Abstimmung | wie Abfrage, dazu entscheidet `vote_is_accepted()` nach Mehrheitsregel und Mindestbeteiligung. `decide_round()` übernimmt den abgestimmten Text |
+
+**Anonyme Runden (10b):** Austausch, Abfrage und Abstimmung mit `rounds.is_anonymous`. Beim Schließen löscht `anonymize_round()` die Zuordnung zu Personen. Gelesen wird nur über `anonymous_round_answers()`, ab 5 Teilnehmenden und 5 Antworten je Frage. Darunter gibt es keine Zahlen, keine Auswertung und keinen Beschluss ([ADR 014](adr/014-formen-anonyme-runden.md#umsetzung-10b)).
 
 ## Hintergrundjobs
 
@@ -174,6 +179,7 @@ erDiagram
   rounds ||--o{ responses : hat
   responses ||--o{ response_answers : "je Frage"
   round_questions ||--o{ response_answers : beantwortet
+  round_questions ||--o{ anonymous_answers : "anonym, nach dem Schließen"
   rounds ||--o{ round_clarifications : Rückfragen
   rounds ||--o{ analysis_jobs : Aufträge
   teams ||--o{ analysis_jobs : "Fragen einsprechen"
@@ -204,7 +210,8 @@ erDiagram
 | `rounds` | eine Runde mit Form (Frage, Austausch, Abfrage, Abstimmung), optionaler Frist und Status, Regeln und Ergebnis einer Abstimmung, Zahl der Gefragten und Teilnehmenden, `parent_round_id` für Folgerunden |
 | `round_questions`, `round_question_targets` | Fragen einer Runde mit Antwortart, Auswahl und gezählten Antworten, und an wen sie gehen |
 | `round_question_asked` | wer beim Start gefragt wurde. Spätere Änderungen im Team ändern nichts daran |
-| `responses`, `response_answers` | eine Antwort je Person (Pseudonym A01 …) und ihre Teile je Frage |
+| `responses`, `response_answers` | eine Antwort je Person (Pseudonym A01 …) und ihre Teile je Frage. In anonymen Runden nur, solange die Runde offen ist |
+| `anonymous_answers` | Antworten anonymer Runden nach dem Schließen: ohne Autor und Zeitpunkt, Kennung `A01` … zufällig je Frage. Keine Policy, Lesen nur über `anonymous_round_answers()` mit den 5er-Schwellen |
 | `round_clarifications` | Rückfragen an die Leitung, sichtbar nur für Beteiligte |
 | `analysis_jobs` | Hintergrundaufträge `transcribe` und `analyze` mit Status, Versuchen, Ergebnis und Fehler |
 | `analysis_job_details` | Rohantwort des Modells zu einem Analyse-Job, nur für den Server lesbar |
@@ -262,6 +269,7 @@ Größere Änderungen an der Architektur, neueste oben. Kleinere stehen nur im [
 
 | Datum | Version | Änderung | ADR / PR |
 | --- | --- | --- | --- |
+| 01.12.2026 | – | Anonyme Runden (10b): `rounds.is_anonymous`, `decisions.is_anonymous`, Tabelle `anonymous_answers`, Trigger `anonymize_round()`, `anonymous_round_answers()`, Schwellen in `freeze_round_result()`, `enqueue_analysis()` und `decide_round()`, Diagramme ergänzt | [014](adr/014-formen-anonyme-runden.md), dieser PR |
 | 01.12.2026 | – | E-Mail zusammenfassen: neuer KI-Schritt `lib/ai/email-digest.ts` im Request mit Pseudonymisierung in `lib/email/parse.ts`, Diagramm ergänzt, `ai_usage.kind` um `email` erweitert | dieser PR |
 | 01.12.2026 | – | Limit und Zwischenspeicher für KI-Aufrufe: Tabellen `ai_answer_cache` und `ai_usage`, `pg_cron`-Job `purge-ai-budget` | dieser PR |
 | 30.11.2026 | – | Benachrichtigungen abgesichert: `person_can_see_round()` prüft die Empfänger bei der Zusammenfassung, `decision_visible_to()` beim Beschluss, kein Beschlusstext in `notifications` | dieser PR |

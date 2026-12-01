@@ -65,7 +65,7 @@ Zugangslinks (`/zugang/{token}`) gelten 72 Stunden und nur einmal. Gespeichert w
 | `POST` | `/api/rounds/{roundId}/clarifications` | `{ "body": string, "questionId"?: uuid }` | `201 { id }` | Rückfrage, Mitglieder, solange offen |
 | `POST` | `/api/clarifications/{id}/answer` | `{ "answer": string }` | `200` | nur wer den Austausch gestartet hat |
 
-**Felder je Form** beim Start (ohne `form` ist es ein Austausch, `parentRoundId?: uuid` geht immer):
+**Felder je Form** beim Start (ohne `form` ist es ein Austausch, `parentRoundId?: uuid` geht immer, `anonymous?: boolean` bei Austausch, Abfrage und Abstimmung):
 
 | `form` | Felder |
 | --- | --- |
@@ -74,9 +74,11 @@ Zugangslinks (`/zugang/{token}`) gelten 72 Stunden und nur einmal. Gespeichert w
 | `poll` | `questions: [{ body, answerType: "yes_no" \| "scale" } oder { body, answerType: "single" \| "multiple", options: string[2–10] }]`, `targets?`, `asksStarter?`, `deadline?`. Alle Fragen gehen an dieselben Personen |
 | `vote` | `questions: [{ body }]` mit genau einem Vorschlag, `majority: "simple" \| "two_thirds" \| "unanimous"`, `quorumPercent: 1–100`, `deadline?`. Es stimmt das ganze Team ohne Gäste ab |
 
-Fehler: `invalid_questions`, `invalid_options`, `invalid_vote_rules`, `invalid_target` und `invalid_choice` (400). Beim Beschluss: `no_decision` (409, eine Frage hat keinen Beschluss) und `vote_not_accepted` (409). Nach einer Abstimmung wird `body` beim Beschluss nicht übernommen, es gilt der abgestimmte Text.
+Fehler: `invalid_questions`, `invalid_options`, `invalid_vote_rules`, `invalid_target` und `invalid_choice` (400). Anonym: `too_few_for_anonymous` (400, unter 5 Gefragte), `anonymous_same_people` (400, nicht alle bekommen dieselben Fragen), `anonymous_not_allowed` (400, Form Frage). Beim Beschluss: `no_decision` (409, eine Frage hat keinen Beschluss) und `vote_not_accepted` (409). Nach einer Abstimmung wird `body` beim Beschluss nicht übernommen, es gilt der abgestimmte Text.
 
 Regeln in der Datenbank: Fragen lassen sich nach dem Start nicht mehr ändern, Fristen lassen sich nur in die Zukunft verschieben, Status nur `open → closed → decided`. `pg_cron` schließt Runden jede Minute nach Fristende. Andere Antworten sind erst nach dem Schließen sichtbar, über die View `round_responses` ohne Personenbezug.
+
+**Anonyme Runden** ([ADR 014](adr/014-formen-anonyme-runden.md#umsetzung-10b)): Ohne `anonymous` ist eine Abstimmung ab 5 Stimmberechtigten anonym, alles andere mit Namen. Die Wahl lässt sich nach dem Start nicht ändern (`rounds.is_anonymous`). Solange die Runde offen ist, sieht jede Person nur ihre eigene Antwort. Nach dem Schließen liefert `anonymous_round_answers(p_round_id)` die Antworten ohne Autor mit Kennung je Frage (`question_id`, `source_id`, `body`, `choice`, `comment`), nur ab 5 Teilnehmenden und für Fragen mit mindestens 5 Antworten. Darunter bleibt `option_counts` leer, eine Abstimmung gilt als nicht angenommen und es gibt keine Zusammenfassung.
 
 ## Sprachantworten
 
@@ -93,7 +95,7 @@ Der Auftrag startet direkt nach der Antwort (`after()`). Der Worker transkribier
 
 ## Perspektivenkarte
 
-Endet eine Runde mit mindestens einer Antwort (Button oder Frist per pg_cron), legt die Datenbank selbst einen Auftrag `kind = analyze` an (Trigger `enqueue_analysis`, genau einer pro Runde).
+Endet eine Runde mit mindestens einer Antwort (Button oder Frist per pg_cron), legt die Datenbank selbst einen Auftrag `kind = analyze` an (Trigger `enqueue_analysis`, genau einer pro Runde). Ein anonymer Austausch braucht 5 Teilnehmende, der Job fasst nur Fragen mit mindestens 5 Antworten zusammen und nutzt deren Kennungen je Frage als Quell-IDs.
 
 | Methode | Pfad | Body | Antwort | Wer |
 | --- | --- | --- | --- | --- |
@@ -118,7 +120,7 @@ Eine geschlossene Runde endet mit einem Beschluss, den ein Mensch schreibt. Die 
 | `POST` | `/api/rounds/{roundId}/decision/voice` | `{ path, mime, durationMs }` | `202 { jobId }` | wie oben, nur geschlossen und ohne Beschluss |
 | `POST` | `/api/teams/{teamId}/rounds` mit `parentRoundId` | wie oben | `201 { id }` | Folgerunde oder Rückfrage zu einer geschlossenen Runde |
 
-Fehler: `round_open` (409, Runde läuft noch), `already_decided` (409), `parent_open` (409, Ursprungsrunde läuft noch), `invalid_parent` (400, anderes Team).
+Fehler: `round_open` (409, Runde läuft noch), `already_decided` (409), `below_threshold` (409, anonyme Runde mit weniger als 5 Teilnehmenden, auch beim Vorschlag), `parent_open` (409, Ursprungsrunde läuft noch), `invalid_parent` (400, anderes Team).
 
 Regeln in der Datenbank:
 

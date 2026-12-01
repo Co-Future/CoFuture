@@ -219,6 +219,42 @@ export type Database = {
           },
         ]
       }
+      anonymous_answers: {
+        Row: {
+          body: string
+          choice: number[] | null
+          comment: string | null
+          id: string
+          question_id: string
+          source_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          choice?: number[] | null
+          comment?: string | null
+          id?: string
+          question_id: string
+          source_id: string
+        }
+        Update: {
+          body?: string
+          choice?: number[] | null
+          comment?: string | null
+          id?: string
+          question_id?: string
+          source_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "anonymous_answers_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "round_questions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       decision_reads: {
         Row: {
           decision_id: string
@@ -262,6 +298,7 @@ export type Database = {
           created_at: string
           decided_by: string | null
           id: string
+          is_anonymous: boolean | null
           majority: Database["public"]["Enums"]["majority_rule"] | null
           path: Database["public"]["Enums"]["round_form"] | null
           quorum_percent: number | null
@@ -281,6 +318,7 @@ export type Database = {
           created_at?: string
           decided_by?: string | null
           id?: string
+          is_anonymous?: boolean | null
           majority?: Database["public"]["Enums"]["majority_rule"] | null
           path?: Database["public"]["Enums"]["round_form"] | null
           quorum_percent?: number | null
@@ -299,6 +337,7 @@ export type Database = {
           created_at?: string
           decided_by?: string | null
           id?: string
+          is_anonymous?: boolean | null
           majority?: Database["public"]["Enums"]["majority_rule"] | null
           path?: Database["public"]["Enums"]["round_form"] | null
           quorum_percent?: number | null
@@ -1204,6 +1243,7 @@ export type Database = {
           deadline: string | null
           form: Database["public"]["Enums"]["round_form"]
           id: string
+          is_anonymous: boolean
           majority: Database["public"]["Enums"]["majority_rule"] | null
           parent_round_id: string | null
           question: string
@@ -1224,6 +1264,7 @@ export type Database = {
           deadline?: string | null
           form?: Database["public"]["Enums"]["round_form"]
           id?: string
+          is_anonymous?: boolean
           majority?: Database["public"]["Enums"]["majority_rule"] | null
           parent_round_id?: string | null
           question: string
@@ -1243,6 +1284,7 @@ export type Database = {
           deadline?: string | null
           form?: Database["public"]["Enums"]["round_form"]
           id?: string
+          is_anonymous?: boolean
           majority?: Database["public"]["Enums"]["majority_rule"] | null
           parent_round_id?: string | null
           question?: string
@@ -1456,6 +1498,17 @@ export type Database = {
         Args: { p_email: string; p_team_id: string }
         Returns: string
       }
+      anonymity_threshold: { Args: Record<PropertyKey, never>; Returns: number }
+      anonymous_round_answers: {
+        Args: { p_round_id: string }
+        Returns: {
+          body: string
+          choice: number[]
+          comment: string
+          question_id: string
+          source_id: string
+        }[]
+      }
       answer_clarification: {
         Args: { p_answer: string; p_id: string }
         Returns: undefined
@@ -1554,6 +1607,7 @@ export type Database = {
       }
       create_round: {
         Args: {
+          p_anonymous?: boolean
           p_context?: string
           p_deadline?: string
           p_form: Database["public"]["Enums"]["round_form"]
@@ -1596,6 +1650,7 @@ export type Database = {
           created_at: string
           decided_by: string | null
           id: string
+          is_anonymous: boolean | null
           majority: Database["public"]["Enums"]["majority_rule"] | null
           path: Database["public"]["Enums"]["round_form"] | null
           quorum_percent: number | null

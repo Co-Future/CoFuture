@@ -49,10 +49,16 @@ export async function POST(request: Request, ctx: RouteContext<"/api/teams/[team
     p_parent_round_id: input.parentRoundId,
     p_majority: input.form === "vote" ? input.majority : undefined,
     p_quorum_percent: input.form === "vote" ? input.quorumPercent : undefined,
+    p_anonymous: input.form === "question" ? undefined : input.anonymous,
   });
 
   if (error?.hint === "invalid_parent") return apiError(400, "invalid_parent", "Die vorherige Runde gehört nicht zu diesem Team.");
   if (error?.hint === "parent_open") return apiError(409, "parent_open", "Die vorherige Runde läuft noch. Warte, bis sie geschlossen ist.");
+  if (error?.hint === "too_few_for_anonymous")
+    return apiError(400, "too_few_for_anonymous", "Anonym geht erst ab 5 gefragten Personen. Starte die Runde mit Namen oder frag mehr Personen.");
+  if (error?.hint === "anonymous_same_people")
+    return apiError(400, "anonymous_same_people", "In einer anonymen Runde gehen alle Fragen an dieselben Personen.");
+  if (error?.hint === "anonymous_not_allowed") return apiError(400, "anonymous_not_allowed", "Eine Frage an einzelne Personen ist nie anonym.");
   if (error?.hint === "invalid_target") return apiError(400, "invalid_target", "Wähl Personen aus dem Team aus. Eine Frage geht nur an andere, eine Runde braucht mindestens eine gefragte Person.");
   if (error?.hint === "invalid_deadline") return apiError(400, "invalid_deadline", "Die Frist muss in der Zukunft liegen.");
   if (error?.hint === "invalid_options") return apiError(400, "invalid_options", "Gib 2 bis 10 verschiedene Antworten vor.");

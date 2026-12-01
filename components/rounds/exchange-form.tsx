@@ -3,6 +3,7 @@
 import { ArrowLeft, Check, Pencil, Plus, Trash2, UserPlus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { AnonymityChoice, ANONYMITY_THRESHOLD } from "@/components/rounds/anonymity";
 import { Audience, Avatar, Card, QuestionNumber } from "@/components/rounds/exchange-ui";
 import { VoiceRecorder, type VoiceResult } from "@/components/rounds/voice-recorder";
 import { Button, Field, FormError, TextAreaField } from "@/components/ui/form";
@@ -43,6 +44,7 @@ export function ExchangeForm({ teamId, people, currentUserId, parentRoundId, def
   const [newQuestion, setNewQuestion] = useState("");
   const [openTargets, setOpenTargets] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const [anonymousChoice, setAnonymousChoice] = useState(false);
   const [pending, setPending] = useState(false);
 
   // The recorder reads the latest questions and mode when the recording is sent.
@@ -69,6 +71,16 @@ export function ExchangeForm({ teamId, people, currentUserId, parentRoundId, def
       ),
     );
   const namesOf = (ids: string[]) => ids.map((id) => people.find((p) => p.userId === id)?.name ?? "Unbekannt");
+  // Anonymous (ADR 014): every question to the same people, at least 5 of them. The database checks again.
+  const first = questions[0];
+  const sameAudience = questions.every(
+    (q) =>
+      Boolean(q.asksStarter) === Boolean(first?.asksStarter) &&
+      q.targets.length === first?.targets.length &&
+      q.targets.every((t) => first.targets.includes(t)),
+  );
+  const askedCount = first ? (first.targets.length === 0 ? people.length : first.targets.length) + (first.asksStarter ? 1 : 0) : 0;
+  const anonymous = anonymousChoice && sameAudience && askedCount >= ANONYMITY_THRESHOLD;
   const valid = questions.length > 0 && questions.every((q) => q.body.trim().length >= 3);
 
   function addQuestion() {
@@ -92,6 +104,7 @@ export function ExchangeForm({ teamId, people, currentUserId, parentRoundId, def
       // datetime-local has no time zone: interpret it in the browser's local time.
       deadline: local ? new Date(local).toISOString() : undefined,
       parentRoundId,
+      anonymous,
     });
     if (!parsed.success) {
       setFormError(parsed.error.issues[0]?.message ?? "Prüf deine Eingaben.");
@@ -108,6 +121,7 @@ export function ExchangeForm({ teamId, people, currentUserId, parentRoundId, def
     formElement.reset();
     setQuestions([]);
     setNote(null);
+    setAnonymousChoice(false);
     setStep("collect");
     setPending(false);
     router.push(`/app/runden/${result.data.id}`);
@@ -332,6 +346,16 @@ export function ExchangeForm({ teamId, people, currentUserId, parentRoundId, def
                 </li>
               ))}
             </ol>
+
+            <Card>
+              <AnonymityChoice
+                anonymous={anonymous}
+                onChange={setAnonymousChoice}
+                askedCount={askedCount}
+                sameAudience={sameAudience}
+                form="exchange"
+              />
+            </Card>
 
             <Card className="flex flex-col gap-2">
               <Field

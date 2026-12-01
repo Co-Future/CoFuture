@@ -69,6 +69,8 @@ export const createExchangeSchema = z.object({
     )
     .optional(),
   parentRoundId: z.uuid().optional(),
+  /** ADR 014: nobody sees who answered what. Without a value: vote anonymous from 5 eligible voters, otherwise with names. */
+  anonymous: z.boolean().optional(),
 });
 
 const deadline = z.iso
@@ -114,6 +116,8 @@ const createPollSchema = z.object({
   asksStarter: z.boolean().default(false),
   deadline,
   parentRoundId,
+  /** ADR 014: nobody sees who answered what. Without a value: vote anonymous from 5 eligible voters, otherwise with names. */
+  anonymous: z.boolean().optional(),
 });
 
 /** Vote: the whole team votes on one proposal, the rules are fixed at the start. */
@@ -128,6 +132,8 @@ const createVoteSchema = z.object({
     .max(100, "Die Mindestbeteiligung liegt zwischen 1 und 100 %."),
   deadline,
   parentRoundId,
+  /** ADR 014: nobody sees who answered what. Without a value: vote anonymous from 5 eligible voters, otherwise with names. */
+  anonymous: z.boolean().optional(),
 });
 
 /** Start a round of any form (ADR 014). Without a form it is an exchange, as before. */

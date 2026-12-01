@@ -5,7 +5,7 @@ import { DecisionPath } from "@/components/decisions/decision-path";
 import { ChoiceResults, VoteVerdict } from "@/components/rounds/choice-results";
 import { parseForm, participationText, statusLabel, voteOutcome, type VoteNumbers } from "@/lib/rounds/forms";
 import { createAnyRoundSchema, saveAnswersSchema } from "@/lib/validation/round";
-import { argsOf, fakeClient, jsonRequest, OTHER_USER, params, ROUND, TEAM, type FakeClient } from "./support/fake-supabase";
+import { argsOf, fakeClient, jsonRequest, OTHER_USER, params, queriesOn, ROUND, TEAM, type FakeClient } from "./support/fake-supabase";
 
 const state = vi.hoisted(() => ({ client: null as unknown }));
 vi.mock("@/lib/db/server", () => ({ createClient: async () => state.client }));
@@ -121,10 +121,23 @@ describe("routes", () => {
     });
   });
 
+  it("passes the choice anonymous or with names, never for a question", async () => {
+    const client = setClient(fakeClient({ rpc: { create_round: [{ data: ROUND }, { data: ROUND }, { data: ROUND }] } }));
+    await start({ form: "vote", questions: [{ body: "Zwei Bürotage." }], majority: "simple", quorumPercent: 50, anonymous: false });
+    await start({ questions: [{ body: "Wie läuft es?" }], anonymous: true });
+    await start({ form: "question", questions: [{ body: "Wann?", targets: [OTHER_USER] }], anonymous: true });
+    const sent = queriesOn(client, "rpc:create_round").map(
+      (q) => (q.calls.find((c) => c.method === "rpc")!.args[0] as { p_anonymous?: boolean }).p_anonymous,
+    );
+    expect(sent).toEqual([false, true, undefined]);
+  });
+
   it.each([
     ["invalid_options", 400],
     ["invalid_vote_rules", 400],
     ["parent_open", 409],
+    ["too_few_for_anonymous", 400],
+    ["anonymous_same_people", 400],
   ])("maps %s to %i", async (hint, status) => {
     setClient(fakeClient({ rpc: { create_round: [{ error: { hint } }] } }));
     expect((await start({ questions: [{ body: "Wie läuft es?" }] })).status).toBe(status);
@@ -147,14 +160,15 @@ describe("routes", () => {
 describe("results and decision path", () => {
   const decision = {
     path: "vote" as const, asked_count: 10, answered_count: 8, votes_yes: 6, votes_no: 1, votes_abstain: 1,
-    majority: "two_thirds" as const, quorum_percent: 50,
+    majority: "two_thirds" as const, quorum_percent: 50, is_anonymous: false as boolean | null,
   };
   const path = (patch: object, decidedBy: string | null = "Lisa") =>
     text(renderToStaticMarkup(createElement(DecisionPath, { decision: { ...decision, ...patch }, decidedBy, steps: [] })));
 
   it("shows how the team decided", () => {
     const html = path({});
-    expect(html).toContain("Das Team hat entschieden.");
+    expect(html).toContain("Abstimmung, mit Namen. Das Team hat entschieden.");
+    expect(path({ is_anonymous: true })).toContain("Abstimmung, anonym.");
     expect(html).toContain("8 von 10 (80 %), mindestens 5 nötig");
     expect(html).toContain("6 Ja · 1 Nein · 1 Enthaltung");
     expect(html).toContain("6 von 7 Ja- und Nein-Stimmen sind Ja (86 %)");
@@ -162,14 +176,29 @@ describe("results and decision path", () => {
 
   it("makes clear when one person decided", () => {
     const html = path({ path: "exchange", majority: null, quorum_percent: null });
-    expect(html).toContain("Entschieden von Lisa nach einem Austausch. Das Team hat nicht abgestimmt.");
+    expect(html).toContain("Entschieden von Lisa nach einem Austausch mit Namen. Das Team hat nicht abgestimmt.");
     expect(html).toContain("8 von 10 haben mitgemacht");
+    expect(path({ path: "poll", majority: null, quorum_percent: null, is_anonymous: true })).toContain("nach einer anonymen Abfrage.");
   });
 
   it("says when the path of an older decision was not recorded", () => {
     const html = path({ path: null, asked_count: null, answered_count: null });
     expect(html).toContain("nicht erfasst");
     expect(html).not.toContain("von 10");
+  });
+
+  it("an anonymous result shows no names next to the options", () => {
+    const results = text(
+      renderToStaticMarkup(
+        createElement(ChoiceResults, {
+          options: ["Ja", "Nein"], counts: [4, 1], answered: 5, multiple: false, unit: "Antworten", anonymous: true,
+          answers: [{ key: "A03", name: "Antwort A03", choice: [0], comment: "Gern." }],
+        }),
+      ),
+    );
+    expect(results).toContain("4 von 5 Antworten");
+    expect(results).toContain("Antwort A03: Gern.");
+    expect(results.match(/Antwort A03/g)).toHaveLength(1);
   });
 
   it("explains a rejected vote and counts poll answers", () => {

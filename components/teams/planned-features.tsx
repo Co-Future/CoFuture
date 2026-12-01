@@ -2,7 +2,6 @@ import {
   Bell,
   BookOpenCheck,
   CalendarClock,
-  EyeOff,
   Languages,
   Plug,
   Workflow,
@@ -30,19 +29,6 @@ export type PlannedFeature = {
 
 // Same content as docs/roadmap.md. Remove an entry once the feature ships.
 export const plannedFeatures: PlannedFeature[] = [
-  {
-    id: "anonyme-runden",
-    title: "Anonyme Runden",
-    description: "Austausch, Abfrage und Abstimmung, ohne dass jemand sieht, wer was geantwortet hat.",
-    phase: "later",
-    Icon: EyeOff,
-    functions: [
-      "Austausch, Abfrage und Abstimmung wahlweise anonym",
-      "Ergebnisse erst ab 5 Teilnehmenden und 5 Antworten je Frage",
-      "Abstimmungen standardmäßig anonym",
-    ],
-    stack: "Supabase mit RLS. Vorher werden die Zugriffsrechte abschließend geprüft",
-  },
   {
     id: "ergebnisse-im-wissen",
     title: "Abfragen und Abstimmungen im Wissen",

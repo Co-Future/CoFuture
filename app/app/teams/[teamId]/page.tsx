@@ -27,7 +27,7 @@ async function TeamDetail({ params }: { params: Promise<{ teamId: string }> }) {
     supabase.from("teams").select("id, name, organization_id").eq("id", teamId).maybeSingle(),
     supabase
       .from("rounds")
-      .select("id, question, deadline, status, form, vote_accepted")
+      .select("id, question, deadline, status, form, vote_accepted, is_anonymous")
       .eq("team_id", teamId)
       .order("created_at", { ascending: false }),
     supabase.from("team_members").select("user_id, role, profiles(display_name)").eq("team_id", teamId).order("joined_at"),

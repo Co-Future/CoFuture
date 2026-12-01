@@ -10,6 +10,7 @@ import { ReadReceipt } from "@/components/decisions/read-receipt";
 import { VoteDecisionForm } from "@/components/decisions/vote-decision-form";
 import type { MapKind } from "@/components/perspective-map";
 import { AnalysisStatus } from "@/components/rounds/analysis-status";
+import { ANONYMITY_THRESHOLD, AnonymityNotice, HiddenContent } from "@/components/rounds/anonymity";
 import { AnswerEditor } from "@/components/rounds/answer-editor";
 import { ChoiceEditor } from "@/components/rounds/choice-editor";
 import { ChoiceResults, VoteVerdict } from "@/components/rounds/choice-results";
@@ -46,7 +47,7 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
   const supabase = await createClient();
   const { data: round } = await supabase
     .from("rounds")
-    .select("id, team_id, question, context, deadline, status, created_by, closed_at, parent_round_id, form, majority, quorum_percent, asked_count, vote_accepted, teams(name)")
+    .select("id, team_id, question, context, deadline, status, created_by, closed_at, parent_round_id, form, majority, quorum_percent, asked_count, answered_count, vote_accepted, is_anonymous, teams(name)")
     .eq("id", roundId)
     .maybeSingle();
   if (!round) notFound();
@@ -64,6 +65,7 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
     { data: earlier },
     { data: later },
     { data: canSeeDecision },
+    { data: anonymousRows },
   ] = await Promise.all([
     supabase
       .from("round_questions")
@@ -102,13 +104,17 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
     supabase.rpc("round_steps_before", { p_round_id: round.id }),
     supabase.from("rounds").select("id, question, form").eq("parent_round_id", round.id).order("created_at"),
     supabase.rpc("can_see_decision", { p_round_id: round.id }),
+    // Anonymous rounds after closing: answers without author, only above the thresholds (database).
+    round.is_anonymous && round.status !== "open"
+      ? supabase.rpc("anonymous_round_answers", { p_round_id: round.id })
+      : Promise.resolve({ data: null }),
   ]);
 
   // Decision of this exchange (RLS: only people who see every question), with read receipts as numbers only.
   const { data: decision } = await supabase
     .from("decisions")
     .select(
-      "id, body, rationale, cluster_refs, created_at, path, asked_count, answered_count, votes_yes, votes_no, votes_abstain, majority, quorum_percent, profiles!decisions_decided_by_fkey(display_name)",
+      "id, body, rationale, cluster_refs, created_at, path, asked_count, answered_count, votes_yes, votes_no, votes_abstain, majority, quorum_percent, is_anonymous, profiles!decisions_decided_by_fkey(display_name)",
     )
     .eq("round_id", round.id)
     .maybeSingle();
@@ -165,6 +171,20 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
         ]
       : [],
   );
+  // Source ids of anonymous answers are only valid within their question; the label never names a person.
+  for (const a of anonymousRows ?? []) {
+    answers.push({
+      id: `${a.question_id}:${a.source_id}`,
+      questionId: a.question_id,
+      key: a.source_id,
+      name: `Antwort ${a.source_id}`,
+      body: a.body,
+      isOwn: false,
+      voice: false,
+      choice: a.choice ?? [],
+      comment: a.comment,
+    });
+  }
   const names = Object.fromEntries(answers.map((a) => [a.key, a.name]));
   const ownAnswers = Object.fromEntries(answers.filter((a) => a.isOwn).map((a) => [a.questionId, a.body]));
   const ownChoices = Object.fromEntries(
@@ -181,7 +201,7 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
             answeredAt: c.answered_at,
             createdAt: c.created_at,
             isOwn: Boolean(c.is_own),
-            authorName: c.is_own ? "Du" : (c.author_name ?? "Unbekannt"),
+            authorName: c.is_own ? "Du" : (c.author_name ?? (round.is_anonymous ? "Anonym" : "Unbekannt")),
           },
         ]
       : [],
@@ -190,6 +210,11 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
   const map = analysis?.map as AnalysisMap | undefined;
   const belongs = (item: Tagged, qId: string) => (item.question_id ?? firstQuestionId) === qId;
 
+  const anonymous = round.is_anonymous;
+  // Anonymous and closed: contents only from 5 participants and 5 answers per question.
+  const roundHidden = anonymous && round.status !== "open" && (round.answered_count ?? 0) < ANONYMITY_THRESHOLD;
+  const questionHidden = (q: { answeredCount: number | null }) =>
+    anonymous && (roundHidden || (q.answeredCount ?? 0) < ANONYMITY_THRESHOLD);
   const deadlinePassed = round.deadline ? isPast(round.deadline) : false;
   const isOpen = round.status === "open";
   const canAnswer = isOpen && !deadlinePassed;
@@ -202,6 +227,7 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
     !isGuest &&
     (isCreator || Boolean(lead)) &&
     form !== "question" &&
+    !roundHidden &&
     (form !== "vote" || round.vote_accepted === true);
   const myQuestions = questions.filter((q) => isFor(q, user.id));
   const otherQuestions = questions.filter((q) => !isFor(q, user.id));
@@ -259,7 +285,7 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
             <span>{round.deadline ? `${isOpen ? "Frist" : "Frist war"} ${formatDateTime(round.deadline)}` : "Ohne Frist"}</span>
           )}
           {isOpen && round.deadline ? <Countdown deadline={round.deadline} /> : null}
-          <RoundFacts form={form} participation={{ round_id: round.id, answered: count ?? 0, asked: round.asked_count }} />
+          <RoundFacts form={form} anonymous={anonymous} participation={{ round_id: round.id, answered: count ?? 0, asked: round.asked_count }} />
         </div>
         {parent ? (
           <p className="flex items-start gap-2 text-body-sm text-ink-muted">
@@ -301,6 +327,7 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
                   <h2 id="answer-heading" className="mb-4 text-h2">
                     {form === "vote" ? "Deine Stimme" : form === "question" ? "Deine Antwort" : "Deine Fragen"}
                   </h2>
+                  {form === "question" ? null : <AnonymityNotice anonymous={anonymous} form={form} />}
                   {form === "poll" || form === "vote" ? (
                     <ChoiceEditor
                       roundId={round.id}
@@ -351,7 +378,8 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
               <h2 id="result-heading" className="text-h2">
                 Ergebnis
               </h2>
-              {form === "vote" && round.majority && round.quorum_percent !== null && round.vote_accepted !== null && questions[0] ? (
+              {roundHidden ? <HiddenContent scope="round" /> : null}
+              {form === "vote" && !roundHidden && round.majority && round.quorum_percent !== null && round.vote_accepted !== null && questions[0] ? (
                 <VoteVerdict
                   accepted={round.vote_accepted}
                   numbers={{
@@ -375,14 +403,19 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
                           <p className="text-body-sm text-ink-muted">{participationLabel(q.answeredCount ?? 0, q.askedCount ?? 0)}</p>
                         </div>
                       </div>
-                      <ChoiceResults
-                        options={q.options}
-                        counts={q.counts}
-                        answered={q.answeredCount ?? 0}
-                        answers={answers.filter((a) => a.questionId === q.id)}
-                        multiple={q.type === "multiple"}
-                        unit={form === "vote" ? "Stimmen" : "Antworten"}
-                      />
+                      {questionHidden(q) ? (
+                        roundHidden ? null : <HiddenContent scope="question" />
+                      ) : (
+                        <ChoiceResults
+                          options={q.options}
+                          counts={q.counts}
+                          answered={q.answeredCount ?? 0}
+                          answers={answers.filter((a) => a.questionId === q.id)}
+                          multiple={q.type === "multiple"}
+                          unit={form === "vote" ? "Stimmen" : "Antworten"}
+                          anonymous={anonymous}
+                        />
+                      )}
                     </Card>
                   </li>
                 ))}
@@ -395,10 +428,12 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
                     Zusammenfassung je Frage
                   </h2>
                   <p className="mt-1 text-body-sm text-ink-muted">
-                    AsyncMeet fasst die Antworten zusammen und zeigt, wer was gesagt hat. Die einzelnen Antworten stehen weiter
-                    unten.
+                    {anonymous
+                      ? "AsyncMeet fasst die Antworten zusammen. Die Quellen sind anonyme Antworten, ihre Kennungen gelten nur innerhalb einer Frage."
+                      : "AsyncMeet fasst die Antworten zusammen und zeigt, wer was gesagt hat. Die einzelnen Antworten stehen weiter unten."}
                   </p>
                 </div>
+                {roundHidden ? <HiddenContent scope="round" /> : null}
                 {!analysis && answers.length > 0 ? <AnalysisStatus roundId={round.id} job={job} /> : null}
                 <ol className="flex flex-col gap-4">
                   {questions.map((q) => {
@@ -416,7 +451,9 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
                               <p className="text-body-sm text-ink-muted">{participationLabel(q.answeredCount ?? qAnswers.length, asked)}</p>
                             </div>
                           </div>
-                          {qAnswers.length === 0 ? (
+                          {questionHidden(q) ? (
+                            roundHidden ? null : <HiddenContent scope="question" />
+                          ) : qAnswers.length === 0 ? (
                             <p className="text-body text-ink-muted">Zu dieser Frage hat niemand geantwortet.</p>
                           ) : qAnswers.length === 1 ? (
                             <AnswerBox label={qAnswers[0].name}>
@@ -518,6 +555,10 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
                   <p className="text-body text-ink-muted">
                     Zu dieser Runde gibt es einen Beschluss. Ihn sehen nur Personen, die alle Fragen der Runde sehen.
                   </p>
+                ) : roundHidden ? (
+                  <p className="text-body text-ink-muted">
+                    Weniger als {ANONYMITY_THRESHOLD} Personen haben mitgemacht. Aus dieser anonymen Runde entsteht kein Beschluss.
+                  </p>
                 ) : form === "vote" && round.vote_accepted !== true ? (
                   <p className="text-body text-ink-muted">
                     Der Vorschlag wurde nicht angenommen. Daraus entsteht kein Beschluss. Ihr könnt einen neuen Vorschlag abstimmen.
@@ -540,7 +581,41 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
               </section>
           ) : null}
 
-          {!isOpen && isExchange ? (
+          {!isOpen && isExchange && anonymous && !roundHidden ? (
+            <section aria-labelledby="anonymous-answers-heading" className="flex flex-col gap-4">
+              <div>
+                <h2 id="anonymous-answers-heading" className="text-h2">
+                  Antworten je Frage
+                </h2>
+                <p className="mt-1 text-body-sm text-ink-muted">
+                  Anonym, in zufälliger Reihenfolge. Gleiche Kennungen in verschiedenen Fragen gehören nicht zur selben Person.
+                </p>
+              </div>
+              {questions
+                .filter((q) => !questionHidden(q))
+                .map((q) => {
+                  const qAnswers = answers.filter((a) => a.questionId === q.id);
+                  return (
+                    <details key={q.id} className="rounded-lg border border-line bg-card shadow-card">
+                      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 p-4">
+                        <QuestionNumber n={q.number} />
+                        <span className="flex-1 font-display text-h3">{q.body}</span>
+                        <span className="text-body-sm text-ink-muted">{qAnswers.length} Antworten</span>
+                      </summary>
+                      <div className="flex flex-col gap-3 border-t border-line p-4">
+                        {qAnswers.map((a) => (
+                          <AnswerBox key={a.id} label={a.name}>
+                            <p className="whitespace-pre-line">{a.body}</p>
+                          </AnswerBox>
+                        ))}
+                      </div>
+                    </details>
+                  );
+                })}
+            </section>
+          ) : null}
+
+          {!isOpen && isExchange && !anonymous ? (
               <section aria-labelledby="people-answers-heading" className="flex flex-col gap-4">
                 <h2 id="people-answers-heading" className="text-h2">
                   Antworten je Person
@@ -601,8 +676,12 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
               </h2>
               <p className="mb-4 text-body-sm text-ink-muted">
                 {isCreator
-                  ? "Rückfragen an dich. Nur du und die fragende Person sehen sie."
-                  : "Fragen an die Person, die die Runde gestartet hat. Nur ihr beide seht sie."}
+                  ? anonymous
+                    ? "Rückfragen an dich. Sie sind anonym: Du siehst nicht, wer fragt."
+                    : "Rückfragen an dich. Nur du und die fragende Person sehen sie."
+                  : anonymous
+                    ? "Fragen an die Person, die die Runde gestartet hat. Sie sieht nicht, wer fragt."
+                    : "Fragen an die Person, die die Runde gestartet hat. Nur ihr beide seht sie."}
               </p>
               <Clarifications
                 roundId={round.id}
@@ -610,6 +689,7 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
                 questions={questions.map((q) => ({ id: q.id, number: q.number }))}
                 canAsk={isOpen}
                 canAnswer={isCreator}
+                anonymous={anonymous}
               />
             </section>
           ) : null}

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Button, FormError, TextAreaField } from "@/components/ui/form";
 import { apiFetch } from "@/lib/api/client";
-import { formatDateTime } from "@/lib/format";
+import { formatDate, formatDateTime } from "@/lib/format";
 import { clarificationAnswerSchema, clarificationSchema } from "@/lib/validation/round";
 
 export type Clarification = {
@@ -27,10 +27,12 @@ type Props = {
   canAsk: boolean;
   /** You started the exchange: you answer follow-up questions. */
   canAnswer: boolean;
+  /** Anonymous round: the starter sees neither name nor time of a follow-up question, only the day. */
+  anonymous?: boolean;
 };
 
 /** Follow-up questions to the person who started the exchange. Only the author and the starter see them. */
-export function Clarifications({ roundId, items, questions, canAsk, canAnswer }: Props) {
+export function Clarifications({ roundId, items, questions, canAsk, canAnswer, anonymous = false }: Props) {
   const router = useRouter();
   const [body, setBody] = useState("");
   const [questionId, setQuestionId] = useState("");
@@ -68,7 +70,8 @@ export function Clarifications({ roundId, items, questions, canAsk, canAnswer }:
               <p className="flex flex-wrap items-center gap-2 text-body-sm text-ink-muted">
                 <MessageCircleQuestion size={16} strokeWidth={1.75} aria-hidden />
                 {item.questionNumber ? `Zu Frage ${item.questionNumber}` : "Zur ganzen Runde"}
-                {item.isOwn ? " · deine Rückfrage" : ` · von ${item.authorName}`} · {formatDateTime(item.createdAt)}
+                {item.isOwn ? " · deine Rückfrage" : ` · von ${item.authorName}`} ·{" "}
+                {anonymous && !item.isOwn ? formatDate(item.createdAt) : formatDateTime(item.createdAt)}
               </p>
               <p className="whitespace-pre-line text-body">{item.body}</p>
               {item.answer ? (

@@ -218,6 +218,19 @@ Integrationstests legen eigene Wegwerf-Konten an (`cofuture.test+…`) und lösc
 | E4 | Ergebnis | Zusammenfassung, offene Fragen und Fristen nur mit gültiger Nachrichten-Id, Entwurf bearbeitbar und kopierbar | U `email-digest` · E2E manuell |
 | E5 | Limit erreicht oder KI fällt aus | 429 mit Hinweis oder 503 | U `email-digest` |
 
+## 9f. Anonyme Runden
+
+| ID | Szenario | Erwartung | Abgedeckt |
+| --- | --- | --- | --- |
+| AN1 | Abstimmung ohne Angabe starten | Ab 5 Stimmberechtigten anonym, darunter mit Namen; Abfrage und Austausch mit Namen | I `anonymous-rounds`, `forms` |
+| AN2 | Anonym mit weniger als 5 Gefragten, mit verschiedenen Personen je Frage oder als Frage | `too_few_for_anonymous`, `anonymous_same_people`, `anonymous_not_allowed` (400); im Formular ist „Anonym“ dann gesperrt mit Grund | U `forms` · I `anonymous-rounds` · E2E manuell |
+| AN3 | Antworten in einer offenen anonymen Runde | Hinweis „Anonym“ mit Grenzen über den Antwortfeldern, jede Person sieht nur die eigene Antwort | I `anonymous-rounds` · E2E manuell |
+| AN4 | Schließen mit weniger als 5 Teilnehmenden | Keine Zahlen, keine Antworten, keine Zusammenfassung, kein Beschluss (`below_threshold`), Hinweis statt Ergebnis | I `anonymous-rounds` · E2E manuell |
+| AN5 | Schließen mit 5 Teilnehmenden, eine Frage mit weniger als 5 Antworten | Antworten ohne Namen mit Kennung je Frage in zufälliger Reihenfolge; die kleine Frage bleibt verborgen; `responses` gelöscht, auch für die Autorinnen und Autoren; „Antworten je Frage“ statt „Antworten je Person“ | I `anonymous-rounds` · E2E manuell |
+| AN6 | Anonyme Abstimmung mit 5 Stimmen und Beschluss | Ergebnis gezählt, „So kam der Beschluss zustande“ zeigt „Abstimmung, anonym.“, keine Namen an den Optionen | U `forms` · I `anonymous-rounds` |
+| AN7 | Rückfrage in anonymer Runde | Die startende Person sieht keinen Namen und nur den Tag | I `anonymous-rounds` |
+| AN8 | „Anonym“ nachträglich ändern | Bleibt, wie beim Start festgelegt | I `anonymous-rounds` |
+
 ## 10. Gestaltungsprinzipien
 
 Querschnitt: Diese Szenarien prüfen die nicht verhandelbaren Regeln aus der README.
