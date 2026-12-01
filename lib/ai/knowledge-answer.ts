@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { buildUserPrompt, PROMPT_VERSION, SYSTEM_PROMPT } from "@/prompts/v2/knowledge-answer";
+import { stripSourceIds } from "./ids";
 import { generateStructured } from "./llm";
 
 /** What the model must return (validated with Zod, sent as JSON Schema). */
@@ -42,7 +43,7 @@ export function finalizeAnswer(raw: ModelAnswer, knownIds: string[]): { text: st
   const known = new Set(knownIds);
   return raw.statements
     .map((s) => ({
-      text: s.text.replace(/\s*\((?:Q\d+(?:\s*[,/und]+\s*)?)+\)/g, "").replace(/\bQ\d+\b/g, "").replace(/\s{2,}/g, " ").trim(),
+      text: stripSourceIds(s.text, "Q"),
       sourceIds: [...new Set(s.source_ids.map((id) => id.trim().toUpperCase()))].filter((id) => known.has(id)),
     }))
     .filter((s) => s.text && s.sourceIds.length > 0)

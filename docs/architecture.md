@@ -225,7 +225,7 @@ components/
 lib/
   ai/, stt/              KI-Adapter (LLM, Speech-to-Text) und Pipeline
   jobs/                  Hintergrundaufträge: transcribe.ts, analyze.ts, structure.ts, embed.ts
-  db/                    Supabase-Clients (Browser, Server, Admin), Realtime, generierte Typen
+  db/                    Supabase-Clients (Browser, Server, Admin), Realtime (`useLiveRefresh`), generierte Typen
   organizations/, teams/ aktuelle Organisation, Zugangslinks, Einladungen, eigene Teams
   rounds/                Entwürfe für Austausch und Antworten
   exchange/              Gewichtung je Punkt aus den Quell-IDs

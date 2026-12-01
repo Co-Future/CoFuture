@@ -20,9 +20,6 @@ export const signupSchema = z.object({
     .max(72, "Das Passwort darf höchstens 72 Zeichen haben."),
 });
 
-export type LoginInput = z.infer<typeof loginSchema>;
-export type SignupInput = z.infer<typeof signupSchema>;
-
 export type FieldErrors<T> = Partial<Record<keyof T, string>>;
 
 /** First message per field, for showing next to the inputs. */

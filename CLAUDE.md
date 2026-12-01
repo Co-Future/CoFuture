@@ -138,7 +138,7 @@ Kopien wie `main 2` in `.git/refs/heads/` stammen ebenfalls von iCloud und brech
 
 - **Server-Client in Seiten:** Seiten mit Nutzerdaten nutzen `lib/db/server.ts`. Der ruft `connection()` auf, sonst bricht das Prerendering ab. Daten lesende Teile in `<Suspense>` setzen. Statt Middleware gibt es `proxy.ts`.
 - **Server → Client-Komponenten:** keine Funktionen oder Komponenten als Props übergeben (z. B. `Icon={Users}`), nur Daten oder fertige Elemente (`icon={<Users />}`). Lint und Build finden das nicht, die Seite stürzt erst beim Aufruf ab.
-- **Realtime:** immer `subscribeToChanges()` aus `lib/db/realtime.ts`. Er setzt das Login-Token vor dem Abo, sonst sieht Realtime wegen RLS nichts.
+- **Realtime:** immer `subscribeToChanges()` aus `lib/db/realtime.ts`. Er setzt das Login-Token vor dem Abo, sonst sieht Realtime wegen RLS nichts. Soll eine Seite bei Änderungen nur neu laden, reicht `useLiveRefresh()` aus `lib/db/use-live-refresh.ts`.
 - **Hydration:** Browser-Fähigkeiten (Mikrofon, Uhrzeit) über `useSyncExternalStore` mit Server-Snapshot `null` abfragen.
 - **Nach Login:** nur `router.replace("/app")`, kein zusätzliches `router.refresh()`.
 - **Formulare, die nach dem Absenden weiterleiten:** Next hält besuchte Seiten am Leben (Activity, `cacheComponents`). Vor `router.push` das Formular zurücksetzen (`form.reset()`, `setPending(false)`), sonst bleibt der Button beim nächsten Besuch deaktiviert. Siehe `node_modules/next/dist/docs/01-app/02-guides/preserving-ui-state.md`.

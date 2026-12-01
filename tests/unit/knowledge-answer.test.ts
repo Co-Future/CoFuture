@@ -94,3 +94,12 @@ describe("follow-up questions (step 8d)", () => {
     expect(tooMany.success).toBe(false);
   });
 });
+
+describe("stripSourceIds", () => {
+  it("removes grouped and bare ids of one prefix only", async () => {
+    const { stripSourceIds } = await import("@/lib/ai/ids");
+    expect(stripSourceIds("Viele sind dafür (G1, G2). Siehe G3 und B2B.", "G")).toBe("Viele sind dafür. Siehe und B2B.");
+    expect(stripSourceIds("Budget (B1/B4) gekürzt", "B")).toBe("Budget gekürzt");
+    expect(stripSourceIds("Q-Tipp bleibt, Q12 nicht", "Q")).toBe("Q-Tipp bleibt, nicht");
+  });
+});

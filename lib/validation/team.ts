@@ -14,6 +14,3 @@ export const uuidSchema = z.uuid();
 export const addOrgMemberSchema = z.object({ userId: z.uuid("Wähl eine Person aus.") });
 
 export const addTeamMemberSchema = z.union([addOrgMemberSchema, addMemberSchema]);
-
-export type CreateTeamInput = z.infer<typeof createTeamSchema>;
-export type AddMemberInput = z.infer<typeof addMemberSchema>;

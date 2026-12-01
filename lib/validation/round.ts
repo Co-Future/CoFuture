@@ -167,7 +167,4 @@ export const clarificationAnswerSchema = z.object({
 
 export const closeRoundSchema = z.object({ status: z.literal("closed") });
 
-export type CreateRoundInput = z.infer<typeof createRoundSchema>;
-export type ResponseInput = z.infer<typeof responseSchema>;
 export type CreateAnyRoundInput = z.output<typeof createAnyRoundSchema>;
-export type CreateExchangeInput = z.input<typeof createExchangeSchema>;
