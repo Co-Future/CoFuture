@@ -24,7 +24,7 @@ Die Ideen aus dem Team (Tom, #47) sind hier eingearbeitet: neue Einträge für B
 | [–](#e-mail-zusammenfassung) | E-Mail-Zusammenfassung | Verlauf einfügen, Zusammenfassung und Antwortentwurf | Danach | fertig, Verknüpfung mit Kunde offen |
 | [–](#kundenkontakt) | Kundenkontakt | Kundenkartei mit Verlauf und Zuweisung an Teams | Danach | offen |
 | [–](#webseiten-anfragen) | Webseiten-Anfragen | öffentliches Formular, Eingang mit Kategorie und Kurzfassung | Danach | offen |
-| [–](#stimmungsbild) | Stimmungsbild | anonyme Kurzabfrage, Ergebnis ab 5 Antworten | Danach | offen |
+| [–](#stimmungsbild) | Stimmungsbild | anonyme Kurzabfrage, Ergebnis ab 5 Antworten | Danach | fertig |
 | [–](#anbindung-an-slack-und-teams) | Anbindung an Slack und Teams | freigegebene Kanäle strukturieren, Wissensfragen im Chat beantworten | Danach, braucht ADR | offen |
 
 **Nicht geplant:** native Apps, SSO, Zahlungen.
@@ -201,12 +201,12 @@ Heute fasst AsyncMeet die Antworten je Frage in einem Schritt zusammen: eine Zus
 
 Baut auf der anonymen Abfrage aus [Schritt 10](#10-formen-anonyme-runden-und-nachvollziehbare-beschlüsse) auf und ergänzt Wiederholung und Verlauf.
 
-- Kurze anonyme Abfrage mit Skala und optionalem Text
-- Ergebnis erst ab 5 Antworten sichtbar
-- Verlauf über die Zeit für das ganze Team
-- Gleiche Sicht für alle, keine Auswertung einzelner Personen
+- Kurze anonyme Abfrage mit Skala und optionalem Text *(fertig)*
+- Ergebnis erst ab 5 Antworten sichtbar *(fertig)*
+- Verlauf über die Zeit für das ganze Team *(fertig)*
+- Gleiche Sicht für alle, keine Auswertung einzelner Personen *(fertig)*
 
-**Umsetzung:** anonyme Abfrage nach ADR 014, `pg_cron` für Wiederholungen.
+**Umsetzung:** Die Teamleitung schaltet es unter „Stimmungsbild“ ein (Frage, Rhythmus, Dauer). Jedes Stimmungsbild ist eine anonyme Abfrage nach ADR 014 mit einer Skalenfrage an alle im Team außer Gästen. `pg_cron` (`run-mood-checks`, alle 15 Minuten) startet die nächste. Unter 5 Personen pausiert es mit Hinweis. Tabelle `mood_checks`, Markierung `rounds.is_mood_check`.
 
 ### Anbindung an Slack und Teams
 

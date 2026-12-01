@@ -231,6 +231,16 @@ Integrationstests legen eigene Wegwerf-Konten an (`cofuture.test+…`) und lösc
 | AN7 | Rückfrage in anonymer Runde | Die startende Person sieht keinen Namen und nur den Tag | I `anonymous-rounds` |
 | AN8 | „Anonym“ nachträglich ändern | Bleibt, wie beim Start festgelegt | I `anonymous-rounds` |
 
+## 9g. Stimmungsbild
+
+| ID | Szenario | Erwartung | Abgedeckt |
+| --- | --- | --- | --- |
+| SB1 | Teamleitung schaltet das Stimmungsbild ein | Sofort eine anonyme Abfrage mit Skala an alle außer Gästen, Frist nach eingestellter Dauer; Mitglieder dürfen es nicht einschalten (403) | U `mood` · I `mood-checks` · E2E manuell |
+| SB2 | Erneut speichern, während eins offen ist | Kein zweites Stimmungsbild; `pg_cron` startet das nächste erst, wenn das offene geschlossen ist | I `mood-checks` |
+| SB3 | Team mit weniger als 5 Personen | Pausiert mit Grund `too_few`, keine Runde | U `mood` · I `mood-checks` |
+| SB4 | Verlauf | Durchschnitt und Beteiligung je Stimmungsbild für alle gleich; unter 5 Antworten „verborgen“; Tabelle mit denselben Zahlen | U `mood` · E2E manuell |
+| SB5 | Markierung von Hand ändern | `is_mood_check` bleibt, wie beim Start gesetzt | I `mood-checks` |
+
 ## 10. Gestaltungsprinzipien
 
 Querschnitt: Diese Szenarien prüfen die nicht verhandelbaren Regeln aus der README.

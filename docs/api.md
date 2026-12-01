@@ -185,6 +185,14 @@ Fehler: `forbidden` (403), `not_found` (404), `has_replies` (409), `invalid_brie
 - **Belegbar:** `summary`, `openQuestions` und `deadlines` haben `messageIds`, Punkte ohne gültige Nachricht werden verworfen. Der Entwurf lässt Unbekanntes als `[Platzhalter]`.
 - Fehler: `validation_failed` (400), `empty_thread` (400), `rate_limited` (429, Limit 5 pro Minute), `digest_failed` (503).
 
+## Stimmungsbild
+
+| Methode | Pfad | Body | Antwort | Wer |
+| --- | --- | --- | --- | --- |
+| `PUT` | `/api/teams/{teamId}/mood-check` | `{ "question": string (3 bis 200), "cadence": "weekly" \| "biweekly" \| "monthly", "durationDays": 1–7, "active": boolean }` | `200 { active, nextRunAt, pausedReason }` | nur die Teamleitung |
+
+Einschalten startet sofort ein Stimmungsbild, wenn keins offen ist. Jedes ist eine anonyme Abfrage (`rounds.is_mood_check`) mit einer Skalenfrage an alle im Team außer Gästen, die startende Person eingeschlossen. Es gelten die Regeln anonymer Runden. Wöchentlich bleibt es höchstens 6 Tage offen (`invalid_duration`, 400). `pg_cron` startet fällige Stimmungsbilder alle 15 Minuten. Fehlen 5 Personen oder ist die startende Person nicht mehr im Team, pausiert es: `active: false`, `pausedReason: "too_few" | "starter_left" | "failed"`. Den Verlauf liest die Seite direkt aus `rounds` und `round_questions` (RLS: Team). Andere Fehler: `forbidden` (403), `invalid_question` (400).
+
 ## Limit für KI-Aufrufe
 
 Aufrufe, auf die jemand wartet, haben ein Limit je Person und Minute (`lib/ai/budget.ts`): Übersicht und Nachfragen im Wissen 10, Bündeln im Rückkanal 3, Beschlussvorschläge 5, E-Mail zusammenfassen 5. Gezählt werden nur echte Modellaufrufe, gespeicherte Antworten nicht. Ist das Limit erreicht, antwortet die API mit `429 rate_limited` und `Retry-After: 60`. Die Seite „Wissen“ zeigt dann statt der Übersicht einen Hinweis, die Ergebnisse bleiben vollständig.

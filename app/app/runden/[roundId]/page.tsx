@@ -47,7 +47,7 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
   const supabase = await createClient();
   const { data: round } = await supabase
     .from("rounds")
-    .select("id, team_id, question, context, deadline, status, created_by, closed_at, parent_round_id, form, majority, quorum_percent, asked_count, answered_count, vote_accepted, is_anonymous, teams(name)")
+    .select("id, team_id, question, context, deadline, status, created_by, closed_at, parent_round_id, form, majority, quorum_percent, asked_count, answered_count, vote_accepted, is_anonymous, is_mood_check, teams(name)")
     .eq("id", roundId)
     .maybeSingle();
   if (!round) notFound();
@@ -277,7 +277,16 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
       />
 
       <header className="mb-8 flex flex-col gap-3">
-        <p className="text-label text-ink-muted">{FORM_LABELS[form]} · {round.teams?.name ?? "Team"}</p>
+        <p className="text-label text-ink-muted">
+          {round.is_mood_check ? (
+            <Link href={`/app/teams/${round.team_id}/stimmungsbild`} className="text-primary underline">
+              Stimmungsbild
+            </Link>
+          ) : (
+            FORM_LABELS[form]
+          )}{" "}
+          · {round.teams?.name ?? "Team"}
+        </p>
         <h1 className="text-h1">{title}</h1>
         <div className="flex flex-wrap items-center gap-3 text-body-sm text-ink-muted">
           <StatusBadge status={round.status} form={form} accepted={round.vote_accepted} />
