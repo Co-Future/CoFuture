@@ -8,6 +8,7 @@ Die Versionen bis 0.10.1 wurden am 19.11.2026 nachträglich aus der Git-Historie
 
 ### Neu
 
+- E-Mail zusammenfassen: Verlauf einfügen oder .eml-Datei laden, AsyncMeet zeigt Zusammenfassung, offene Fragen und Fristen mit Verweis auf die Nachricht und schreibt einen Antwortentwurf zum Bearbeiten und Kopieren. Namen, Adressen und Telefonnummern gehen nicht an die KI, gespeichert wird nichts
 - Limit für KI-Aufrufe je Person und Minute (Übersicht und Nachfragen im Wissen, Bündeln, Beschlussvorschläge), damit eine Person das Kontingent nicht für alle aufbraucht. Ist es erreicht, erscheint ein Hinweis statt eines Fehlers
 - Antworten im Wissen werden wiederverwendet, solange sich an den Quellen nichts ändert: Neuladen oder Zurückgehen kostet keinen neuen KI-Aufruf und ist sofort da
 - Benachrichtigungen in der App: neue Runde an dich, Frist endet in 24 Stunden ohne deine Antwort, Zusammenfassung ist da, neuer Beschluss, neues Briefing, Antwort auf deinen Beitrag im Rückkanal (auch anonym) und auf deine Rückfrage. Zähler in der Seitenleiste, Glocke auf dem Handy, live ohne Neuladen, „Alle als gelesen markieren“

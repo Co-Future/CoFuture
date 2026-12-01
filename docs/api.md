@@ -172,9 +172,20 @@ Fehler: `forbidden` (403), `not_found` (404), `has_replies` (409), `invalid_brie
 - Geschrieben wird nur über `create_feedback()`, `reply_feedback()`, `set_feedback_status()` und `delete_feedback()`; direkte Inserts sind gesperrt.
 - Gelesen wird direkt in der Seite `/app/teams/{teamId}/rueckkanal` (`lib/feedback/load.ts`), live über Realtime.
 
+## E-Mail zusammenfassen
+
+| Methode | Pfad | Body | Antwort | Wer |
+| --- | --- | --- | --- | --- |
+| `POST` | `/api/email/digest` | `{ "text": string (20 bis 300.000), "intent"?: string (bis 300) }` | `200 { summary, openQuestions, deadlines, replyDraft, messages, model, promptVersion }` | alle Angemeldeten |
+
+- `text` ist ein eingefügter Verlauf oder der Inhalt einer `.eml`-Datei (MIME mit `text/plain` oder `text/html`, Quoted-Printable, Base64). `lib/email/parse.ts` teilt ihn in Nachrichten, die neueste ist `M1`, und kürzt auf 30.000 Zeichen.
+- **Datenschutz:** Vor dem Modell werden Absender und Empfänger durch „Person A“, „Person B“ ersetzt, auch im Text, weitere Adressen durch `[E-Mail]`, Telefonnummern durch `[Telefon]`, IBANs durch `[IBAN]`. Die Namen kommen danach zurück. Gespeichert wird nichts.
+- **Belegbar:** `summary`, `openQuestions` und `deadlines` haben `messageIds`, Punkte ohne gültige Nachricht werden verworfen. Der Entwurf lässt Unbekanntes als `[Platzhalter]`.
+- Fehler: `validation_failed` (400), `empty_thread` (400), `rate_limited` (429, Limit 5 pro Minute), `digest_failed` (503).
+
 ## Limit für KI-Aufrufe
 
-Aufrufe, auf die jemand wartet, haben ein Limit je Person und Minute (`lib/ai/budget.ts`): Übersicht und Nachfragen im Wissen 10, Bündeln im Rückkanal 3, Beschlussvorschläge 5. Gezählt werden nur echte Modellaufrufe, gespeicherte Antworten nicht. Ist das Limit erreicht, antwortet die API mit `429 rate_limited` und `Retry-After: 60`. Die Seite „Wissen“ zeigt dann statt der Übersicht einen Hinweis, die Ergebnisse bleiben vollständig.
+Aufrufe, auf die jemand wartet, haben ein Limit je Person und Minute (`lib/ai/budget.ts`): Übersicht und Nachfragen im Wissen 10, Bündeln im Rückkanal 3, Beschlussvorschläge 5, E-Mail zusammenfassen 5. Gezählt werden nur echte Modellaufrufe, gespeicherte Antworten nicht. Ist das Limit erreicht, antwortet die API mit `429 rate_limited` und `Retry-After: 60`. Die Seite „Wissen“ zeigt dann statt der Übersicht einen Hinweis, die Ergebnisse bleiben vollständig.
 
 ## Benachrichtigungen
 

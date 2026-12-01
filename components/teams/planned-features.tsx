@@ -128,17 +128,12 @@ export const plannedFeatures: PlannedFeature[] = [
   },
   {
     id: "e-mail",
-    title: "E-Mail-Zusammenfassung",
-    description: "Lange E-Mail-Verläufe kurz zusammengefasst, mit Verweis auf die Original-Nachrichten.",
+    title: "E-Mail mit Kunde verknüpfen",
+    description: "Zusammenfassen gibt es schon. Als Nächstes lassen sich Zusammenfassungen einem Kunden oder Team zuordnen.",
     phase: "later",
     Icon: Mail,
-    functions: [
-      "E-Mail-Verlauf einfügen oder als .eml-Datei hochladen",
-      "Zusammenfassung, offene Fragen, Fristen",
-      "Antwortentwurf zum Bearbeiten",
-      "Mit Kunde oder Team verknüpfen",
-    ],
-    stack: "Einfügen oder Upload, Auswertung als Job über lib/ai. Kein Postfach-Abruf, Weiterleitungsadresse erst mit Resend",
+    functions: ["Zusammenfassung einem Kunden oder Team zuordnen", "Weiterleitungsadresse statt Einfügen"],
+    stack: "Kommt mit dem Kundenkontakt; Weiterleitungsadresse erst mit Resend",
   },
   {
     id: "kundenkontakt",
