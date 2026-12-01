@@ -1810,6 +1810,92 @@ export type Database = {
           },
         ]
       }
+      web_forms: {
+        Row: {
+          active: boolean
+          categories: string[]
+          created_by: string | null
+          default_team_id: string | null
+          intro: string | null
+          organization_id: string
+          token: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          categories?: string[]
+          created_by?: string | null
+          default_team_id?: string | null
+          intro?: string | null
+          organization_id: string
+          token?: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          categories?: string[]
+          created_by?: string | null
+          default_team_id?: string | null
+          intro?: string | null
+          organization_id?: string
+          token?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "web_forms_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "web_forms_default_team_id_fkey"
+            columns: ["default_team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "web_forms_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      web_request_log: {
+        Row: {
+          client_hash: string
+          created_at: string
+          id: number
+          organization_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_hash: string
+          created_at?: string
+          id?: never
+          organization_id: string
+        }
+        Update: {
+          client_hash?: string
+          created_at?: string
+          id?: never
+          organization_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "web_request_log_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       round_answers: {
@@ -2352,12 +2438,51 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      set_web_form: {
+        Args: {
+          p_active: boolean
+          p_categories: string[]
+          p_default_team_id: string
+          p_intro: string
+          p_new_token?: boolean
+          p_organization_id: string
+        }
+        Returns: {
+          active: boolean
+          categories: string[]
+          created_by: string | null
+          default_team_id: string | null
+          intro: string | null
+          organization_id: string
+          token: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "web_forms"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       shares_org_with: { Args: { p_user_id: string }; Returns: boolean }
       shares_team_with: { Args: { p_user_id: string }; Returns: boolean }
       start_mood_round: { Args: { p_team_id: string }; Returns: string }
       start_status_round: { Args: { p_team_id: string }; Returns: string }
       status_next_run: {
         Args: { p_after: string; p_time: string; p_weekday: number }
+        Returns: string
+      }
+      submit_web_request: {
+        Args: {
+          p_category: string
+          p_client_hash: string
+          p_company: string
+          p_email: string
+          p_message: string
+          p_name: string
+          p_phone: string
+          p_token: string
+        }
         Returns: string
       }
       sync_analysis_knowledge: {
@@ -2386,6 +2511,14 @@ export type Database = {
           p_yes: number
         }
         Returns: boolean
+      }
+      web_form_public: {
+        Args: { p_token: string }
+        Returns: {
+          categories: string[]
+          intro: string
+          organization_name: string
+        }[]
       }
     }
     Enums: {

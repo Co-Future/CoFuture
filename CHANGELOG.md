@@ -8,6 +8,7 @@ Die Versionen bis 0.10.1 wurden am 19.11.2026 nachträglich aus der Git-Historie
 
 ### Neu
 
+- Webseiten-Anfragen: Inhaber schalten auf der Seite „Kunden“ ein öffentliches Anfrageformular ein, als Link oder eingebettet. Anfragen landen beim Kunden (gefunden über die E-Mail-Adresse oder neu angelegt) und beim gewählten Team. AsyncMeet ordnet Kategorie, Dringlichkeit und eine Kurzfassung zu, ohne Namen und Kontaktdaten zu sehen. Spamschutz über ein verstecktes Feld und ein Limit je Absender
 - Kundenkontakt: neue Seite „Kunden“ mit Kundenkartei je Organisation. Jeder Kunde hat einen Verlauf mit Anfragen, Notizen und gespeicherten E-Mail-Zusammenfassungen. Anfragen bekommen Dringlichkeit, Status und ein Team, die Teamleitung wird benachrichtigt. AsyncMeet fasst den Verlauf mit Quellen zusammen, Namen, E-Mail-Adressen und Telefonnummern gehen nicht an die KI. Inhaber der Organisation können Kunden mit allen Daten löschen. Gäste sehen keine Kunden
 - E-Mail zusammenfassen: Die Zusammenfassung lässt sich im Verlauf eines Kunden speichern
 - Stimmungsbild: Die Teamleitung schaltet unter „Stimmungsbild“ eine kurze anonyme Frage mit Skala von 1 bis 5 und freiwilligem Kommentar ein, jede Woche, alle zwei Wochen oder jeden Monat. Alle im Team außer Gästen bekommen sie und sehen denselben Verlauf mit Durchschnitt und Beteiligung. Ein Ergebnis erscheint erst ab 5 Antworten. Unter 5 Personen pausiert es mit Hinweis
