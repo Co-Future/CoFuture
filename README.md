@@ -38,7 +38,7 @@ Asynchroner **Austausch** statt Live-Meetings ([ADR 012](docs/adr/012-austausch-
 6. AsyncMeet schlägt Beschlüsse mit Belegen vor. Das Team beschließt mit Begründung, der Beschluss geht an alle, bei gezielten Fragen nur an Personen, die alle Fragen sehen. Offene Punkte klärt ein Folge-Austausch.
 7. Zusammenfassungen und Beschlüsse landen im **Wissensspeicher**. Alle können ihn durchsuchen und Fragen stellen, die Antwort kommt mit Quellen.
 
-Neben dem Austausch gibt es drei weitere Formen: **Frage** an einzelne Personen, **Abfrage** mit gezählten Antworten und **Abstimmung** über einen Vorschlag. Jeder Beschluss zeigt, wie er zustande kam, bei älteren steht „nicht erfasst“ ([ADR 014](docs/adr/014-formen-anonyme-runden.md)).
+Neben dem Austausch gibt es drei weitere Formen: **Frage** an einzelne Personen, **Abfrage** mit gezählten Antworten und **Abstimmung** über einen Vorschlag. Austausch, Abfrage und Abstimmung laufen mit Namen oder anonym, anonyme Ergebnisse erst ab 5 Teilnehmenden. Jeder Beschluss zeigt, wie er zustande kam, bei älteren steht „nicht erfasst“ ([ADR 014](docs/adr/014-formen-anonyme-runden.md)).
 
 ### Gestaltungsprinzipien
 
@@ -57,7 +57,7 @@ Neben dem Austausch gibt es drei weitere Formen: **Frage** an einzelne Personen,
 | | Inhalt |
 | --- | --- |
 | **MVP** | Login, Organisationen und Teams, Dialogrunden, Antworten per Sprache und Text, Perspektivenkarte mit Quellen, Beschlüsse, Wissensspeicher, Rückkanal |
-| **Danach** (MoSCoW) | Schon umgesetzt: vier Formen mit Namen und nachvollziehbare Beschlüsse, E-Mail-Zusammenfassung. Offen: anonyme Runden, Abfragen und Abstimmungen im Wissensspeicher (Pflicht), Benachrichtigungen, Statusrunden, KI-Pipeline für Prozesse und Anforderungen, Mehrsprachigkeit, Besprechungen, Kundenkontakt, Webseiten-Anfragen, Stimmungsbild, Anbindung an Slack und Teams ([Roadmap](docs/roadmap.md)) |
+| **Danach** (MoSCoW) | Schon umgesetzt: vier Formen, anonyme Runden und nachvollziehbare Beschlüsse, E-Mail-Zusammenfassung. Offen: Abfragen und Abstimmungen im Wissensspeicher (Pflicht), Benachrichtigungen, Statusrunden, KI-Pipeline für Prozesse und Anforderungen, Mehrsprachigkeit, Besprechungen, Kundenkontakt, Webseiten-Anfragen, Stimmungsbild, Anbindung an Slack und Teams ([Roadmap](docs/roadmap.md)) |
 | **Mandanten** | Organisationen bündeln Personen und Teams. Eine Person kann in mehreren sein, mit der Rolle Owner, Mitglied oder Gast ([ADR 011](docs/adr/011-zugang-organisationen-einladungen.md)). |
 | **Nicht geplant** | Native Apps, SSO, Zahlungen |
 | **Erfolgskriterien** | End-to-End-Demo läuft, Analyse von 30 Antworten unter 60 s, 100 % der Antworten in der Karte abgedeckt, DSGVO-konform |
@@ -87,7 +87,7 @@ Stand 30.11.2026, Version 0.12.0 ([`CHANGELOG.md`](CHANGELOG.md)). AsyncMeet lä
 | 9 | Rückkanal: Fragen und Hinweise ans Team mit Anzeigenamen oder anonym, Antworten für alle sichtbar, Status offen oder beantwortet, live (9a). Briefings der Leitung mit Rückfragen, AsyncMeet bündelt ähnliche offene Fragen mit Belegen (9b), beantwortete Beiträge im Wissensspeicher (9c) ([Roadmap](docs/roadmap.md#9-rückkanal-mvp)) | fertig |
 | – | Benachrichtigungen in der App: neue Runde an dich, Frist, Zusammenfassung, Beschluss, Briefing, Antworten im Rückkanal und auf Rückfragen, live mit Zähler ([Roadmap](docs/roadmap.md#benachrichtigungen)). E-Mail folgt | fertig |
 | – | E-Mail zusammenfassen: Verlauf oder .eml, Zusammenfassung, offene Fragen und Fristen mit Quelle, Antwortentwurf; ohne Namen an die KI, nichts gespeichert ([Roadmap](docs/roadmap.md#e-mail-zusammenfassung)) | fertig |
-| 10 | Formen (Frage, Austausch, Abfrage, Abstimmung), anonyme Runden und nachvollziehbare Beschlüsse ([ADR 014](docs/adr/014-formen-anonyme-runden.md)) | 10a vier Formen mit Namen umgesetzt. **Offen:** 10b anonyme Runden, 10c Wissensspeicher |
+| 10 | Formen (Frage, Austausch, Abfrage, Abstimmung), anonyme Runden und nachvollziehbare Beschlüsse ([ADR 014](docs/adr/014-formen-anonyme-runden.md)) | 10a vier Formen und 10b anonyme Runden umgesetzt. **Offen:** 10c Wissensspeicher, Prüfung der Zugriffsrechte (zurückgestellt) |
 
 ### Offene Aufgaben im Betrieb
 
@@ -99,7 +99,7 @@ Stand 30.11.2026, Version 0.12.0 ([`CHANGELOG.md`](CHANGELOG.md)). AsyncMeet lä
 - [ ] **Pflicht, noch niemand zugeteilt: Abfragen und Abstimmungen in den Wissensspeicher bringen (Schritt 10c).** Heute landen ihre Ergebnisse dort nicht. Nur festgehaltene Beschlüsse werden wie bisher übernommen, ohne Zahlen und ohne ihren Weg. Aufgabe und Abnahme stehen in der [Roadmap](docs/roadmap.md#10c-wissensspeicher-pflicht-offen).
 - [x] Zugriffsrechte für Antworten, KI-Rohdaten und Titel gezielter Fragen korrigiert (#58, Migration `round_access`).
 - [x] Beschlüsse geschützt: Nur wer alle Fragen einer Runde sieht, sieht ihren Beschluss, auch im Wissensspeicher. Gezielte Fragen bleiben auch nach dem Löschen von Konten geschützt ([ADR 014](docs/adr/014-formen-anonyme-runden.md), Migration `decision_visibility`).
-- [ ] Vor anonymen Runden (10b) alle Zugriffsrechte noch einmal prüfen.
+- [ ] Alle Zugriffsrechte, Backups, Protokolle und wartende Audiodateien für anonyme Runden prüfen. Laut ADR 014 vor 10b nötig, auf Wunsch von Luca am 01.12.2026 nach hinten gestellt.
 - [ ] Zugriffsrechte und vier Formen fertig testen: Integrationstests `round-access` und `forms` gegen Staging (die CI führt sie nicht aus) und jede Form im Browser. Beides war beim Merge von #57 und #58 noch offen.
 - [ ] Vercel-Schutz für Preview-Links ausschalten, damit alle sie ohne Vercel-Login öffnen können.
 - [x] Integrationstests für die Organisations-Funktionen (`tests/integration/organizations.test.ts`).

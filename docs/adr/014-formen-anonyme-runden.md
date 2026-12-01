@@ -1,6 +1,6 @@
 # ADR 014: Vier Formen, anonyme Runden und nachvollziehbare Beschlüsse
 
-**Status:** Konzept freigegeben von Constantin am 30.11.2026. Die vier Formen mit Namen sind umgesetzt (10a). Anonyme Runden (10b) und die Ergebnisse im Wissensspeicher (10c, Pflicht) sind offen. Ergänzt [ADR 012](012-austausch-mehrere-fragen.md) und [ADR 013](013-wissensspeicher.md) und ersetzt sie für umgesetzte Teile, wo sie sich widersprechen. Für offene Teile gelten ADR 012 und 013 weiter.
+**Status:** Konzept freigegeben von Constantin am 30.11.2026. Die vier Formen mit Namen (10a) und anonyme Runden (10b) sind umgesetzt. Die Ergebnisse im Wissensspeicher (10c, Pflicht) sind offen. Die abschließende Prüfung der Zugriffsrechte vor 10b hat Luca am 01.12.2026 zurückgestellt (siehe [Umsetzung 10b](#umsetzung-10b)). Ergänzt [ADR 012](012-austausch-mehrere-fragen.md) und [ADR 013](013-wissensspeicher.md) und ersetzt sie für umgesetzte Teile, wo sie sich widersprechen. Für offene Teile gelten ADR 012 und 013 weiter.
 
 ## Kontext
 
@@ -130,8 +130,21 @@ Vor der Umsetzung:
 - **Schreiben nur über Funktionen:** `create_round()` startet jede Form, `save_answers()` prüft jede Auswahl. Schließen und Speichern können sich nicht überholen, weil beide dieselbe Zeile sperren.
 - **Abstimmung:** Das Ergebnis berechnet die Datenbank mit `vote_is_accepted()`. `voteOutcome()` in `lib/rounds/forms.ts` nutzt dieselben Regeln, um es zu erklären. `decide_round()` übernimmt den abgestimmten Text und lehnt nicht angenommene Vorschläge ab.
 - **Frage:** Sie hat genau einen Text und keine Frist. Sie endet, wenn die fragende Person sie als geklärt markiert.
-- **Vorläufig mit Namen:** Solange 10b fehlt, laufen auch Abstimmungen mit Namen. Das steht beim Start und beim Antworten dabei.
+- **Vorläufig mit Namen:** Solange 10b fehlte, liefen auch Abstimmungen mit Namen. Seit 10b gelten die Voreinstellungen oben.
 - **Zugriffsrechte:** Die Migration `round_access` schützt Volltexte, KI-Rohdaten und Titel gezielter Fragen. Beschlusstexte schützt der folgende Nachtrag.
+
+### Umsetzung 10b
+
+Freigabe der Abweichung durch Luca am 01.12.2026: 10b ist umgesetzt, **bevor** die unter „Voraussetzungen“ verlangte Prüfung aller Zugriffsrechte, Backups, Protokolle und Transkriptions-Jobs abgeschlossen ist. Die Prüfung bleibt offen und steht in der [Roadmap](../roadmap.md#10b-anonyme-runden). Bis dahin verspricht der Hinweis keine absolute Anonymität.
+
+- **Datenmodell:** `rounds.is_anonymous` steht beim Start fest, `guard_round_update()` verhindert spätere Änderungen. Die alte Spalte `rounds.anonymous` bleibt unbenutzt. `decisions.is_anonymous` hält fest, ob der Weg anonym war (leer bei älteren Beschlüssen).
+- **Start:** `create_round(…, p_anonymous)`. Ohne Angabe ist eine Abstimmung ab 5 Stimmberechtigten anonym, alles andere mit Namen. Fehler: `too_few_for_anonymous` (unter 5 Gefragte), `anonymous_same_people` (nicht alle bekommen dieselben Fragen), `anonymous_not_allowed` (Form Frage). `anonymity_threshold()` liefert die 5.
+- **Zuordnung:** Solange die Runde offen ist, bleibt sie in `responses` (RLS: nur die eigene). Beim Schließen rechnet `freeze_round_result()` die Zahlen, danach verschiebt `anonymize_round()` die Antworten nach `anonymous_answers`: ohne Autor, ohne Zeitpunkt, mit zufälliger Kennung `A01`, `A02` … je Frage. `responses` und Transkriptions-Jobs der Runde werden gelöscht. Audiodateien, die noch auf eine Transkription warten, löscht die tägliche Bereinigung nach höchstens 24 Stunden.
+- **Lesen:** `anonymous_answers` hat keine Policy. Nur `anonymous_round_answers()` liefert Antworten, und nur für geschlossene Runden mit mindestens 5 Teilnehmenden, für Fragen mit mindestens 5 Antworten und mit Zugriff auf die Frage. Unter der Schwelle setzt `freeze_round_result()` die Zählung der Auswahl auf leer, eine Abstimmung gilt als nicht angenommen.
+- **Auswertung und Wissensspeicher:** `enqueue_analysis()` startet die Zusammenfassung eines anonymen Austauschs erst ab 5 Teilnehmenden. Der Job liest nur Fragen mit mindestens 5 Antworten. Einträge im Wissensspeicher entstehen wie bisher aus der Zusammenfassung, also nur oberhalb der Schwellen. Das Entfernen personenbezogener Details aus Zusammenfassungen folgt mit 10c.
+- **Beschluss:** `decide_round()` lehnt anonyme Runden unter 5 Teilnehmenden ab (`below_threshold`).
+- **Rückfragen:** `round_clarifications_public` zeigt der startenden Person bei anonymen Runden keinen Namen und nur den Tag.
+- **Oberfläche:** Auswahl „Mit Namen“ oder „Anonym“ beim Start, Hinweis über den Antwortfeldern, „Anonym“ oder „Mit Namen“ in Listen. Statt „Antworten je Person“ zeigt ein anonymer Austausch „Antworten je Frage“ in zufälliger Reihenfolge.
 
 ### Nachtrag: Beschlüsse bei gezielten Fragen (Freigabe durch Constantin, 30.11.2026)
 

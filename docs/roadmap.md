@@ -15,7 +15,7 @@ Die Ideen aus dem Team (Tom, #47) sind hier eingearbeitet: neue Einträge für B
 | [7c](#7c-asyncmeet-ausbauen-mehrere-fragen-gewichtung-beschlussvorschläge) | AsyncMeet ausbauen | mehrere Fragen, Gewichtung der Sichten, Beschlussvorschläge mit Belegen | MVP | fertig |
 | [8](#8-wissensspeicher-mvp) | Wissensspeicher | Beschlüsse und Ergebnisse durchsuchen, Fragen mit Belegen beantworten | MVP | fertig |
 | [9](#9-rückkanal-mvp) | Rückkanal | Fragen und Hinweise an die Leitung, Antworten für alle sichtbar | MVP | fertig |
-| [10](#10-formen-anonyme-runden-und-nachvollziehbare-beschlüsse) | Formen und anonyme Runden | Frage, Austausch, Abfrage und Abstimmung, mit Namen oder anonym, Beschlüsse mit ihrem Weg | Danach | 10a umgesetzt, 10b und **10c (Pflicht)** offen |
+| [10](#10-formen-anonyme-runden-und-nachvollziehbare-beschlüsse) | Formen und anonyme Runden | Frage, Austausch, Abfrage und Abstimmung, mit Namen oder anonym, Beschlüsse mit ihrem Weg | Danach | 10a und 10b umgesetzt, **10c (Pflicht)** offen, Prüfung der Zugriffsrechte zurückgestellt |
 | [–](#benachrichtigungen) | Benachrichtigungen | Hinweise zu neuen Austauschen, Fristen und Beschlüssen in der App und per E-Mail | Danach | in der App fertig, E-Mail offen |
 | [–](#statusrunden) | Statusrunden | wiederkehrende Kurzrunden mit Zusammenfassung zu Fortschritt und Blockern | Danach | offen |
 | [–](#ki-pipeline-für-prozesse-und-anforderungen) | KI-Pipeline erweitern | Prozesse, Use Cases, Probleme und Anforderungen erkennen, Deutung als solche markiert | Danach | offen |
@@ -89,11 +89,13 @@ Konzept freigegeben (Constantin, 30.11.2026). Alle Regeln stehen in [ADR 014](ad
 - Schritte in beide Richtungen verlinkt, offene Punkte aus der Zusammenfassung lassen sich übernehmen *Fertig.*
 - Beschlussvorschläge von AsyncMeet und Antworten aus Abfragen direkt als Vorschlag für eine Abstimmung übernehmen *(offen)*
 
-#### 10b. Anonyme Runden (offen)
+#### 10b. Anonyme Runden
 
-- Austausch, Abfrage und Abstimmung wahlweise anonym, Ergebnisse erst ab 5 Teilnehmenden und 5 Antworten je Frage
-- Abstimmungen sind dann standardmäßig anonym. Bis dahin laufen alle Formen mit Namen, das steht vor dem Antworten dabei.
-- **Vorher nötig:** Zugriffsrechte abschließend prüfen (der Schutz von Beschlüssen bei gezielten Fragen ist *fertig*). Backups, Protokolle und Transkriptions-Jobs klären.
+- Austausch, Abfrage und Abstimmung wahlweise anonym, Ergebnisse erst ab 5 Teilnehmenden und 5 Antworten je Frage *Fertig.*
+- Abstimmungen ab 5 Stimmberechtigten standardmäßig anonym, „Anonym“ oder „Mit Namen“ steht vor dem Start fest und beim Antworten dabei, mit Hinweis auf die Grenzen *Fertig.*
+- Beim Schließen löscht die Datenbank die Zuordnung zu Personen und Transkriptions-Jobs, Rückfragen sind anonym *Fertig.*
+- [ ] **Zurückgestellt (Luca, 01.12.2026):** Zugriffsrechte abschließend prüfen, Backups, Protokolle und Audiodateien klären, die noch auf eine Transkription warten. ADR 014 verlangt das eigentlich vor anonymen Runden. Bis es erledigt ist, verspricht der Hinweis keine absolute Anonymität.
+- [ ] Personenbezogene Details aus anonymen Zusammenfassungen entfernen, bevor sie in den Wissensspeicher gehen (gehört zu 10c)
 - **Achtung:** Die alte Spalte `rounds.anonymous` steht überall auf `true`, obwohl Namen sichtbar sind. Sie sagt nichts über die Anonymität aus und darf dafür nicht verwendet werden.
 
 #### 10c. Wissensspeicher (Pflicht, offen)
@@ -107,7 +109,7 @@ Konzept freigegeben (Constantin, 30.11.2026). Alle Regeln stehen in [ADR 014](ad
 - [ ] Sichtbarkeit genau wie im Original. Bereits geschlossene Abfragen und Abstimmungen nachtragen, ohne Zahlen zu schätzen.
 - [ ] KI-Antworten: Der Code gleicht Zahlen und Ergebnisse mit der zitierten Quelle ab und verwirft Abweichungen.
 - [ ] Neue Arten in Suche, Anzeige und KI-Antworten, dazu Integrationstests für Rechte und Inhalte
-- [ ] Sobald es anonyme Runden gibt: Die Datenbank prüft die 5er-Schwellen **vor** dem Speichern.
+- [ ] Anonyme Runden: Die Datenbank prüft die 5er-Schwellen **vor** dem Speichern. Zusammenfassungen aus anonymen Runden entstehen schon nur oberhalb der Schwellen (10b).
 
 **Einstieg:** Die festen Zahlen stehen in `rounds` (`asked_count`, `answered_count`, `vote_accepted`, `majority`, `quorum_percent`), `round_questions` (`options`, `option_counts`, `answered_count`) und `decisions` (`path` und Zahlen). `freeze_round_result()` speichert die Ergebnisse beim Schließen. Anpassen: Enum `knowledge_kind`, Aufnahme per Trigger wie in `sync_analysis_knowledge()` und `on_decision_knowledge()`, `can_see_knowledge()`, `lib/knowledge/search.ts`, `lib/ai/knowledge-answer.ts` und `components/knowledge/`.
 

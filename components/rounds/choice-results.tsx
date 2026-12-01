@@ -12,6 +12,7 @@ export function ChoiceResults({
   answers,
   multiple,
   unit,
+  anonymous = false,
 }: {
   options: string[];
   counts: number[];
@@ -19,6 +20,8 @@ export function ChoiceResults({
   answers: Answer[];
   multiple: boolean;
   unit: "Antworten" | "Stimmen";
+  /** Anonymous round: no chips per option, comments only with their source id. */
+  anonymous?: boolean;
 }) {
   const comments = answers.filter((a) => a.comment);
   return (
@@ -38,13 +41,15 @@ export function ChoiceResults({
               <div className="h-2 overflow-hidden rounded-full bg-sunken" aria-hidden>
                 <div className="h-full rounded-full bg-primary" style={{ width: `${percent}%` }} />
               </div>
-              <div className="flex flex-wrap gap-2">
-                {answers
-                  .filter((a) => a.choice.includes(i))
-                  .map((a) => (
-                    <PersonChip key={a.key} name={a.name} />
-                  ))}
-              </div>
+              {anonymous ? null : (
+                <div className="flex flex-wrap gap-2">
+                  {answers
+                    .filter((a) => a.choice.includes(i))
+                    .map((a) => (
+                      <PersonChip key={a.key} name={a.name} />
+                    ))}
+                </div>
+              )}
             </li>
           );
         })}

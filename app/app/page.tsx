@@ -26,6 +26,7 @@ type Round = {
   closed_at: string | null;
   form: RoundForm;
   vote_accepted: boolean | null;
+  is_anonymous: boolean;
 };
 
 async function PersonalDashboard() {
@@ -40,7 +41,7 @@ async function PersonalDashboard() {
   const { data: roundRows } = teamIds.length
     ? await supabase
         .from("rounds")
-        .select("id, team_id, question, deadline, status, closed_at, form, vote_accepted")
+        .select("id, team_id, question, deadline, status, closed_at, form, vote_accepted, is_anonymous")
         .in("team_id", teamIds)
         .order("deadline")
     : { data: [] as Round[] };
@@ -166,7 +167,7 @@ async function PersonalDashboard() {
                         <span className="text-h3">{round.question}</span>
                         <span className="flex flex-wrap items-center gap-3 text-body-sm text-ink-muted">
                           <TeamTag teamId={round.team_id} />
-                          <RoundFacts form={round.form} participation={participation.find((p) => p.round_id === round.id)} />
+                          <RoundFacts form={round.form} anonymous={round.is_anonymous} participation={participation.find((p) => p.round_id === round.id)} />
                           {round.form === "question" ? null : (
                             <span>{round.deadline ? `Frist: ${formatDateTime(round.deadline)}` : "Ohne Frist"}</span>
                           )}

@@ -20,6 +20,8 @@ type Props = {
     votes_abstain: number | null;
     majority: MajorityRule | null;
     quorum_percent: number | null;
+    /** Null for decisions from before step 10b (always with names). */
+    is_anonymous: boolean | null;
   };
   decidedBy: string | null;
   /** Earlier steps this person may see, oldest first. */
@@ -28,6 +30,7 @@ type Props = {
 
 /** "So kam der Beschluss zustande": stored with the decision, so it never changes (ADR 014). */
 export function DecisionPath({ decision: d, decidedBy, steps }: Props) {
+  const mode = d.is_anonymous ? "anonym" : "mit Namen";
   const rows: { label: string; value: React.ReactNode }[] = [];
   if (!d.path) {
     rows.push({ label: "Weg", value: "nicht erfasst" });
@@ -42,7 +45,7 @@ export function DecisionPath({ decision: d, decidedBy, steps }: Props) {
     };
     const o = voteOutcome(numbers);
     rows.push(
-      { label: "Weg", value: "Abstimmung, mit Namen. Das Team hat entschieden." },
+      { label: "Weg", value: `Abstimmung, ${mode}. Das Team hat entschieden.` },
       {
         label: "Beteiligung",
         value: `${o.answered} von ${numbers.asked} (${percentOf(o.answered, numbers.asked)} %), mindestens ${o.quorumNeeded} nötig`,
@@ -62,7 +65,9 @@ export function DecisionPath({ decision: d, decidedBy, steps }: Props) {
       {
         label: "Weg",
         value: `Entschieden von ${decidedBy ?? "einer Person, die nicht mehr dabei ist"} nach ${
-          d.path === "poll" ? "einer Abfrage" : "einem Austausch"
+          d.path === "poll"
+            ? d.is_anonymous ? "einer anonymen Abfrage" : "einer Abfrage mit Namen"
+            : d.is_anonymous ? "einem anonymen Austausch" : "einem Austausch mit Namen"
         }. Das Team hat nicht abgestimmt.`,
       },
       { label: "Grundlage", value: participationText(d.answered_count ?? 0, d.asked_count) },

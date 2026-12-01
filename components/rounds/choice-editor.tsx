@@ -11,7 +11,7 @@ type Question = { id: string; number: number; body: string; type: AnswerType; op
 type Choice = { choice: number[]; comment: string };
 type Props = { roundId: string; form: "poll" | "vote"; questions: Question[]; saved: Record<string, Choice> };
 
-/** Choose answers in a poll or vote. Changeable until the round closes, always with names for now. */
+/** Choose answers in a poll or vote. Changeable until the round closes; the page says whether the round is anonymous. */
 export function ChoiceEditor({ roundId, form, questions, saved }: Props) {
   const router = useRouter();
   const [answers, setAnswers] = useState<Record<string, Choice>>(saved);
@@ -62,10 +62,6 @@ export function ChoiceEditor({ roundId, form, questions, saved }: Props) {
 
   return (
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
-      <p className="rounded-md bg-primary-soft px-3 py-2 text-body text-ink">
-        <span className="font-semibold">Mit Namen.</span> Nach dem Schließen ist sichtbar,{" "}
-        {vote ? "wie du abgestimmt hast" : "was du geantwortet hast"}. Bis dahin siehst nur du es.
-      </p>
       {error ? <FormError>{error}</FormError> : null}
       <ol className="flex flex-col gap-4">
         {questions.map((q) => {

@@ -15,6 +15,13 @@ export function formatDateTime(iso: string | Date): string {
 }
 
 /** True once the given moment has passed. Kept out of components so render code stays pure. */
+const date = new Intl.DateTimeFormat("de-DE", { timeZone: TIME_ZONE, day: "2-digit", month: "2-digit", year: "numeric" });
+
+/** "17.11.2026" in German time, without the time of day. */
+export function formatDate(iso: string | Date): string {
+  return date.format(new Date(iso));
+}
+
 export function isPast(iso: string): boolean {
   return Date.parse(iso) <= Date.now();
 }

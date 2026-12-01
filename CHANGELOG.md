@@ -8,6 +8,7 @@ Die Versionen bis 0.10.1 wurden am 19.11.2026 nachträglich aus der Git-Historie
 
 ### Neu
 
+- Anonyme Runden (10b, ADR 014): Austausch, Abfrage und Abstimmung lassen sich vor dem Start anonym schalten. Dann sieht niemand, wer was geantwortet hat, auch nicht die Leitung. Abstimmungen sind ab 5 Stimmberechtigten standardmäßig anonym. Anonym geht ab 5 Gefragten, alle bekommen dieselben Fragen. Ergebnisse, Zusammenfassung und Beschluss gibt es erst ab 5 Teilnehmenden und nur für Fragen mit mindestens 5 Antworten. Beim Schließen löscht die Datenbank die Zuordnung zu Personen, die Antworten bekommen je Frage eine zufällige Kennung. Rückfragen zeigen der startenden Person keinen Namen. Vor dem Antworten steht deutlich, ob die Runde anonym ist, und wo die Grenzen der Anonymität liegen
 - E-Mail zusammenfassen: Verlauf einfügen oder .eml-Datei laden, AsyncMeet zeigt Zusammenfassung, offene Fragen und Fristen mit Verweis auf die Nachricht und schreibt einen Antwortentwurf zum Bearbeiten und Kopieren. Namen, Adressen und Telefonnummern gehen nicht an die KI, gespeichert wird nichts
 - Limit für KI-Aufrufe je Person und Minute (Übersicht und Nachfragen im Wissen, Bündeln, Beschlussvorschläge), damit eine Person das Kontingent nicht für alle aufbraucht. Ist es erreicht, erscheint ein Hinweis statt eines Fehlers
 - Antworten im Wissen werden wiederverwendet, solange sich an den Quellen nichts ändert: Neuladen oder Zurückgehen kostet keinen neuen KI-Aufruf und ist sofort da
@@ -22,8 +23,8 @@ Die Versionen bis 0.10.1 wurden am 19.11.2026 nachträglich aus der Git-Historie
 - Rückkanal, Benachrichtigungen und Runden laden live nach demselben Muster neu, auch wenn der Tab wieder sichtbar wird (vorher bei Benachrichtigungen nicht)
 - Wissen: ein Suchfeld für Suchbegriffe und Fragen, wie bei einer Suchmaschine. Oben steht die Übersicht von AsyncMeet mit nummerierten Quellen, darunter die Ergebnisse. Die Ergebnisse erscheinen sofort, die Übersicht lädt nach. Die Zahlen führen zum passenden Ergebnis. Der Knopf „Frage beantworten“ entfällt. Unter der Übersicht lassen sich bis zu 5 Nachfragen stellen („Wer hat das entschieden?“), jede Antwort mit eigenen Quellen
 - „8 von 10“ bezieht sich auf die Personen, die beim Start gefragt wurden. Wer später ins Team kommt, verändert die Zahl nicht und antwortet in dieser Runde nicht mehr mit. Beim Schließen werden die Zahlen fest gespeichert
-- Listen zeigen Form, „Mit Namen“ und Beteiligung
-- „Kommt noch“ zeigt anonyme Runden sowie Abfragen und Abstimmungen im Wissensspeicher. Was es schon gibt, steht nicht mehr dabei
+- Listen zeigen Form, „Anonym“ oder „Mit Namen“ und Beteiligung
+- „Kommt noch“ zeigt Abfragen und Abstimmungen im Wissensspeicher. Was es schon gibt, steht nicht mehr dabei
 
 ### Behoben
 

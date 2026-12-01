@@ -26,7 +26,7 @@ export async function loadDecisionContext(
   roundId: string,
   userId: string,
 ): Promise<DecisionContext> {
-  const { data: round } = await supabase.from("rounds").select("id, team_id, status, created_by, form").eq("id", roundId).maybeSingle();
+  const { data: round } = await supabase.from("rounds").select("id, team_id, status, created_by, form, is_anonymous, answered_count").eq("id", roundId).maybeSingle();
   if (!round) return { ok: false, status: 404, code: "not_found", message: "Den Austausch gibt es nicht." };
 
   const [
@@ -48,7 +48,12 @@ export async function loadDecisionContext(
     supabase.rpc("is_guest_for_team", { p_team_id: round.team_id }),
     supabase.from("decisions").select("id").eq("round_id", roundId).maybeSingle(),
     supabase.from("round_questions").select("id, position, body").eq("round_id", roundId).order("position"),
-    supabase.from("round_answers").select("question_id, pseudonym").eq("round_id", roundId),
+    round.is_anonymous
+      ? supabase.rpc("anonymous_round_answers", { p_round_id: roundId }).then(({ data, error }) => ({
+          data: data?.map((a) => ({ question_id: a.question_id, pseudonym: a.source_id })) ?? null,
+          error,
+        }))
+      : supabase.from("round_answers").select("question_id, pseudonym").eq("round_id", roundId),
     supabase.rpc("round_analysis", { p_round_id: roundId }).maybeSingle(),
     supabase.rpc("can_see_decision", { p_round_id: roundId }),
   ]);
@@ -70,6 +75,9 @@ export async function loadDecisionContext(
   if (round.status === "open") return { ok: false, status: 409, code: "round_open", message: "Der Austausch läuft noch." };
   if (decision || round.status === "decided") {
     return { ok: false, status: 409, code: "already_decided", message: "Für diesen Austausch gibt es schon einen Beschluss." };
+  }
+  if (round.is_anonymous && (round.answered_count ?? 0) < 5) {
+    return { ok: false, status: 409, code: "below_threshold", message: "Weniger als 5 Personen haben mitgemacht. Daraus entsteht kein Beschluss." };
   }
   if (!analysis)
     return {

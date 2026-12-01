@@ -34,15 +34,14 @@ async function processJob(admin: ReturnType<typeof createAdminClient>, jobId: st
     return false;
   };
 
-  const { data: round } = await admin.from("rounds").select("question, context").eq("id", roundId).single();
+  const { data: round } = await admin.from("rounds").select("question, context, is_anonymous").eq("id", roundId).single();
   // Data minimisation: pseudonyms and texts only. No names, no emails, no user ids.
-  const [{ data: questions }, { data: answers }] = await Promise.all([
-    admin.from("round_questions").select("id, body").eq("round_id", roundId).order("position"),
-    admin
-      .from("response_answers")
-      .select("question_id, body, responses!inner(pseudonym, round_id)")
-      .eq("responses.round_id", roundId),
-  ]);
+  const { data: questions } = await admin
+    .from("round_questions")
+    .select("id, body, answered_count")
+    .eq("round_id", roundId)
+    .order("position");
+  const answers = round ? await loadAnswers(admin, roundId, round.is_anonymous, questions ?? []) : null;
   if (!round || !questions || !answers || answers.length === 0) return fail("Für diesen Austausch gibt es keine Antworten.");
 
   try {
@@ -52,7 +51,7 @@ async function processJob(admin: ReturnType<typeof createAdminClient>, jobId: st
         question: q,
         responses: answers
           .filter((a) => a.question_id === q.id)
-          .map((a) => ({ id: a.responses.pseudonym, text: a.body }))
+          .map((a) => ({ id: a.sourceId, text: a.body }))
           .sort((x, y) => x.id.localeCompare(y.id)),
       }))
       .filter((i) => i.responses.length > 0);
@@ -118,4 +117,30 @@ async function processJob(admin: ReturnType<typeof createAdminClient>, jobId: st
         : "Die Perspektivenkarte konnte nicht erstellt werden. Die Antworten stehen unten im Original.",
     );
   }
+}
+
+const MIN_GROUP = 5;
+
+/**
+ * Answers per question with their source id. Rounds with names: the pseudonym of the response.
+ * Anonymous rounds (ADR 014): the random id within the question, only for questions with at least
+ * 5 answers. The database starts the job only from 5 participants.
+ */
+async function loadAnswers(
+  admin: ReturnType<typeof createAdminClient>,
+  roundId: string,
+  anonymous: boolean,
+  questions: { id: string; answered_count: number | null }[],
+): Promise<{ question_id: string; body: string; sourceId: string }[] | null> {
+  if (anonymous) {
+    const visible = questions.filter((q) => (q.answered_count ?? 0) >= MIN_GROUP).map((q) => q.id);
+    if (visible.length === 0) return [];
+    const { data } = await admin.from("anonymous_answers").select("question_id, body, source_id").in("question_id", visible);
+    return data?.map((a) => ({ question_id: a.question_id, body: a.body, sourceId: a.source_id })) ?? null;
+  }
+  const { data } = await admin
+    .from("response_answers")
+    .select("question_id, body, responses!inner(pseudonym, round_id)")
+    .eq("responses.round_id", roundId);
+  return data?.map((a) => ({ question_id: a.question_id, body: a.body, sourceId: a.responses.pseudonym })) ?? null;
 }

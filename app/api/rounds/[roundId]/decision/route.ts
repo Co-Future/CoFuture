@@ -41,6 +41,9 @@ export async function POST(request: Request, ctx: RouteContext<"/api/rounds/[rou
   if (error?.hint === "vote_not_accepted") {
     return apiError(409, "vote_not_accepted", "Der Vorschlag wurde nicht angenommen. Daraus entsteht kein Beschluss.");
   }
+  if (error?.hint === "below_threshold") {
+    return apiError(409, "below_threshold", "In dieser anonymen Runde haben weniger als 5 Personen mitgemacht. Daraus entsteht kein Beschluss.");
+  }
   if (error || !data) return apiError(500, "decide_failed", "Der Beschluss konnte nicht gespeichert werden.");
   // The database added the decision to the knowledge store; add its embedding in the background.
   after(() => runEmbedJobs().catch((e) => console.error("embed after decision", e)));

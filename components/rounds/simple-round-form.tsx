@@ -3,6 +3,7 @@
 import { ArrowLeft, Check, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
+import { AnonymityChoice, ANONYMITY_THRESHOLD } from "@/components/rounds/anonymity";
 import { Audience, Avatar, Card, QuestionNumber } from "@/components/rounds/exchange-ui";
 import { Button, Field, FormError, TextAreaField } from "@/components/ui/form";
 import { apiFetch } from "@/lib/api/client";
@@ -53,6 +54,8 @@ export function SimpleRoundForm({ form, teamId, people, voterCount, parentRoundI
   const [majority, setMajority] = useState<MajorityRule>("simple");
   const [quorum, setQuorum] = useState("50");
   const [deadline, setDeadline] = useState("");
+  // ADR 014: a vote is anonymous by default (from 5 eligible voters), a poll with names.
+  const [anonymousChoice, setAnonymousChoice] = useState(form === "vote");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -60,6 +63,9 @@ export function SimpleRoundForm({ form, teamId, people, voterCount, parentRoundI
   const toggle = (id: string) => setTargets((t) => (t.includes(id) ? t.filter((x) => x !== id) : [...t, id]));
   const hasOptions = (type: PollType) => type === "single" || type === "multiple";
   const targetNames = people.filter((p) => targets.includes(p.userId)).map((p) => p.name);
+  // Same rule as create_round: a vote asks every eligible voter, a poll everyone or the chosen people.
+  const askedCount = form === "vote" ? voterCount : (everyone ? people.length : targets.length) + (asksStarter ? 1 : 0);
+  const anonymous = form !== "question" && anonymousChoice && askedCount >= ANONYMITY_THRESHOLD;
 
   function parse() {
     // datetime-local has no time zone: interpret it in the browser's local time.
@@ -75,6 +81,7 @@ export function SimpleRoundForm({ form, teamId, people, voterCount, parentRoundI
         quorumPercent: quorum.trim() ? Number(quorum) : undefined,
         deadline: until,
         parentRoundId,
+        anonymous,
       });
     }
     return createAnyRoundSchema.safeParse({
@@ -88,6 +95,7 @@ export function SimpleRoundForm({ form, teamId, people, voterCount, parentRoundI
       asksStarter,
       deadline: until,
       parentRoundId,
+      anonymous,
     });
   }
 
@@ -123,6 +131,7 @@ export function SimpleRoundForm({ form, teamId, people, voterCount, parentRoundI
     setMajority("simple");
     setQuorum("50");
     setDeadline("");
+    setAnonymousChoice(form === "vote");
     setStep("edit");
     setPending(false);
     router.push(`/app/runden/${result.data.id}`);
@@ -321,6 +330,12 @@ export function SimpleRoundForm({ form, teamId, people, voterCount, parentRoundI
 
           {form === "question" ? null : (
             <Card>
+              <AnonymityChoice anonymous={anonymous} onChange={setAnonymousChoice} askedCount={askedCount} form={form} />
+            </Card>
+          )}
+
+          {form === "question" ? null : (
+            <Card>
               <Field
                 id="simple-deadline"
                 type="datetime-local"
@@ -371,9 +386,11 @@ export function SimpleRoundForm({ form, teamId, people, voterCount, parentRoundI
               <dd className="text-body">
                 {form === "question"
                   ? "Mit Namen. Nur du und die gefragten Personen sehen Frage und Antworten, sofort."
-                  : form === "vote"
-                    ? "Mit Namen. Nach dem Schließen sieht das Team, wer wie abgestimmt hat."
-                    : `Mit Namen. Nach dem Schließen sehen ${everyone ? "alle im Team" : "du und die gefragten Personen"}, wer was geantwortet hat.`}
+                  : anonymous
+                    ? `Anonym. Niemand sieht, wer was ${form === "vote" ? "gestimmt" : "geantwortet"} hat, auch nicht du. Ergebnisse erst ab ${ANONYMITY_THRESHOLD} Teilnehmenden.`
+                    : form === "vote"
+                      ? "Mit Namen. Nach dem Schließen sieht das Team, wer wie abgestimmt hat."
+                      : `Mit Namen. Nach dem Schließen sehen ${everyone ? "alle im Team" : "du und die gefragten Personen"}, wer was geantwortet hat.`}
               </dd>
               {form === "vote" ? (
                 <>
