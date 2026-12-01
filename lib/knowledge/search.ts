@@ -2,7 +2,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { embedTexts, MIN_SIMILARITY, queryText, toVectorLiteral } from "@/lib/ai/embed";
 import { answerFromKnowledge } from "@/lib/ai/knowledge-answer";
 import type { Database } from "@/lib/db/types";
+import { cacheKey, readCache, takeAiQuota, writeCache } from "@/lib/ai/budget";
 import { KNOWLEDGE_KIND_LABEL } from "@/lib/knowledge/href";
+import { PROMPT_VERSION as ANSWER_PROMPT_VERSION } from "@/prompts/v2/knowledge-answer";
 export { knowledgeHref } from "@/lib/knowledge/href";
 
 export type KnowledgeHit = {
@@ -139,12 +141,14 @@ export async function askKnowledge(
     teamId?: string;
     /** Follow-up (8d): also search for the original query, and give the model the conversation so far. */
     followUp?: { context: string; history: { question: string; answer: string }[] };
+    /** Who asks, for the AI limit. */
+    userId?: string;
   },
 ): Promise<KnowledgeAnswer> {
   const base = { organizationId: input.organizationId, teamId: input.teamId, limit: ANSWER_SOURCES };
   if (!input.followUp) {
     const search = await searchKnowledge(supabase, { ...base, query: input.question });
-    return answerFromHits(supabase, input.question, search);
+    return answerFromHits(supabase, input.question, search, undefined, input.userId);
   }
   // "Who evaluates that?" alone finds little: search for the follow-up and for the original query, alternating.
   const [own, context] = await Promise.all([
@@ -159,7 +163,7 @@ export async function askKnowledge(
     hits: [...merged.values()].slice(0, ANSWER_SOURCES),
     mode: own.mode === "hybrid" && context.mode === "hybrid" ? "hybrid" : "text",
   };
-  return answerFromHits(supabase, input.question, search, input.followUp.history);
+  return answerFromHits(supabase, input.question, search, input.followUp.history, input.userId);
 }
 
 /** How many of the best hits AsyncMeet reads for its answer. */
@@ -174,6 +178,8 @@ export async function answerFromHits(
   question: string,
   search: KnowledgeSearch,
   history?: { question: string; answer: string }[],
+  /** Who asks: counts against their AI limit. Without it (tests, jobs) no limit applies. */
+  userId?: string,
 ): Promise<KnowledgeAnswer> {
   const hits = search.hits.slice(0, ANSWER_SOURCES);
   if (hits.length === 0) return { statements: [], consulted: [], mode: search.mode, model: null, promptVersion: null };
@@ -197,7 +203,21 @@ export async function answerFromHits(
     date: h.createdAt.slice(0, 10),
   }));
 
-  const answer = await answerFromKnowledge(question, sources, history);
+  // Same input and exactly the same sources (ids and content) as before: reuse the answer. Whoever
+  // gets this key saw the same sources, so the cached answer shows them nothing new.
+  const key = cacheKey([
+    ANSWER_PROMPT_VERSION,
+    question.trim().toLowerCase(),
+    history ?? [],
+    sources.map((s) => [s.hit.id, s.content]),
+  ]);
+  type Cached = { statements: { text: string; sourceIds: string[] }[]; model: string; promptVersion: string };
+  let answer = await readCache<Cached>(key);
+  if (!answer) {
+    if (userId) await takeAiQuota(userId, "knowledge");
+    answer = await answerFromKnowledge(question, sources, history);
+    await writeCache(key, answer);
+  }
   const byId = new Map(sources.map((s) => [s.id, s.hit]));
   return {
     statements: answer.statements.map((s) => ({ text: s.text, sources: s.sourceIds.map((id) => byId.get(id)!) })),

@@ -8,6 +8,8 @@ Die Versionen bis 0.10.1 wurden am 19.11.2026 nachträglich aus der Git-Historie
 
 ### Neu
 
+- Limit für KI-Aufrufe je Person und Minute (Übersicht und Nachfragen im Wissen, Bündeln, Beschlussvorschläge), damit eine Person das Kontingent nicht für alle aufbraucht. Ist es erreicht, erscheint ein Hinweis statt eines Fehlers
+- Antworten im Wissen werden wiederverwendet, solange sich an den Quellen nichts ändert: Neuladen oder Zurückgehen kostet keinen neuen KI-Aufruf und ist sofort da
 - Benachrichtigungen in der App: neue Runde an dich, Frist endet in 24 Stunden ohne deine Antwort, Zusammenfassung ist da, neuer Beschluss, neues Briefing, Antwort auf deinen Beitrag im Rückkanal (auch anonym) und auf deine Rückfrage. Zähler in der Seitenleiste, Glocke auf dem Handy, live ohne Neuladen, „Alle als gelesen markieren“
 - Vier Formen (10a, ADR 014): Beim Start wählst du, was du erreichen möchtest. **Frage** geht an einzelne Personen, die Antworten sind sofort für die Beteiligten sichtbar. **Austausch** läuft wie bisher. **Abfrage** zählt Ja/Nein, Auswahl oder eine Skala. **Abstimmung** entscheidet über einen Vorschlag, mit Mehrheitsregel und Mindestbeteiligung. Alle Formen laufen vorerst mit Namen, anonyme Runden folgen
 - „So kam der Beschluss zustande“: Weg, Beteiligung, Stimmen, Regel und vorherige Schritte, fest mit dem Beschluss gespeichert. Nach einer Abstimmung bleibt der Text wie abgestimmt, abgelehnte Vorschläge werden kein Beschluss

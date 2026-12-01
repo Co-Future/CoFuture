@@ -9,6 +9,17 @@ export function apiError(status: number, code: string, message: string, fields?:
   return Response.json({ error: { code, message, ...(fields ? { fields } : {}) } } satisfies ApiErrorBody, { status });
 }
 
+/** 429 when someone used up their AI calls for the minute (lib/ai/budget.ts). */
+export function aiLimitReached() {
+  const res = apiError(
+    429,
+    "rate_limited",
+    "Du hast gerade viele Anfragen an AsyncMeet gestellt. Warte eine Minute und versuch es dann noch einmal.",
+  );
+  res.headers.set("Retry-After", "60");
+  return res;
+}
+
 /** Parses and validates a JSON body. Returns the data or a ready-made 400 response. */
 export async function readJson<S extends z.ZodType>(
   request: Request,

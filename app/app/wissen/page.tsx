@@ -111,6 +111,7 @@ async function Knowledge({ searchParams }: { searchParams: SearchParams }) {
                 search={result}
                 teamId={teamId}
                 teamNames={Object.fromEntries(teamName)}
+                userId={user.id}
               />
             </Suspense>
           ) : null}

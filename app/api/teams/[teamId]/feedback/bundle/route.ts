@@ -1,4 +1,5 @@
-import { apiError, requireUserId } from "@/lib/api/respond";
+import { aiLimitReached, apiError, requireUserId } from "@/lib/api/respond";
+import { AiRateLimitError, takeAiQuota } from "@/lib/ai/budget";
 import { bundleFeedback, MAX_BUNDLE_POSTS } from "@/lib/ai/feedback-bundle";
 import { createClient } from "@/lib/db/server";
 import { uuidSchema } from "@/lib/validation/team";
@@ -44,8 +45,10 @@ export async function POST(_request: Request, ctx: RouteContext<"/api/teams/[tea
   };
   if (posts.length >= 2) {
     try {
+      await takeAiQuota(auth.userId, "bundle");
       result = await bundleFeedback(posts);
     } catch (error) {
+      if (error instanceof AiRateLimitError) return aiLimitReached();
       console.error("feedback bundle failed", String(error));
       return apiError(503, "bundle_failed", "AsyncMeet ist gerade ausgelastet. Versuch es gleich noch einmal.");
     }

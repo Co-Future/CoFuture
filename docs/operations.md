@@ -31,6 +31,7 @@ Integrationstests legen Konten `cofuture.test+…@gmail.com` an und löschen sie
 - **Fehlersuche:** Die Rohantwort des Modells steht in `analysis_job_details.raw` und ist nur mit Serverrechten lesbar, weil sie auch gezielte Fragen enthalten kann (ein Trigger verschiebt sie dorthin). In `analysis_jobs.result` steht, wie viele Antworten das Modell selbst zugeordnet hat (`coveredByModel`) und welche Anbieter vorher ausgefallen sind (`failures`).
 - Die Transkription bekommt Frage und Kontext der Runde als Begriffshilfe, damit Fachbegriffe wie im Team geschrieben werden.
 - An Gratis-Tarife gehen nur ausgedachte Testdaten.
+- **Limit und Zwischenspeicher:** Aufrufe, auf die jemand wartet, laufen über `lib/ai/budget.ts`: `takeAiQuota()` vor dem Modellaufruf, für Antworten aus dem Wissen zusätzlich `readCache()` und `writeCache()`. Der Schlüssel enthält Prompt-Version, Eingabe, Gespräch und die Quellen mit Inhalt. Neue KI-Schritte im Request nutzen dasselbe Muster. Beide Tabellen sind nur für den Server, gelöscht wird nach 7 Tagen (Antworten) und 1 Tag (Zählung).
 
 ## Release
 
