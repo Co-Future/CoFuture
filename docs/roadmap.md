@@ -21,7 +21,7 @@ Die Ideen aus dem Team (Tom, #47) sind hier eingearbeitet: neue Einträge für B
 | [–](#ki-pipeline-für-prozesse-und-anforderungen) | KI-Pipeline erweitern | Prozesse, Use Cases, Probleme und Anforderungen erkennen, Deutung als solche markiert | Danach | offen |
 | [–](#mehrsprachigkeit) | Mehrsprachigkeit | bevorzugte Sprache je Person, Fragen und Zusammenfassungen übersetzt | Danach | offen |
 | [–](#besprechungen) | Besprechungen | Agenda, Aufnahme, Protokoll mit Beschlüssen und Zeitmarken | Danach | offen |
-| [–](#e-mail-zusammenfassung) | E-Mail-Zusammenfassung | Verlauf einfügen, Zusammenfassung und Antwortentwurf | Danach | offen |
+| [–](#e-mail-zusammenfassung) | E-Mail-Zusammenfassung | Verlauf einfügen, Zusammenfassung und Antwortentwurf | Danach | fertig, Verknüpfung mit Kunde offen |
 | [–](#kundenkontakt) | Kundenkontakt | Kundenkartei mit Verlauf und Zuweisung an Teams | Danach | offen |
 | [–](#webseiten-anfragen) | Webseiten-Anfragen | öffentliches Formular, Eingang mit Kategorie und Kurzfassung | Danach | offen |
 | [–](#stimmungsbild) | Stimmungsbild | anonyme Kurzabfrage, Ergebnis ab 5 Antworten | Danach | offen |
@@ -169,12 +169,12 @@ Heute fasst AsyncMeet die Antworten je Frage in einem Schritt zusammen: eine Zus
 
 ### E-Mail-Zusammenfassung
 
-- E-Mail-Verlauf einfügen oder als `.eml`-Datei hochladen
-- Zusammenfassung, offene Fragen, Fristen
-- Antwortentwurf zum Bearbeiten
-- Mit Kunde oder Team verknüpfen
+- E-Mail-Verlauf einfügen oder als `.eml`-Datei hochladen *(fertig, 01.12.2026)*
+- Zusammenfassung, offene Fragen, Fristen, jeweils mit Verweis auf die Nachricht *(fertig)*
+- Antwortentwurf zum Bearbeiten und Kopieren, auf Wunsch mit Hinweis, was geantwortet werden soll *(fertig)*
+- Mit Kunde oder Team verknüpfen *(offen, kommt mit dem Kundenkontakt)*
 
-**Umsetzung:** Einfügen oder Upload, Auswertung als Job. Kein Postfach-Abruf, eine Weiterleitungsadresse kommt erst mit Resend.
+**Umsetzung:** Seite „E-Mail zusammenfassen“, ein KI-Schritt im Request (`POST /api/email/digest`, `lib/ai/email-digest.ts`, Prompt `prompts/v1/email-digest.ts`) statt Job, weil jemand wartet und es nur ein Aufruf ist. Gespeichert wird nichts. Vor dem Modell ersetzt `lib/email/parse.ts` Namen durch „Person A …“ und entfernt Adressen, Telefonnummern und IBANs, danach kommen die Namen zurück. Kein Postfach-Abruf, eine Weiterleitungsadresse kommt erst mit Resend.
 
 ### Kundenkontakt
 

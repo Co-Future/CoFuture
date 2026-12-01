@@ -208,6 +208,16 @@ Integrationstests legen eigene Wegwerf-Konten an (`cofuture.test+…`) und lösc
 | N6 | Zähler live | Neue Benachrichtigung erscheint ohne Neuladen in der Seitenleiste | E2E manuell |
 | N7 | Beschluss oder Zusammenfassung, auch bei gezielten Fragen | Zusammenfassung: wer die Runde sehen darf. Beschluss: wer alle Fragen sieht (D11), nicht wer ihn festgehalten hat. Titel der Runde, nie der Beschlusstext | I `notifications`, `decision-visibility` |
 
+## 9e. E-Mail zusammenfassen
+
+| ID | Szenario | Erwartung | Abgedeckt |
+| --- | --- | --- | --- |
+| E1 | Outlook- oder Gmail-Verlauf einfügen | Nachrichten getrennt, neueste zuerst, Absender und Datum erkannt, Zitatzeichen entfernt | U `email-parse` |
+| E2 | .eml-Datei laden | Text-Teil gelesen (Quoted-Printable, Base64, HTML), Kopfzeilen decodiert | U `email-parse` |
+| E3 | Namen, Adressen, Telefonnummern im Verlauf | Gehen nicht an die KI, Namen erscheinen im Ergebnis wieder („Herr Keller“) | U `email-parse`, `email-digest` |
+| E4 | Ergebnis | Zusammenfassung, offene Fragen und Fristen nur mit gültiger Nachrichten-Id, Entwurf bearbeitbar und kopierbar | U `email-digest` · E2E manuell |
+| E5 | Limit erreicht oder KI fällt aus | 429 mit Hinweis oder 503 | U `email-digest` |
+
 ## 10. Gestaltungsprinzipien
 
 Querschnitt: Diese Szenarien prüfen die nicht verhandelbaren Regeln aus der README.

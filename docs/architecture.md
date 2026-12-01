@@ -136,7 +136,22 @@ stateDiagram-v2
 | `analyze` | `lib/jobs/analyze.ts` | Perspektivenkarte je Frage (`lib/ai/perspective-map.ts`), Quellenprüfung mit `finalizeMap()` |
 | Embeddings (kein Eintrag in `analysis_jobs`) | `lib/jobs/embed.ts` | Trigger legen Einträge in `knowledge_items` an, der Job holt über `claim_knowledge_items()` alle ohne Vektor und berechnet sie (`lib/ai/embed.ts`). Start nach Analyse und Beschluss, Sicherheitsnetz `/api/worker`. Einträge mit anderem `embedding_model`-Kennzeichen (`EMBEDDING_MARKER`) rechnet der Job von selbst neu |
 
-**Zeitlimits je Anbieter:** Transkription 90 s, Fragen und Antworten zuordnen 15 s, Perspektivenkarte 45 s. Danach übernimmt die Reserve. Ein überlasteter Anbieter (429, 5xx, keine Antwort) wird zwei Minuten übersprungen.
+### E-Mail zusammenfassen
+
+Ein KI-Schritt im Request, nichts wird gespeichert. Namen, Adressen, Telefonnummern und IBANs verlassen den Server nicht.
+
+```mermaid
+flowchart LR
+  B["Browser: Verlauf oder .eml"] --> A["POST /api/email/digest"]
+  A --> P["lib/email/parse.ts<br/>splitThread, limitThread"]
+  P --> X["pseudonymize<br/>Person A, [E-Mail], [Telefon]"]
+  X --> Q["takeAiQuota (email)"]
+  Q --> L["lib/ai/email-digest.ts<br/>Gemini, Reserve Groq"]
+  L --> F["finalizeDigest: nur Punkte mit Nachrichten-Id,<br/>restoreNames"]
+  F --> B
+```
+
+**Zeitlimits je Anbieter:** Transkription 90 s, Fragen und Antworten zuordnen 15 s, Perspektivenkarte 45 s, E-Mail zusammenfassen 15 s. Danach übernimmt die Reserve. Ein überlasteter Anbieter (429, 5xx, keine Antwort) wird zwei Minuten übersprungen.
 
 ## Datenmodell
 
@@ -247,6 +262,7 @@ Größere Änderungen an der Architektur, neueste oben. Kleinere stehen nur im [
 
 | Datum | Version | Änderung | ADR / PR |
 | --- | --- | --- | --- |
+| 01.12.2026 | – | E-Mail zusammenfassen: neuer KI-Schritt `lib/ai/email-digest.ts` im Request mit Pseudonymisierung in `lib/email/parse.ts`, Diagramm ergänzt, `ai_usage.kind` um `email` erweitert | dieser PR |
 | 01.12.2026 | – | Limit und Zwischenspeicher für KI-Aufrufe: Tabellen `ai_answer_cache` und `ai_usage`, `pg_cron`-Job `purge-ai-budget` | dieser PR |
 | 30.11.2026 | – | Benachrichtigungen abgesichert: `person_can_see_round()` prüft die Empfänger bei der Zusammenfassung, `decision_visible_to()` beim Beschluss, kein Beschlusstext in `notifications` | dieser PR |
 | 30.11.2026 | – | Benachrichtigungen: Tabelle `notifications`, Trigger auf Runden, Zusammenfassungen, Beschlüssen, Rückkanal und Rückfragen, `pg_cron`-Jobs `notify-deadlines` und `purge-notifications`, Realtime | dieser PR |
