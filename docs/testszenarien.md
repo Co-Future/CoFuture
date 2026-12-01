@@ -241,6 +241,17 @@ Integrationstests legen eigene Wegwerf-Konten an (`cofuture.test+…`) und lösc
 | SB4 | Verlauf | Durchschnitt und Beteiligung je Stimmungsbild für alle gleich; unter 5 Antworten „verborgen“; Tabelle mit denselben Zahlen | U `mood` · E2E manuell |
 | SB5 | Markierung von Hand ändern | `is_mood_check` bleibt, wie beim Start gesetzt | I `mood-checks` |
 
+## 9i. Kundenkontakt
+
+| ID | Szenario | Erwartung | Abgedeckt |
+| --- | --- | --- | --- |
+| KU1 | Kunde anlegen und ansehen | Alle in der Organisation außer Gästen sehen ihn, Gäste und Fremde nicht | U `customers` · I `customers` |
+| KU2 | Anfrage anlegen, Team zuweisen, Status ändern | Einträge im Verlauf, Teamleitung bekommt eine Benachrichtigung, Team aus fremder Organisation abgelehnt | I `customers` |
+| KU3 | Notiz | Notizen von Hand ja, Statuseinträge von Hand nein | I `customers` |
+| KU4 | Kunde löschen | Nur Inhaber, alles zum Kunden verschwindet | U `customers` · I `customers` |
+| KU5 | Verlauf zusammenfassen | Nur Punkte mit gültigem Eintrag, Namen zurückgesetzt, keine E-Mail-Adressen an die KI | U `customers` · E2E manuell |
+| KU6 | E-Mail-Zusammenfassung beim Kunden speichern | Eintrag „E-Mail“ im Verlauf | E2E manuell |
+
 ## 10. Gestaltungsprinzipien
 
 Querschnitt: Diese Szenarien prüfen die nicht verhandelbaren Regeln aus der README.

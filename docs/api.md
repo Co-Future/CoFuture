@@ -193,6 +193,20 @@ Fehler: `forbidden` (403), `not_found` (404), `has_replies` (409), `invalid_brie
 
 Einschalten startet sofort ein Stimmungsbild, wenn keins offen ist. Jedes ist eine anonyme Abfrage (`rounds.is_mood_check`) mit einer Skalenfrage an alle im Team außer Gästen, die startende Person eingeschlossen. Es gelten die Regeln anonymer Runden. Wöchentlich bleibt es höchstens 6 Tage offen (`invalid_duration`, 400). `pg_cron` startet fällige Stimmungsbilder alle 15 Minuten. Fehlen 5 Personen oder ist die startende Person nicht mehr im Team, pausiert es: `active: false`, `pausedReason: "too_few" | "starter_left" | "failed"`. Den Verlauf liest die Seite direkt aus `rounds` und `round_questions` (RLS: Team). Andere Fehler: `forbidden` (403), `invalid_question` (400).
 
+## Kundenkontakt
+
+| Methode | Pfad | Body | Antwort | Wer |
+| --- | --- | --- | --- | --- |
+| `POST` | `/api/customers` | `{ name, contactName?, email?, phone?, notes? }` | `201 { id }` | alle in der gewählten Organisation außer Gästen |
+| `PATCH` | `/api/customers/{id}` | wie `POST` | `200 { id }` | alle außer Gästen |
+| `DELETE` | `/api/customers/{id}` | – | `204` | nur Inhaber der Organisation, löscht Anfragen, Verlauf und Zusammenfassung mit |
+| `POST` | `/api/customers/{id}/events` | `{ kind: "note" \| "email", title, body? }` | `201 { id }` | alle außer Gästen |
+| `POST` | `/api/customers/{id}/requests` | `{ title, body?, category?, urgency?: "low" \| "normal" \| "high", teamId? }` | `201 { id }` | alle außer Gästen |
+| `PATCH` | `/api/requests/{id}` | `{ status?: "new" \| "in_progress" \| "waiting" \| "done", teamId?: uuid \| null }` | `200 { id, status, teamId }` | alle außer Gästen |
+| `POST` | `/api/customers/{id}/summary` | – | `200 { points, openItems, createdAt }` | alle außer Gästen, zählt gegen das KI-Limit (`customer`, 5 je Minute) |
+
+Gelesen wird direkt über Supabase mit RLS (`is_org_staff()`). Anfragen und Änderungen an Status oder Team schreibt die Datenbank in den Verlauf, beim Zuweisen bekommt die Teamleitung eine Benachrichtigung (`customer_request`). Fehler: `forbidden` (403), `not_found` (404), `invalid_team` (400, Team aus anderer Organisation), `no_history` (400), `ai_unavailable` (503), `rate_limited` (429).
+
 ## Limit für KI-Aufrufe
 
 Aufrufe, auf die jemand wartet, haben ein Limit je Person und Minute (`lib/ai/budget.ts`): Übersicht und Nachfragen im Wissen 10, Bündeln im Rückkanal 3, Beschlussvorschläge 5, E-Mail zusammenfassen 5. Gezählt werden nur echte Modellaufrufe, gespeicherte Antworten nicht. Ist das Limit erreicht, antwortet die API mit `429 rate_limited` und `Retry-After: 60`. Die Seite „Wissen“ zeigt dann statt der Übersicht einen Hinweis, die Ergebnisse bleiben vollständig.

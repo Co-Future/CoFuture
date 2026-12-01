@@ -141,6 +141,21 @@ stateDiagram-v2
 | `analyze` | `lib/jobs/analyze.ts` | Perspektivenkarte je Frage (`lib/ai/perspective-map.ts`), Quellenprüfung mit `finalizeMap()` |
 | Embeddings (kein Eintrag in `analysis_jobs`) | `lib/jobs/embed.ts` | Trigger legen Einträge in `knowledge_items` an, der Job holt über `claim_knowledge_items()` alle ohne Vektor und berechnet sie (`lib/ai/embed.ts`). Start nach Analyse und Beschluss, Sicherheitsnetz `/api/worker`. Einträge mit anderem `embedding_model`-Kennzeichen (`EMBEDDING_MARKER`) rechnet der Job von selbst neu |
 
+### Kundenkontakt
+
+Die Zusammenfassung eines Kundenverlaufs ist wie die E-Mail-Zusammenfassung ein KI-Schritt im Request.
+
+```mermaid
+flowchart LR
+  U["Kundenseite: Verlauf zusammenfassen"] --> A["POST /api/customers/{id}/summary"]
+  A --> E["customer_events (RLS), neueste 40"]
+  E --> X["pseudonymize: Ansprechperson = Person A,<br/>ohne E-Mail und Telefon"]
+  X --> Q["takeAiQuota (customer)"]
+  Q --> L["lib/ai/customer-summary.ts"]
+  L --> F["finalizeCustomerSummary: nur Punkte mit Eintrag, restoreNames"]
+  F --> S["customer_summaries"]
+```
+
 ### E-Mail zusammenfassen
 
 Ein KI-Schritt im Request, nichts wird gespeichert. Namen, Adressen, Telefonnummern und IBANs verlassen den Server nicht.
@@ -198,6 +213,11 @@ erDiagram
   teams ||--o| feedback_bundles : "ähnliche Fragen"
   feedback_threads ||--o| knowledge_items : "beantwortet"
   profiles ||--o{ notifications : Benachrichtigungen
+  organizations ||--o{ customers : Kunden
+  customers ||--o{ customer_requests : Anfragen
+  customers ||--o{ customer_events : Verlauf
+  customers ||--o| customer_summaries : Zusammenfassung
+  teams ||--o{ customer_requests : zugewiesen
   teams ||--o| mood_checks : Stimmungsbild
 ```
 
@@ -223,6 +243,10 @@ erDiagram
 | `feedback_bundles` | ein Ergebnis je Team: ähnliche offene Beiträge, von AsyncMeet zu Themen gebündelt, mit den Ids der Beiträge |
 | `notifications` | Benachrichtigungen je Person, nur für sie sichtbar, angelegt per Trigger und `pg_cron` (Fristen), ohne Doppelte (`user_id`, `kind`, `ref_id`). Zusammenfassung nur für Personen mit Zugriff auf die Runde (`person_can_see_round()`, gleiche Regeln wie `can_see_round()`, nur zusammen ändern), Beschluss nur für Personen, die ihn sehen dürfen (`decision_visible_to()`), nie mit Beschlusstext |
 | `ai_answer_cache`, `ai_usage` | Zwischenspeicher für Antworten aus dem Wissen und Zählung der KI-Aufrufe je Person. Nur für den Server (RLS ohne Policies, Zugriff mit dem Secret Key aus `lib/ai/budget.ts`) |
+| `customers` | Kundenkartei je Organisation: Name, Ansprechperson, E-Mail, Telefon, Notiz. RLS über `is_org_staff()` (alle außer Gästen), löschen nur Inhaber (`is_org_admin()`), dann verschwindet alles zum Kunden |
+| `customer_requests` | Anfragen eines Kunden: Titel, Text, Kategorie, Dringlichkeit, Status, Quelle (von Hand, E-Mail, Webseite), Team. `customer_child_guard()` setzt die Organisation und prüft das Team, `customer_request_events()` schreibt den Verlauf und benachrichtigt die Teamleitung |
+| `customer_events` | Verlauf eines Kunden: Notizen und E-Mail-Zusammenfassungen von Hand, Anfragen und Änderungen per Trigger |
+| `customer_summaries` | letzte Zusammenfassung des Verlaufs mit Verweisen auf die Einträge, schreibt nur der Server |
 | `mood_checks` | Stimmungsbild je Team: Frage, Rhythmus, Dauer, nächster Start, Grund einer Pause. Lesen fürs ganze Team, ändern nur die Teamleitung über `set_mood_check()`. Jedes Stimmungsbild ist eine anonyme Abfrage mit `rounds.is_mood_check`, gestartet von `start_mood_round()` über `create_round()` |
 | `knowledge_items` | Wissensspeicher: Zusammenfassungen, Cluster, Beschlüsse und beantwortete Beiträge aus dem Rückkanal mit Volltext-Index und Vektor, Sichtbarkeit wie das Original ([ADR 013](adr/013-wissensspeicher.md)) |
 
@@ -271,6 +295,7 @@ Größere Änderungen an der Architektur, neueste oben. Kleinere stehen nur im [
 
 | Datum | Version | Änderung | ADR / PR |
 | --- | --- | --- | --- |
+| 02.12.2026 | – | Kundenkontakt: Tabellen `customers`, `customer_requests`, `customer_events`, `customer_summaries`, `is_org_staff()`, Trigger für Verlauf und Benachrichtigung, neuer KI-Schritt Kundenzusammenfassung, Diagramm „Kundenkontakt“; Art von Benachrichtigungen und KI-Limit nach Muster | dieser PR |
 | 01.12.2026 | – | Stimmungsbild: Tabelle `mood_checks`, `rounds.is_mood_check`, `set_mood_check()`, `start_mood_round()`, `pg_cron`-Job `run-mood-checks` | dieser PR |
 | 01.12.2026 | – | Anonyme Runden (10b): `rounds.is_anonymous`, `decisions.is_anonymous`, Tabelle `anonymous_answers`, Trigger `anonymize_round()`, `anonymous_round_answers()`, Schwellen in `freeze_round_result()`, `enqueue_analysis()` und `decide_round()`, Diagramme ergänzt | [014](adr/014-formen-anonyme-runden.md), dieser PR |
 | 01.12.2026 | – | E-Mail zusammenfassen: neuer KI-Schritt `lib/ai/email-digest.ts` im Request mit Pseudonymisierung in `lib/email/parse.ts`, Diagramm ergänzt, `ai_usage.kind` um `email` erweitert | dieser PR |

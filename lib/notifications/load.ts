@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/db/types";
 
-export type NotificationKind = "round" | "deadline" | "summary" | "decision" | "reply" | "briefing" | "clarification";
+export type NotificationKind = "round" | "deadline" | "summary" | "decision" | "reply" | "briefing" | "clarification" | "customer_request";
 
 export type AppNotification = {
   id: string;

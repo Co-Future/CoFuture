@@ -255,6 +255,267 @@ export type Database = {
           },
         ]
       }
+      customer_events: {
+        Row: {
+          body: string
+          created_at: string
+          created_by: string | null
+          customer_id: string
+          id: string
+          kind: string
+          organization_id: string
+          request_id: string | null
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string
+          created_at?: string
+          created_by?: string | null
+          customer_id: string
+          id?: string
+          kind: string
+          organization_id: string
+          request_id?: string | null
+          title: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          created_by?: string | null
+          customer_id?: string
+          id?: string
+          kind?: string
+          organization_id?: string
+          request_id?: string | null
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_events_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_events_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_events_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_events_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "customer_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      customer_requests: {
+        Row: {
+          body: string
+          category: string | null
+          created_at: string
+          created_by: string | null
+          customer_id: string
+          id: string
+          organization_id: string
+          source: string
+          status: string
+          summary: string | null
+          team_id: string | null
+          title: string
+          updated_at: string
+          urgency: string
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string
+          category?: string | null
+          created_at?: string
+          created_by?: string | null
+          customer_id: string
+          id?: string
+          organization_id: string
+          source?: string
+          status?: string
+          summary?: string | null
+          team_id?: string | null
+          title: string
+          updated_at?: string
+          urgency?: string
+        }
+        Update: {
+          body?: string
+          category?: string | null
+          created_at?: string
+          created_by?: string | null
+          customer_id?: string
+          id?: string
+          organization_id?: string
+          source?: string
+          status?: string
+          summary?: string | null
+          team_id?: string | null
+          title?: string
+          updated_at?: string
+          urgency?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_requests_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_requests_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_requests_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_requests_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      customer_summaries: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          customer_id: string
+          event_count: number
+          model: string | null
+          open_items: NonNullable<Json>
+          organization_id: string
+          points: NonNullable<Json>
+          prompt_version: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          customer_id: string
+          event_count?: number
+          model?: string | null
+          open_items?: NonNullable<Json>
+          organization_id: string
+          points?: NonNullable<Json>
+          prompt_version?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          customer_id?: string
+          event_count?: number
+          model?: string | null
+          open_items?: NonNullable<Json>
+          organization_id?: string
+          points?: NonNullable<Json>
+          prompt_version?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_summaries_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_summaries_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: true
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_summaries_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      customers: {
+        Row: {
+          contact_name: string | null
+          created_at: string
+          created_by: string | null
+          email: string | null
+          id: string
+          name: string
+          notes: string | null
+          organization_id: string
+          phone: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          contact_name?: string | null
+          created_at?: string
+          created_by?: string | null
+          email?: string | null
+          id?: string
+          name: string
+          notes?: string | null
+          organization_id: string
+          phone?: string | null
+          updated_at?: string
+        }
+        Update: {
+          contact_name?: string | null
+          created_at?: string
+          created_by?: string | null
+          email?: string | null
+          id?: string
+          name?: string
+          notes?: string | null
+          organization_id?: string
+          phone?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customers_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customers_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       decision_reads: {
         Row: {
           decision_id: string
@@ -1297,6 +1558,7 @@ export type Database = {
           id: string
           is_anonymous: boolean
           is_mood_check: boolean
+          is_status_round: boolean
           majority: Database["public"]["Enums"]["majority_rule"] | null
           parent_round_id: string | null
           question: string
@@ -1319,6 +1581,7 @@ export type Database = {
           id?: string
           is_anonymous?: boolean
           is_mood_check?: boolean
+          is_status_round?: boolean
           majority?: Database["public"]["Enums"]["majority_rule"] | null
           parent_round_id?: string | null
           question: string
@@ -1340,6 +1603,7 @@ export type Database = {
           id?: string
           is_anonymous?: boolean
           is_mood_check?: boolean
+          is_status_round?: boolean
           majority?: Database["public"]["Enums"]["majority_rule"] | null
           parent_round_id?: string | null
           question?: string
@@ -1368,6 +1632,100 @@ export type Database = {
             columns: ["team_id"]
             isOneToOne: false
             referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      status_checks: {
+        Row: {
+          active: boolean
+          created_by: string | null
+          duration_hours: number
+          next_run_at: string | null
+          paused_reason: string | null
+          questions: string[]
+          start_time: string
+          team_id: string
+          updated_at: string
+          weekday: number
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_by?: string | null
+          duration_hours?: number
+          next_run_at?: string | null
+          paused_reason?: string | null
+          questions?: string[]
+          start_time?: string
+          team_id: string
+          updated_at?: string
+          weekday?: number
+        }
+        Update: {
+          active?: boolean
+          created_by?: string | null
+          duration_hours?: number
+          next_run_at?: string | null
+          paused_reason?: string | null
+          questions?: string[]
+          start_time?: string
+          team_id?: string
+          updated_at?: string
+          weekday?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "status_checks_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "status_checks_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: true
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      status_reports: {
+        Row: {
+          blockers: NonNullable<Json>
+          created_at: string
+          model: string | null
+          progress: NonNullable<Json>
+          prompt_version: string | null
+          round_id: string
+          tasks: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          blockers?: NonNullable<Json>
+          created_at?: string
+          model?: string | null
+          progress?: NonNullable<Json>
+          prompt_version?: string | null
+          round_id: string
+          tasks?: NonNullable<Json>
+        }
+        Update: {
+          blockers?: NonNullable<Json>
+          created_at?: string
+          model?: string | null
+          progress?: NonNullable<Json>
+          prompt_version?: string | null
+          round_id?: string
+          tasks?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "status_reports_round_id_fkey"
+            columns: ["round_id"]
+            isOneToOne: true
+            referencedRelation: "rounds"
             referencedColumns: ["id"]
           },
         ]
@@ -1759,6 +2117,7 @@ export type Database = {
       is_guest_for_team: { Args: { p_team_id: string }; Returns: boolean }
       is_org_admin: { Args: { p_org_id: string }; Returns: boolean }
       is_org_member: { Args: { p_org_id: string }; Returns: boolean }
+      is_org_staff: { Args: { p_org_id: string }; Returns: boolean }
       is_team_lead: { Args: { p_team_id: string }; Returns: boolean }
       is_team_member: { Args: { p_team_id: string }; Returns: boolean }
       leads_team: { Args: { p_team_id: string }; Returns: boolean }
@@ -1839,6 +2198,7 @@ export type Database = {
         Args: { p_body: string; p_thread_id: string }
         Returns: string
       }
+      request_status_label: { Args: { p_status: string }; Returns: string }
       round_accepts_answers: { Args: { p_round_id: string }; Returns: boolean }
       round_analysis: {
         Args: { p_round_id: string }
@@ -1875,6 +2235,7 @@ export type Database = {
         }[]
       }
       run_mood_checks: { Args: Record<PropertyKey, never>; Returns: number }
+      run_status_checks: { Args: Record<PropertyKey, never>; Returns: number }
       save_answers: {
         Args: {
           p_answers: Json
@@ -1962,9 +2323,43 @@ export type Database = {
         }
         Returns: undefined
       }
+      set_status_check: {
+        Args: {
+          p_active: boolean
+          p_duration_hours: number
+          p_questions: string[]
+          p_start_now?: boolean
+          p_start_time: string
+          p_team_id: string
+          p_weekday: number
+        }
+        Returns: {
+          active: boolean
+          created_by: string | null
+          duration_hours: number
+          next_run_at: string | null
+          paused_reason: string | null
+          questions: string[]
+          start_time: string
+          team_id: string
+          updated_at: string
+          weekday: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "status_checks"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       shares_org_with: { Args: { p_user_id: string }; Returns: boolean }
       shares_team_with: { Args: { p_user_id: string }; Returns: boolean }
       start_mood_round: { Args: { p_team_id: string }; Returns: string }
+      start_status_round: { Args: { p_team_id: string }; Returns: string }
+      status_next_run: {
+        Args: { p_after: string; p_time: string; p_weekday: number }
+        Returns: string
+      }
       sync_analysis_knowledge: {
         Args: { p_round_id: string }
         Returns: undefined
