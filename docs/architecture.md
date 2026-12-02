@@ -140,6 +140,7 @@ stateDiagram-v2
 | `transcribe` | `lib/jobs/transcribe.ts`, danach `lib/jobs/structure.ts` | Audio → Text (`lib/stt`), dann Fragen herausziehen (Team-Job), Antwort den Fragen zuordnen (`lib/ai/exchange.ts`) oder einen eingesprochenen Beschluss in Beschluss und Begründung teilen (`purpose: decision`, `lib/ai/decision.ts`), Audio löschen |
 | `transcribe` mit `purpose: meeting` | `lib/jobs/meeting.ts` | Besprechungsaufnahme → Transkript mit Zeitmarken (`lib/stt/meeting.ts`, Groq `verbose_json`, Reserve Gemini), dann Protokoll (`lib/ai/meeting-protocol.ts`, 90 s). Punkte ohne gültige Abschnitts-Id fallen weg, ein leeres Protokoll gilt als Fehler und wird neu versucht. Ergebnis in `meetings`, Audio löschen |
 | `analyze` | `lib/jobs/analyze.ts` | Perspektivenkarte je Frage (`lib/ai/perspective-map.ts`), Quellenprüfung mit `finalizeMap()` |
+| `analyze` | `lib/jobs/analyze.ts` | Perspektivenkarte je Frage (`lib/ai/perspective-map.ts`), Quellenprüfung mit `finalizeMap()`. Bei `analysis_mode = requirements` danach Abläufe, Anwendungsfälle, Probleme und Anforderungen je Frage (`lib/jobs/findings.ts`, `lib/ai/findings.ts`, Prüfung mit `finalizeFindings()`) |
 | `analyze` | `lib/jobs/analyze.ts` | Perspektivenkarte je Frage (`lib/ai/perspective-map.ts`), Quellenprüfung mit `finalizeMap()`. Bei Statusrunden danach der Statusbericht über alle Fragen (`lib/ai/status-report.ts`, `finalizeStatusReport()`), gespeichert in `status_reports` |
 | Embeddings (kein Eintrag in `analysis_jobs`) | `lib/jobs/embed.ts` | Trigger legen Einträge in `knowledge_items` an, der Job holt über `claim_knowledge_items()` alle ohne Vektor und berechnet sie (`lib/ai/embed.ts`). Start nach Analyse und Beschluss, Sicherheitsnetz `/api/worker`. Einträge mit anderem `embedding_model`-Kennzeichen (`EMBEDDING_MARKER`) rechnet der Job von selbst neu |
 
@@ -184,6 +185,13 @@ flowchart LR
   F --> B
 ```
 
+### Abläufe und Anforderungen
+
+```mermaid
+flowchart LR
+  A["Antworten je Frage<br/>Pseudonyme A01 …"] --> M["lib/ai/findings.ts<br/>Prompt findings-v1"]
+  M --> F["finalizeFindings():<br/>Quellen prüfen, Zitat suchen,<br/>wörtlich → abgeleitet, unvollständige Prozesse raus"]
+  F --> T["round_findings<br/>RLS je Frage"]
 ### Statusrunde
 
 ```mermaid
@@ -219,6 +227,7 @@ erDiagram
   rounds ||--o{ responses : hat
   responses ||--o{ response_answers : "je Frage"
   round_questions ||--o{ response_answers : beantwortet
+  round_questions ||--o{ round_findings : "Abläufe, Anforderungen"
   round_questions ||--o{ anonymous_answers : "anonym, nach dem Schließen"
   rounds ||--o{ round_clarifications : Rückfragen
   rounds ||--o{ analysis_jobs : Aufträge
@@ -261,6 +270,7 @@ erDiagram
 | `rounds` | eine Runde mit Form (Frage, Austausch, Abfrage, Abstimmung), optionaler Frist und Status, Regeln und Ergebnis einer Abstimmung, Zahl der Gefragten und Teilnehmenden, `parent_round_id` für Folgerunden |
 | `round_questions`, `round_question_targets` | Fragen einer Runde mit Antwortart, Auswahl und gezählten Antworten, und an wen sie gehen |
 | `round_question_asked` | wer beim Start gefragt wurde. Spätere Änderungen im Team ändern nichts daran |
+| `round_findings` | Abläufe, Anwendungsfälle, Probleme und Anforderungen je Frage: Art, Titel, wörtlich oder abgeleitet, geprüftes Zitat, Details, Schwere, Quellen. Lesen nur mit Zugriff auf die Frage (`can_see_question()`), schreiben nur der Server. Ein mit `rounds.analysis_mode` |
 | `responses`, `response_answers` | eine Antwort je Person (Pseudonym A01 …) und ihre Teile je Frage. In anonymen Runden nur, solange die Runde offen ist |
 | `anonymous_answers` | Antworten anonymer Runden nach dem Schließen: ohne Autor und Zeitpunkt, Kennung `A01` … zufällig je Frage. Keine Policy, Lesen nur über `anonymous_round_answers()` mit den 5er-Schwellen |
 | `round_clarifications` | Rückfragen an die Leitung, sichtbar nur für Beteiligte |
@@ -334,6 +344,7 @@ Größere Änderungen an der Architektur, neueste oben. Kleinere stehen nur im [
 | 02.12.2026 | – | Webseiten-Anfragen: Tabellen `web_forms`, `web_request_log`, `set_web_form()`, `web_form_public()`, `submit_web_request()`, neuer KI-Schritt zum Sortieren, Diagramm „Webseiten-Anfragen“ | dieser PR |
 | 02.12.2026 | – | Statusrunden: Tabellen `status_checks` und `status_reports`, `rounds.is_status_round`, `set_status_check()`, `start_status_round()`, `status_next_run()`, `pg_cron`-Job `run-status-checks`, neuer KI-Schritt Statusbericht, Diagramm „Statusrunde“ | dieser PR |
 | 02.12.2026 | – | Kundenkontakt: Tabellen `customers`, `customer_requests`, `customer_events`, `customer_summaries`, `is_org_staff()`, Trigger für Verlauf und Benachrichtigung, neuer KI-Schritt Kundenzusammenfassung, Diagramm „Kundenkontakt“; Art von Benachrichtigungen und KI-Limit nach Muster | dieser PR |
+| 02.12.2026 | – | KI-Pipeline erweitern: Tabelle `round_findings`, `rounds.analysis_mode`, `set_round_analysis_mode()`, neuer KI-Schritt `findings-v1`, Diagramm „Abläufe und Anforderungen“ | dieser PR |
 | 02.12.2026 | – | Besprechungen: Tabellen `meetings` und `meeting_agenda_items`, `queue_meeting_recording()`, Transkriptions-Job mit `purpose: meeting`, neuer KI-Schritt `lib/ai/meeting-protocol.ts` | dieser PR |
 | 01.12.2026 | – | Stimmungsbild: Tabelle `mood_checks`, `rounds.is_mood_check`, `set_mood_check()`, `start_mood_round()`, `pg_cron`-Job `run-mood-checks` | dieser PR |
 | 01.12.2026 | – | Anonyme Runden (10b): `rounds.is_anonymous`, `decisions.is_anonymous`, Tabelle `anonymous_answers`, Trigger `anonymize_round()`, `anonymous_round_answers()`, Schwellen in `freeze_round_result()`, `enqueue_analysis()` und `decide_round()`, Diagramme ergänzt | [014](adr/014-formen-anonyme-runden.md), dieser PR |

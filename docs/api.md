@@ -65,7 +65,7 @@ Zugangslinks (`/zugang/{token}`) gelten 72 Stunden und nur einmal. Gespeichert w
 | `POST` | `/api/rounds/{roundId}/clarifications` | `{ "body": string, "questionId"?: uuid }` | `201 { id }` | Rückfrage, Mitglieder, solange offen |
 | `POST` | `/api/clarifications/{id}/answer` | `{ "answer": string }` | `200` | nur wer den Austausch gestartet hat |
 
-**Felder je Form** beim Start (ohne `form` ist es ein Austausch, `parentRoundId?: uuid` geht immer, `anonymous?: boolean` bei Austausch, Abfrage und Abstimmung):
+**Felder je Form** beim Start (ohne `form` ist es ein Austausch, `parentRoundId?: uuid` geht immer, `anonymous?: boolean` bei Austausch, Abfrage und Abstimmung, `analysisMode?: "standard" | "requirements"` beim Austausch):
 
 | `form` | Felder |
 | --- | --- |
@@ -204,6 +204,14 @@ Einschalten startet sofort ein Stimmungsbild, wenn keins offen ist. Jedes ist ei
 | `POST` | `/api/meetings/{id}/recording` | `{ "path": string, "mime": string }` | `202 { jobId }` | wer sie angelegt hat, Teamleitung |
 
 Die Aufnahme lädt der Browser direkt in den privaten Bucket `voice` hoch (bis 25 MB), danach startet `recording` einen Transkriptions-Job mit `purpose: meeting`. Status, Transkript und Protokoll liest die Seite direkt aus `meetings` (RLS: Team). Protokollpunkte haben die Form `{ text, segment_ids }`, Aufgaben zusätzlich `owner` und `due`, so wie sie im Gespräch genannt wurden. Fehler: `forbidden` (403), `not_found` (404), `validation_failed` (400).
+
+## Abläufe und Anforderungen
+
+| Methode | Pfad | Body | Antwort | Wer |
+| --- | --- | --- | --- | --- |
+| `POST` | `/api/rounds/{id}/findings` | – | `200 { count }` | wer die Runde gestartet hat oder die Teamleitung, geschlossener Austausch mit Namen, zählt gegen das KI-Limit (`findings`, 3 je Minute) |
+
+Beim Start eines Austauschs schaltet `analysisMode: "requirements"` (in `POST /api/teams/{teamId}/rounds`) die Auswertung gleich mit ein, dann läuft sie im Analyse-Job. Gelesen wird `round_findings` direkt mit RLS (nur Fragen, die man sieht). Fehler: `forbidden` (403), `not_supported` (400, anonym oder keine Austausch-Runde), `round_open` (409), `no_answers` (400), `ai_unavailable` (503), `rate_limited` (429).
 
 ## Statusrunde
 

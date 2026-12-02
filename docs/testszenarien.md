@@ -250,6 +250,15 @@ Integrationstests legen eigene Wegwerf-Konten an (`cofuture.test+…`) und lösc
 | BE3 | KI liefert nur Punkte ohne gültige Abschnitts-Id | Punkte fallen weg, ein leeres Protokoll wird nicht gespeichert, der Job versucht es erneut | U `meetings` |
 | BE4 | Person außerhalb des Teams | Besprechung und Agenda nicht sichtbar, kein Agendapunkt möglich | I `meetings` |
 
+## 9k. Abläufe und Anforderungen
+
+| ID | Szenario | Erwartung | Abgedeckt |
+| --- | --- | --- | --- |
+| KP1 | Einschalten | Nur Starter oder Teamleitung, nur Austausch mit Namen | I `findings` |
+| KP2 | Funde einer gezielten Frage | Nur für Personen sichtbar, die die Frage sehen | I `findings` |
+| KP3 | Wörtlich oder abgeleitet | Wörtlich nur mit Zitat aus einer Quell-Antwort, sonst abgeleitet ohne Zitat; Funde ohne Quelle und unvollständige Prozesse fallen weg | U `findings` |
+| KP4 | Qualität | Golden Dataset `pnpm sim:findings`, Trefferquote und passende Funde | Simulation |
+
 ## 9h. Statusrunden
 
 | ID | Szenario | Erwartung | Abgedeckt |

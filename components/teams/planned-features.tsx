@@ -3,7 +3,6 @@ import {
   BookOpenCheck,
   Languages,
   Plug,
-  Workflow,
   Mail,
   type LucideIcon,
 } from "lucide-react";
@@ -49,21 +48,6 @@ export const plannedFeatures: PlannedFeature[] = [
       "Keine Inhalte aus Antworten in der E-Mail, nur Titel und Link",
     ],
     stack: "Resend mit eigener Domain, ausgelöst aus der Tabelle notifications; neuer Dienst, daher vorher eine ADR",
-  },
-  {
-    id: "ki-pipeline",
-    title: "KI-Pipeline erweitern",
-    description: "AsyncMeet erkennt auch Abläufe, Anwendungsfälle, Probleme und Anforderungen.",
-    phase: "later",
-    Icon: Workflow,
-    functions: [
-      "Neue Aussagetypen: Prozess, Use Case, Problem, Anforderung",
-      "Jede Aussage als wörtlich oder abgeleitet markiert",
-      "Mehr Kontext: Glossar, Beispiele, eigener Prompt je Art des Austauschs",
-      "Abläufe und User Stories aus mehreren Antworten zusammengeführt",
-      "Prüfschritt gegen die Originalantworten, Messung mit Testdaten",
-    ],
-    stack: "Neue Prompt-Version unter prompts/v2, Schema in lib/ai, Prüfung im Code wie bei der Perspektivenkarte",
   },
   {
     id: "mehrsprachigkeit",

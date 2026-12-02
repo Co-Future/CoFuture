@@ -71,6 +71,8 @@ export const createExchangeSchema = z.object({
   parentRoundId: z.uuid().optional(),
   /** ADR 014: nobody sees who answered what. Without a value: vote anonymous from 5 eligible voters, otherwise with names. */
   anonymous: z.boolean().optional(),
+  /** Also extract processes, use cases, problems and requirements (only with names). */
+  analysisMode: z.enum(["standard", "requirements"]).default("standard"),
 });
 
 const deadline = z.iso
