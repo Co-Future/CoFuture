@@ -1,4 +1,4 @@
-import { Bell, BookOpen, Inbox, LayoutDashboard, Mail, Plus, Sparkles, Users } from "lucide-react";
+import { Bell, BookOpen, Contact, Inbox, LayoutDashboard, Mail, Plus, Sparkles, Users } from "lucide-react";
 import Link from "next/link";
 import { NavLink } from "@/components/app-shell/nav-link";
 import { OrgSwitcher } from "@/components/app-shell/org-switcher";
@@ -71,6 +71,11 @@ export async function Sidebar() {
         {current ? (
           <NavLink href="/app/email" icon={<Inbox size={20} strokeWidth={1.75} aria-hidden />}>
             E-Mail zusammenfassen
+          </NavLink>
+        ) : null}
+        {current && current.role !== "guest" ? (
+          <NavLink href="/app/kunden" icon={<Contact size={20} strokeWidth={1.75} aria-hidden />}>
+            Kunden
           </NavLink>
         ) : null}
         {invitations.length > 0 ? (

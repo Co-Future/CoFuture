@@ -12,6 +12,8 @@ import type { MapKind } from "@/components/perspective-map";
 import { AnalysisStatus } from "@/components/rounds/analysis-status";
 import { FindingsButton } from "@/components/findings/findings-button";
 import { RoundFindings, type FindingRow } from "@/components/findings/round-findings";
+import { StatusReport } from "@/components/status/status-report";
+import type { StatusReport as StatusReportData } from "@/lib/ai/status-report";
 import { ANONYMITY_THRESHOLD, AnonymityNotice, HiddenContent } from "@/components/rounds/anonymity";
 import { AnswerEditor } from "@/components/rounds/answer-editor";
 import { ChoiceEditor } from "@/components/rounds/choice-editor";
@@ -49,7 +51,7 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
   const supabase = await createClient();
   const { data: round } = await supabase
     .from("rounds")
-    .select("id, team_id, question, context, deadline, status, created_by, closed_at, parent_round_id, form, majority, quorum_percent, asked_count, answered_count, vote_accepted, is_anonymous, is_mood_check, analysis_mode, teams(name)")
+    .select("id, team_id, question, context, deadline, status, created_by, closed_at, parent_round_id, form, majority, quorum_percent, asked_count, answered_count, vote_accepted, is_anonymous, is_mood_check, analysis_mode, is_status_round, teams(name)")
     .eq("id", roundId)
     .maybeSingle();
   if (!round) notFound();
@@ -117,6 +119,12 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
       ? await supabase.from("round_findings").select("id, question_id, kind, title, basis, quote, details, severity, source_ids").eq("round_id", round.id).order("position")
       : { data: null };
   const findings = (findingRows ?? []) as unknown as FindingRow[];
+
+  // Statusrunde: report with progress, blockers and tasks (written by the analysis job).
+  const { data: statusRow } = round.is_status_round
+    ? await supabase.from("status_reports").select("progress, blockers, tasks").eq("round_id", round.id).maybeSingle()
+    : { data: null };
+  const statusReport = statusRow as unknown as StatusReportData | null;
 
   // Decision of this exchange (RLS: only people who see every question), with read receipts as numbers only.
   const { data: decision } = await supabase
@@ -286,7 +294,11 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
 
       <header className="mb-8 flex flex-col gap-3">
         <p className="text-label text-ink-muted">
-          {round.is_mood_check ? (
+          {round.is_status_round ? (
+            <Link href={`/app/teams/${round.team_id}/statusrunde`} className="text-primary underline">
+              Statusrunde
+            </Link>
+          ) : round.is_mood_check ? (
             <Link href={`/app/teams/${round.team_id}/stimmungsbild`} className="text-primary underline">
               Stimmungsbild
             </Link>
@@ -452,6 +464,17 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
                 </div>
                 {roundHidden ? <HiddenContent scope="round" /> : null}
                 {!analysis && answers.length > 0 ? <AnalysisStatus roundId={round.id} job={job} /> : null}
+                {statusReport ? (
+                  <section aria-labelledby="status-report-heading" className="rounded-lg border border-line bg-sunken p-4">
+                    <h3 id="status-report-heading" className="mb-1 text-h2">
+                      Statusbericht
+                    </h3>
+                    <p className="mb-4 text-body-sm text-ink-muted">
+                      AsyncMeet fasst Fortschritt, Blocker und Aufgaben über alle Fragen zusammen. Jede Aussage nennt ihre Quelle.
+                    </p>
+                    <StatusReport report={statusReport} names={names} />
+                  </section>
+                ) : null}
                 <ol className="flex flex-col gap-4">
                   {questions.map((q) => {
                     const qAnswers = answers.filter((a) => a.questionId === q.id);
