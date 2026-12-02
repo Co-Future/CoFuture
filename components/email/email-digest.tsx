@@ -2,6 +2,7 @@
 
 import { CalendarClock, Check, Copy, HelpCircle, Paperclip, Sparkles } from "lucide-react";
 import { useState, type ChangeEvent, type FormEvent } from "react";
+import { SaveToCustomer } from "@/components/email/save-to-customer";
 import { Button, Field, FormError, TextAreaField } from "@/components/ui/form";
 import type { EmailDigest } from "@/lib/ai/email-digest";
 import { apiFetch } from "@/lib/api/client";
@@ -10,7 +11,7 @@ import { emailDigestSchema } from "@/lib/validation/email";
 const ICON = { size: 20, strokeWidth: 1.75, "aria-hidden": true } as const;
 
 /** Paste a thread or load an .eml, get summary, open questions, deadlines and a reply draft. Nothing is stored. */
-export function EmailDigestTool() {
+export function EmailDigestTool({ customers = [] }: { customers?: { id: string; name: string }[] }) {
   const [text, setText] = useState("");
   const [intent, setIntent] = useState("");
   const [fileName, setFileName] = useState<string | null>(null);
@@ -195,6 +196,8 @@ export function EmailDigestTool() {
               </Button>
             </div>
           </section>
+
+          <SaveToCustomer digest={digest} customers={customers} />
 
           <section aria-labelledby="digest-messages" className="flex flex-col gap-2">
             <h2 id="digest-messages" className="text-h3">

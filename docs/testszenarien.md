@@ -252,6 +252,36 @@ Integrationstests legen eigene Wegwerf-Konten an (`cofuture.test+…`) und lösc
 | SL5 | Vorschlag bestätigen | Mitglieder bestätigen oder verwerfen, Gäste lesen nur (403) | I `slack` |
 | SL6 | Kanal pausieren, Person außerhalb des Teams | Pausiert speichert nichts; Außenstehende sehen keine Kanäle, Nachrichten oder Vorschläge | I `slack` |
 
+## 9h. Statusrunden
+
+| ID | Szenario | Erwartung | Abgedeckt |
+| --- | --- | --- | --- |
+| ST1 | Teamleitung richtet die Statusrunde ein | Nächster Start am gewählten Wochentag zur gewählten Uhrzeit (Berlin); Mitglieder dürfen nicht (403) | U `status` · I `status-rounds` |
+| ST2 | „Sofort starten“ | Austausch mit Namen an alle außer Gästen, leere Fragen entfernt; kein zweiter, solange einer offen ist | I `status-rounds` |
+| ST3 | Frist erreicht, `pg_cron` läuft | Nächste Statusrunde startet erst nach dem Schließen der offenen; Markierung lässt sich nicht ändern | I `status-rounds` |
+| ST4 | Statusbericht | Fortschritt, Blocker und Aufgaben nur mit gültiger Quelle, unbekannte Zuständige werden entfernt; Anzeige auf Runde und Seite „Statusrunde“ | U `status` · E2E manuell |
+
+## 9i. Kundenkontakt
+
+| ID | Szenario | Erwartung | Abgedeckt |
+| --- | --- | --- | --- |
+| KU1 | Kunde anlegen und ansehen | Alle in der Organisation außer Gästen sehen ihn, Gäste und Fremde nicht | U `customers` · I `customers` |
+| KU2 | Anfrage anlegen, Team zuweisen, Status ändern | Einträge im Verlauf, Teamleitung bekommt eine Benachrichtigung, Team aus fremder Organisation abgelehnt | I `customers` |
+| KU3 | Notiz | Notizen von Hand ja, Statuseinträge von Hand nein | I `customers` |
+| KU4 | Kunde löschen | Nur Inhaber, alles zum Kunden verschwindet | U `customers` · I `customers` |
+| KU5 | Verlauf zusammenfassen | Nur Punkte mit gültigem Eintrag, Namen zurückgesetzt, keine E-Mail-Adressen an die KI | U `customers` · E2E manuell |
+| KU6 | E-Mail-Zusammenfassung beim Kunden speichern | Eintrag „E-Mail“ im Verlauf | E2E manuell |
+
+## 9j. Webseiten-Anfragen
+
+| ID | Szenario | Erwartung | Abgedeckt |
+| --- | --- | --- | --- |
+| WA1 | Formular einrichten | Nur Inhaber; öffentlich nur Name, Einleitung, Kategorien; Tabellen für anon zu | I `web-requests` |
+| WA2 | Anfrage senden | Kunde angelegt oder per E-Mail wiedergefunden, Anfrage `web` beim Standard-Team, Teamleitung benachrichtigt | I `web-requests` · E2E manuell |
+| WA3 | Spam | Honeypot gefüllt: Erfolg ohne Speichern; 6. Anfrage in der Stunde: 429 | U `web-requests` · I `web-requests` |
+| WA4 | Unbekannter, ausgeschalteter oder alter Link | 404 | I `web-requests` |
+| WA5 | Sortieren | Kategorie nur aus der Liste, Dringlichkeit, Kurzfassung mit Namen zurück; Name und Telefon gehen nicht an die KI | U `web-requests` · E2E manuell |
+
 ## 10. Gestaltungsprinzipien
 
 Querschnitt: Diese Szenarien prüfen die nicht verhandelbaren Regeln aus der README.

@@ -98,6 +98,11 @@ function gemini(apiKey: string): Provider {
   };
 }
 
+/** The schema goes into the system prompt, because Groq runs in plain JSON mode. Exported for unit tests. */
+export function groqSystemPrompt(system: string, jsonSchema: object) {
+  return `${system}\n\nAntworte nur mit einem JSON-Objekt nach diesem JSON-Schema:\n${JSON.stringify(jsonSchema)}`;
+}
+
 function groq(apiKey: string): Provider {
   return {
     name: "groq",
@@ -111,10 +116,12 @@ function groq(apiKey: string): Provider {
           model: GROQ_MODEL,
           temperature: 0.1,
           messages: [
-            { role: "system", content: system },
+            { role: "system", content: groqSystemPrompt(system, jsonSchema) },
             { role: "user", content: user },
           ],
-          response_format: { type: "json_schema", json_schema: { name: "result", schema: jsonSchema, strict: false } },
+          // json_schema mode makes qwen answer with empty lists; JSON mode plus the schema in the prompt works.
+          // Zod checks the shape afterwards either way.
+          response_format: { type: "json_object" },
         }),
       });
       if (!res.ok) throw httpError("groq", res.status, await res.text());

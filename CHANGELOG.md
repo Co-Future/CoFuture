@@ -9,6 +9,10 @@ Die Versionen bis 0.10.1 wurden am 19.11.2026 nachträglich aus der Git-Historie
 ### Neu
 
 - Slack (ADR 015, vorgeschlagen): Die Teamleitung gibt unter „Slack“ einen Kanal per Link frei. AsyncMeet ordnet neue Nachrichten in Entscheidungen, Aufgaben, offene Fragen und Probleme, jeweils mit Link zur Nachricht und markiert als wörtlich oder abgeleitet. Alles sind Vorschläge, bis jemand im Team bestätigt. Namen werden zu „Person 1“, „Person 2“, Nachrichten nach 30 Tagen gelöscht, CoFuture schreibt nichts nach Slack
+- Statusrunden: Die Teamleitung richtet unter „Statusrunde“ eine wiederkehrende Kurzrunde ein, z. B. jeden Montag um 09:00 Uhr, mit bis zu 5 festen Fragen. Alle außer Gästen antworten, wann es passt. Nach dem Schließen fasst AsyncMeet Fortschritt, Blocker und Aufgaben mit Frist und Zuständigkeit zusammen, jede Aussage mit Quelle
+- Webseiten-Anfragen: Inhaber schalten auf der Seite „Kunden“ ein öffentliches Anfrageformular ein, als Link oder eingebettet. Anfragen landen beim Kunden (gefunden über die E-Mail-Adresse oder neu angelegt) und beim gewählten Team. AsyncMeet ordnet Kategorie, Dringlichkeit und eine Kurzfassung zu, ohne Namen und Kontaktdaten zu sehen. Spamschutz über ein verstecktes Feld und ein Limit je Absender
+- Kundenkontakt: neue Seite „Kunden“ mit Kundenkartei je Organisation. Jeder Kunde hat einen Verlauf mit Anfragen, Notizen und gespeicherten E-Mail-Zusammenfassungen. Anfragen bekommen Dringlichkeit, Status und ein Team, die Teamleitung wird benachrichtigt. AsyncMeet fasst den Verlauf mit Quellen zusammen, Namen, E-Mail-Adressen und Telefonnummern gehen nicht an die KI. Inhaber der Organisation können Kunden mit allen Daten löschen. Gäste sehen keine Kunden
+- E-Mail zusammenfassen: Die Zusammenfassung lässt sich im Verlauf eines Kunden speichern
 - Stimmungsbild: Die Teamleitung schaltet unter „Stimmungsbild“ eine kurze anonyme Frage mit Skala von 1 bis 5 und freiwilligem Kommentar ein, jede Woche, alle zwei Wochen oder jeden Monat. Alle im Team außer Gästen bekommen sie und sehen denselben Verlauf mit Durchschnitt und Beteiligung. Ein Ergebnis erscheint erst ab 5 Antworten. Unter 5 Personen pausiert es mit Hinweis
 - Anonyme Runden (10b, ADR 014): Austausch, Abfrage und Abstimmung lassen sich vor dem Start anonym schalten. Dann sieht niemand, wer was geantwortet hat, auch nicht die Leitung. Abstimmungen sind ab 5 Stimmberechtigten standardmäßig anonym. Anonym geht ab 5 Gefragten, alle bekommen dieselben Fragen. Ergebnisse, Zusammenfassung und Beschluss gibt es erst ab 5 Teilnehmenden und nur für Fragen mit mindestens 5 Antworten. Beim Schließen löscht die Datenbank die Zuordnung zu Personen, die Antworten bekommen je Frage eine zufällige Kennung. Rückfragen zeigen der startenden Person keinen Namen. Vor dem Antworten steht deutlich, ob die Runde anonym ist, und wo die Grenzen der Anonymität liegen
 - E-Mail zusammenfassen: Verlauf einfügen oder .eml-Datei laden, AsyncMeet zeigt Zusammenfassung, offene Fragen und Fristen mit Verweis auf die Nachricht und schreibt einen Antwortentwurf zum Bearbeiten und Kopieren. Namen, Adressen und Telefonnummern gehen nicht an die KI, gespeichert wird nichts
@@ -22,6 +26,7 @@ Die Versionen bis 0.10.1 wurden am 19.11.2026 nachträglich aus der Git-Historie
 
 ### Geändert
 
+- Benachrichtigungen und das Limit für KI-Aufrufe prüfen die Art jetzt nach Muster statt fester Liste, neue Funktionen müssen die Liste nicht mehr anfassen
 - Rückkanal, Benachrichtigungen und Runden laden live nach demselben Muster neu, auch wenn der Tab wieder sichtbar wird (vorher bei Benachrichtigungen nicht)
 - Wissen: ein Suchfeld für Suchbegriffe und Fragen, wie bei einer Suchmaschine. Oben steht die Übersicht von AsyncMeet mit nummerierten Quellen, darunter die Ergebnisse. Die Ergebnisse erscheinen sofort, die Übersicht lädt nach. Die Zahlen führen zum passenden Ergebnis. Der Knopf „Frage beantworten“ entfällt. Unter der Übersicht lassen sich bis zu 5 Nachfragen stellen („Wer hat das entschieden?“), jede Antwort mit eigenen Quellen
 - „8 von 10“ bezieht sich auf die Personen, die beim Start gefragt wurden. Wer später ins Team kommt, verändert die Zahl nicht und antwortet in dieser Runde nicht mehr mit. Beim Schließen werden die Zahlen fest gespeichert
@@ -30,6 +35,7 @@ Die Versionen bis 0.10.1 wurden am 19.11.2026 nachträglich aus der Git-Historie
 
 ### Behoben
 
+- Fällt Gemini aus, liefert die Reserve über Groq wieder vollständige Ergebnisse. Vorher kamen dort oft leere Listen zurück, etwa bei Zusammenfassungen
 - Antworten, KI-Rohdaten und Titel gezielter Fragen sind auch über die Datenbank-Schnittstelle nur für Personen lesbar, die sie sehen dürfen. Runden und Antworten lassen sich nur noch über geprüfte Funktionen anlegen
 - Wenn jemand alle Antworten entfernt hat, können andere wieder neu antworten
 - „Wartet auf deine Antwort“ zeigt nur Runden mit Fragen an dich
