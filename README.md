@@ -57,7 +57,7 @@ Neben dem Austausch gibt es drei weitere Formen: **Frage** an einzelne Personen,
 | | Inhalt |
 | --- | --- |
 | **MVP** | Login, Organisationen und Teams, Dialogrunden, Antworten per Sprache und Text, Perspektivenkarte mit Quellen, Beschlüsse, Wissensspeicher, Rückkanal |
-| **Danach** (MoSCoW) | Schon umgesetzt: vier Formen, anonyme Runden und nachvollziehbare Beschlüsse, E-Mail-Zusammenfassung, Stimmungsbild, Besprechungen mit Protokoll, Besprechungen mit Protokoll. Offen: Abfragen und Abstimmungen im Wissensspeicher (Pflicht), Benachrichtigungen, Statusrunden, KI-Pipeline für Prozesse und Anforderungen, Mehrsprachigkeit, Kundenkontakt, Webseiten-Anfragen, Anbindung an Slack und Teams ([Roadmap](docs/roadmap.md)) |
+| **Danach** (MoSCoW) | Schon umgesetzt: vier Formen, anonyme Runden und nachvollziehbare Beschlüsse, E-Mail-Zusammenfassung, Stimmungsbild, Statusrunden, Kundenkontakt, Besprechungen mit Protokoll. Offen: Abfragen und Abstimmungen im Wissensspeicher (Pflicht), Benachrichtigungen per E-Mail, KI-Pipeline für Prozesse und Anforderungen, Mehrsprachigkeit, Webseiten-Anfragen, Anbindung an Slack und Teams ([Roadmap](docs/roadmap.md)) |
 | **Mandanten** | Organisationen bündeln Personen und Teams. Eine Person kann in mehreren sein, mit der Rolle Owner, Mitglied oder Gast ([ADR 011](docs/adr/011-zugang-organisationen-einladungen.md)). |
 | **Nicht geplant** | Native Apps, SSO, Zahlungen |
 | **Erfolgskriterien** | End-to-End-Demo läuft, Analyse von 30 Antworten unter 60 s, 100 % der Antworten in der Karte abgedeckt, DSGVO-konform |
