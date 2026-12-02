@@ -1,7 +1,6 @@
 import {
   Bell,
   BookOpenCheck,
-  CalendarClock,
   Languages,
   Plug,
   Workflow,
@@ -95,21 +94,6 @@ export const plannedFeatures: PlannedFeature[] = [
       "Original bleibt als Quelle sichtbar, Übersetzung ist markiert",
     ],
     stack: "Spalte im Profil, Übersetzung als Job über lib/ai. Die Transkription ist heute fest auf Deutsch eingestellt",
-  },
-  {
-    id: "besprechungen",
-    title: "Besprechungen",
-    description: "Interne und externe Termine vor- und nachbereiten, mit Zusammenfassung und Aufgaben.",
-    phase: "later",
-    Icon: CalendarClock,
-    functions: [
-      "Termin mit Agenda, die alle vorher ergänzen können",
-      "Aufnahme im Browser oder als Datei hochladen, danach Transkript",
-      "Zusammenfassung, Beschlüsse und Aufgaben mit Zeitmarke als Quelle",
-      "Protokoll für alle Teilnehmenden in der App",
-      "Externe Gäste per Zugangslink nur für diese Besprechung",
-    ],
-    stack: "Upload direkt in Supabase Storage, Transkription in Abschnitten im Job-Worker (lib/stt), Realtime",
   },
   {
     id: "e-mail",

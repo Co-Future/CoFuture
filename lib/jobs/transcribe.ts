@@ -1,6 +1,7 @@
 import { createAdminClient } from "@/lib/db/admin";
 import type { Database } from "@/lib/db/types";
 import { configuredProviders, SttError, transcribe, transcriptionHint } from "@/lib/stt";
+import { processMeetingJob } from "./meeting";
 import { questionsFor, structureTranscript } from "./structure";
 
 type Job = Database["public"]["Tables"]["analysis_jobs"]["Row"];
@@ -34,6 +35,8 @@ export async function runTranscribeJobs(options: { jobId?: string; limit?: numbe
 }
 
 async function processJob(admin: ReturnType<typeof createAdminClient>, job: Job): Promise<boolean> {
+  // Besprechungen: own pipeline with timestamps and protocol.
+  if ((job.payload as { purpose?: string }).purpose === "meeting") return processMeetingJob(admin, job);
   const { path, mime } = job.payload as Payload;
   const finalAttempt = job.attempts >= MAX_ATTEMPTS;
 
