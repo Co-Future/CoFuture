@@ -250,6 +250,15 @@ Integrationstests legen eigene Wegwerf-Konten an (`cofuture.test+…`) und lösc
 | MS3 | Zwischenspeicher | Für den Browser zu | I `languages` |
 | MS4 | Eingesprochene Antwort | Spracherkennung mit der Sprache der Person | U `languages` |
 
+## 9k. Abläufe und Anforderungen
+
+| ID | Szenario | Erwartung | Abgedeckt |
+| --- | --- | --- | --- |
+| KP1 | Einschalten | Nur Starter oder Teamleitung, nur Austausch mit Namen | I `findings` |
+| KP2 | Funde einer gezielten Frage | Nur für Personen sichtbar, die die Frage sehen | I `findings` |
+| KP3 | Wörtlich oder abgeleitet | Wörtlich nur mit Zitat aus einer Quell-Antwort, sonst abgeleitet ohne Zitat; Funde ohne Quelle und unvollständige Prozesse fallen weg | U `findings` |
+| KP4 | Qualität | Golden Dataset `pnpm sim:findings`, Trefferquote und passende Funde | Simulation |
+
 ## 9h. Statusrunden
 
 | ID | Szenario | Erwartung | Abgedeckt |

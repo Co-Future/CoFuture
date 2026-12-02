@@ -65,7 +65,7 @@ Zugangslinks (`/zugang/{token}`) gelten 72 Stunden und nur einmal. Gespeichert w
 | `POST` | `/api/rounds/{roundId}/clarifications` | `{ "body": string, "questionId"?: uuid }` | `201 { id }` | Rückfrage, Mitglieder, solange offen |
 | `POST` | `/api/clarifications/{id}/answer` | `{ "answer": string }` | `200` | nur wer den Austausch gestartet hat |
 
-**Felder je Form** beim Start (ohne `form` ist es ein Austausch, `parentRoundId?: uuid` geht immer, `anonymous?: boolean` bei Austausch, Abfrage und Abstimmung):
+**Felder je Form** beim Start (ohne `form` ist es ein Austausch, `parentRoundId?: uuid` geht immer, `anonymous?: boolean` bei Austausch, Abfrage und Abstimmung, `analysisMode?: "standard" | "requirements"` beim Austausch):
 
 | `form` | Felder |
 | --- | --- |
@@ -201,6 +201,14 @@ Einschalten startet sofort ein Stimmungsbild, wenn keins offen ist. Jedes ist ei
 | `POST` | `/api/translate` | `{ texts: string[] (1–40, zusammen höchstens 12.000 Zeichen) }` | `200 { language, translations: (string \| null)[] }` | angemeldet, zählt gegen das KI-Limit (`translate`, 20 je Minute) |
 
 `/api/translate` übersetzt in die eigene Sprache aus dem Profil, bei Deutsch geht nichts ans Modell. Die Seite schickt nur Texte, die sie der Person schon zeigt. Der Zwischenspeicher ist nach Text geschlüsselt, niemand bekommt Text, den er nicht selbst geschickt hat. Fehler: `ai_unavailable` (503, Original bleibt), `rate_limited` (429).
+
+## Abläufe und Anforderungen
+
+| Methode | Pfad | Body | Antwort | Wer |
+| --- | --- | --- | --- | --- |
+| `POST` | `/api/rounds/{id}/findings` | – | `200 { count }` | wer die Runde gestartet hat oder die Teamleitung, geschlossener Austausch mit Namen, zählt gegen das KI-Limit (`findings`, 3 je Minute) |
+
+Beim Start eines Austauschs schaltet `analysisMode: "requirements"` (in `POST /api/teams/{teamId}/rounds`) die Auswertung gleich mit ein, dann läuft sie im Analyse-Job. Gelesen wird `round_findings` direkt mit RLS (nur Fragen, die man sieht). Fehler: `forbidden` (403), `not_supported` (400, anonym oder keine Austausch-Runde), `round_open` (409), `no_answers` (400), `ai_unavailable` (503), `rate_limited` (429).
 
 ## Statusrunde
 

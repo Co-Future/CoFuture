@@ -10,6 +10,8 @@ import { ReadReceipt } from "@/components/decisions/read-receipt";
 import { VoteDecisionForm } from "@/components/decisions/vote-decision-form";
 import type { MapKind } from "@/components/perspective-map";
 import { AnalysisStatus } from "@/components/rounds/analysis-status";
+import { FindingsButton } from "@/components/findings/findings-button";
+import { RoundFindings, type FindingRow } from "@/components/findings/round-findings";
 import { T, TranslationProvider } from "@/components/i18n/translation";
 import { LANGUAGES, type Language } from "@/lib/languages";
 import { StatusReport } from "@/components/status/status-report";
@@ -51,7 +53,7 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
   const supabase = await createClient();
   const { data: round } = await supabase
     .from("rounds")
-    .select("id, team_id, question, context, deadline, status, created_by, closed_at, parent_round_id, form, majority, quorum_percent, asked_count, answered_count, vote_accepted, is_anonymous, is_mood_check, is_status_round, teams(name)")
+    .select("id, team_id, question, context, deadline, status, created_by, closed_at, parent_round_id, form, majority, quorum_percent, asked_count, answered_count, vote_accepted, is_anonymous, is_mood_check, analysis_mode, is_status_round, teams(name)")
     .eq("id", roundId)
     .maybeSingle();
   if (!round) notFound();
@@ -113,6 +115,13 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
       ? supabase.rpc("anonymous_round_answers", { p_round_id: round.id })
       : Promise.resolve({ data: null }),
   ]);
+  // Extended analysis (RLS: only findings of questions you may see).
+  const { data: findingRows } =
+    round.form === "exchange" && !round.is_anonymous && round.status !== "open"
+      ? await supabase.from("round_findings").select("id, question_id, kind, title, basis, quote, details, severity, source_ids").eq("round_id", round.id).order("position")
+      : { data: null };
+  const findings = (findingRows ?? []) as unknown as FindingRow[];
+
   // Statusrunde: report with progress, blockers and tasks (written by the analysis job).
   const { data: statusRow } = round.is_status_round
     ? await supabase.from("status_reports").select("progress, blockers, tasks").eq("round_id", round.id).maybeSingle()
@@ -631,6 +640,22 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
                   </p>
                 )}
               </section>
+          ) : null}
+
+          {!isOpen && isExchange && !anonymous && analysis && (findings.length > 0 || isCreator || Boolean(lead)) ? (
+            <section aria-labelledby="findings-heading" className="flex flex-col gap-4">
+              <div>
+                <h2 id="findings-heading" className="text-h2">
+                  Abläufe und Anforderungen
+                </h2>
+                <p className="mt-1 text-body-sm text-ink-muted">
+                  AsyncMeet arbeitet Abläufe, Anwendungsfälle, Probleme und Anforderungen heraus. „Wörtlich“ heißt: so in einer Antwort
+                  gesagt, das Zitat ist geprüft. „Abgeleitet“ ist eine Deutung von AsyncMeet.
+                </p>
+              </div>
+              {findings.length > 0 ? <RoundFindings findings={findings} names={names} /> : null}
+              {isCreator || Boolean(lead) ? <FindingsButton roundId={round.id} again={findings.length > 0 || round.analysis_mode === "requirements"} /> : null}
+            </section>
           ) : null}
 
           {!isOpen && isExchange && anonymous && !roundHidden ? (
