@@ -193,6 +193,14 @@ Fehler: `forbidden` (403), `not_found` (404), `has_replies` (409), `invalid_brie
 
 Einschalten startet sofort ein Stimmungsbild, wenn keins offen ist. Jedes ist eine anonyme Abfrage (`rounds.is_mood_check`) mit einer Skalenfrage an alle im Team außer Gästen, die startende Person eingeschlossen. Es gelten die Regeln anonymer Runden. Wöchentlich bleibt es höchstens 6 Tage offen (`invalid_duration`, 400). `pg_cron` startet fällige Stimmungsbilder alle 15 Minuten. Fehlen 5 Personen oder ist die startende Person nicht mehr im Team, pausiert es: `active: false`, `pausedReason: "too_few" | "starter_left" | "failed"`. Den Verlauf liest die Seite direkt aus `rounds` und `round_questions` (RLS: Team). Andere Fehler: `forbidden` (403), `invalid_question` (400).
 
+## Statusrunde
+
+| Methode | Pfad | Body | Antwort | Wer |
+| --- | --- | --- | --- | --- |
+| `PUT` | `/api/teams/{teamId}/status-check` | `{ "questions": string[] (1–5, je 3–300), "weekday": 1–7 (1 = Montag), "time": "HH:MM", "durationHours": 1–72, "active": boolean, "startNow"?: boolean }` | `200 { active, nextRunAt, pausedReason }` | nur die Teamleitung |
+
+Uhrzeit in Berliner Zeit. `pg_cron` startet fällige Statusrunden alle 15 Minuten als Austausch mit Namen an alle im Team außer Gästen, die startende Person eingeschlossen. Solange eine offen ist, startet keine neue. `startNow` startet sofort eine, der Rhythmus bleibt. Nach dem Schließen schreibt der Analyse-Job den Statusbericht in `status_reports` (Lesen per RLS für alle, die die Runde sehen). Fehler: `forbidden` (403), `invalid_questions` (400), `invalid_schedule` (400), Pause mit `pausedReason: "too_few" | "starter_left" | "failed"`.
+
 ## Kundenkontakt
 
 | Methode | Pfad | Body | Antwort | Wer |
