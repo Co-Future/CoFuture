@@ -5,8 +5,6 @@ import {
   Plug,
   Workflow,
   Globe,
-  Headset,
-  ListChecks,
   Mail,
   type LucideIcon,
 } from "lucide-react";
@@ -54,19 +52,6 @@ export const plannedFeatures: PlannedFeature[] = [
     stack: "Resend mit eigener Domain, ausgelöst aus der Tabelle notifications; neuer Dienst, daher vorher eine ADR",
   },
   {
-    id: "statusrunden",
-    title: "Statusrunden",
-    description: "Kurze, wiederkehrende Runden zu Fristen und offenen Aufgaben.",
-    phase: "later",
-    Icon: ListChecks,
-    functions: [
-      "Wiederkehrende Kurzrunde mit festen Fragen, zum Beispiel montags 9:00 Uhr",
-      "Zusammenfassung zu Fortschritt, Blockern und Fristen",
-      "Offene Aufgaben mit Frist",
-    ],
-    stack: "pg_cron legt die Runden an, bestehende Runden- und Analyse-Jobs",
-  },
-  {
     id: "ki-pipeline",
     title: "KI-Pipeline erweitern",
     description: "AsyncMeet erkennt auch Abläufe, Anwendungsfälle, Probleme und Anforderungen.",
@@ -104,21 +89,6 @@ export const plannedFeatures: PlannedFeature[] = [
     Icon: Mail,
     functions: ["Zusammenfassung einem Kunden oder Team zuordnen", "Weiterleitungsadresse statt Einfügen"],
     stack: "Kommt mit dem Kundenkontakt; Weiterleitungsadresse erst mit Resend",
-  },
-  {
-    id: "kundenkontakt",
-    title: "Kundenkontakt",
-    description: "Kundenanliegen gesammelt an einem Ort, damit das Team gemeinsam antworten kann.",
-    phase: "later",
-    Icon: Headset,
-    functions: [
-      "Kundenkartei je Organisation",
-      "Verlauf mit Anfragen, E-Mails und Besprechungen an einem Ort",
-      "Anfrage einem Team zuweisen, Status verfolgen",
-      "Zusammenfassung der Kundenhistorie mit Quellen",
-      "Kundendaten auf Wunsch vollständig löschen",
-    ],
-    stack: "Tabellen je Organisation mit RLS, Zusammenfassung als Job über lib/ai",
   },
   {
     id: "webseiten-anfragen",
