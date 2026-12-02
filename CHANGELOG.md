@@ -29,6 +29,7 @@ Die Versionen bis 0.10.1 wurden am 19.11.2026 nachträglich aus der Git-Historie
 
 ### Behoben
 
+- Fällt Gemini aus, liefert die Reserve über Groq wieder vollständige Ergebnisse. Vorher kamen dort oft leere Listen zurück, etwa bei Zusammenfassungen
 - Antworten, KI-Rohdaten und Titel gezielter Fragen sind auch über die Datenbank-Schnittstelle nur für Personen lesbar, die sie sehen dürfen. Runden und Antworten lassen sich nur noch über geprüfte Funktionen anlegen
 - Wenn jemand alle Antworten entfernt hat, können andere wieder neu antworten
 - „Wartet auf deine Antwort“ zeigt nur Runden mit Fragen an dich
