@@ -139,6 +139,7 @@ stateDiagram-v2
 | --- | --- | --- |
 | `transcribe` | `lib/jobs/transcribe.ts`, danach `lib/jobs/structure.ts` | Audio → Text (`lib/stt`), dann Fragen herausziehen (Team-Job), Antwort den Fragen zuordnen (`lib/ai/exchange.ts`) oder einen eingesprochenen Beschluss in Beschluss und Begründung teilen (`purpose: decision`, `lib/ai/decision.ts`), Audio löschen |
 | Chat (kein Eintrag in `analysis_jobs`) | `lib/jobs/chat.ts` | Neue Nachrichten aus einem freigegebenen Slack-Kanal werden zwei Minuten gesammelt, dann ordnet `lib/ai/chat-findings.ts` sie in Entscheidung, Aufgabe, Frage und Problem. Start per `after()` aus der Slack-Route, Sicherheitsnetz `/api/worker`. Bei Fehler werden die Nachrichten wieder freigegeben |
+| `transcribe` mit `purpose: meeting` | `lib/jobs/meeting.ts` | Besprechungsaufnahme → Transkript mit Zeitmarken (`lib/stt/meeting.ts`, Groq `verbose_json`, Reserve Gemini), dann Protokoll (`lib/ai/meeting-protocol.ts`, 90 s). Punkte ohne gültige Abschnitts-Id fallen weg, ein leeres Protokoll gilt als Fehler und wird neu versucht. Ergebnis in `meetings`, Audio löschen |
 | `analyze` | `lib/jobs/analyze.ts` | Perspektivenkarte je Frage (`lib/ai/perspective-map.ts`), Quellenprüfung mit `finalizeMap()` |
 | `analyze` | `lib/jobs/analyze.ts` | Perspektivenkarte je Frage (`lib/ai/perspective-map.ts`), Quellenprüfung mit `finalizeMap()`. Bei `analysis_mode = requirements` danach Abläufe, Anwendungsfälle, Probleme und Anforderungen je Frage (`lib/jobs/findings.ts`, `lib/ai/findings.ts`, Prüfung mit `finalizeFindings()`) |
 | `analyze` | `lib/jobs/analyze.ts` | Perspektivenkarte je Frage (`lib/ai/perspective-map.ts`), Quellenprüfung mit `finalizeMap()`. Bei Statusrunden danach der Statusbericht über alle Fragen (`lib/ai/status-report.ts`, `finalizeStatusReport()`), gespeichert in `status_reports` |
@@ -285,6 +286,8 @@ erDiagram
   chat_channels ||--o{ chat_messages : Nachrichten
   chat_channels ||--o{ chat_authors : Pseudonyme
   chat_channels ||--o{ chat_findings : Vorschläge
+  teams ||--o{ meetings : Besprechungen
+  meetings ||--o{ meeting_agenda_items : Agenda
   teams ||--o| status_checks : Statusrunde
   rounds ||--o| status_reports : Statusbericht
 ```
@@ -326,6 +329,8 @@ erDiagram
 | `chat_authors` | Je Kanal: gesalzener Hash der Slack-Nutzer-ID → „Person n“. Für Nutzer nicht lesbar, nur über `chat_author_label()` |
 | `chat_messages` | Nachrichten aus freigegebenen Kanälen mit Pseudonym, ohne Erwähnungen, Adressen und Telefonnummern. Gelöscht nach 30 Tagen (`purge-chat-messages`) |
 | `chat_findings` | Vorschläge von AsyncMeet: Entscheidung, Aufgabe, Frage, Problem, mit Slack-Zeitstempeln als Quelle, wörtlich oder abgeleitet. Bestätigen oder verwerfen alle im Team außer Gästen über `review_chat_finding()` |
+| `meetings` | Besprechung im Team: Titel, Termin, Status (`planned`, `processing`, `done`, `failed`), Transkript mit Zeitmarken und Protokoll als JSON. Lesen fürs ganze Team, anlegen alle außer Gästen, löschen wer sie angelegt hat oder die Teamleitung. Die Aufnahme startet `queue_meeting_recording()` |
+| `meeting_agenda_items` | Agendapunkte einer Besprechung, ergänzen alle im Team (auch Gäste), solange sie geplant ist |
 | `knowledge_items` | Wissensspeicher: Zusammenfassungen, Cluster, Beschlüsse und beantwortete Beiträge aus dem Rückkanal mit Volltext-Index und Vektor, Sichtbarkeit wie das Original ([ADR 013](adr/013-wissensspeicher.md)) |
 
 ## Regeln im Code
@@ -379,6 +384,7 @@ Größere Änderungen an der Architektur, neueste oben. Kleinere stehen nur im [
 | 02.12.2026 | – | Kundenkontakt: Tabellen `customers`, `customer_requests`, `customer_events`, `customer_summaries`, `is_org_staff()`, Trigger für Verlauf und Benachrichtigung, neuer KI-Schritt Kundenzusammenfassung, Diagramm „Kundenkontakt“; Art von Benachrichtigungen und KI-Limit nach Muster | dieser PR |
 | 02.12.2026 | – | KI-Pipeline erweitern: Tabelle `round_findings`, `rounds.analysis_mode`, `set_round_analysis_mode()`, neuer KI-Schritt `findings-v1`, Diagramm „Abläufe und Anforderungen“ | dieser PR |
 | 02.12.2026 | – | Mehrsprachigkeit: `profiles.language`, Tabelle `text_translations`, neuer KI-Schritt Übersetzung, Spracherkennung je Person, Diagramm „Mehrsprachigkeit“ | dieser PR |
+| 02.12.2026 | – | Besprechungen: Tabellen `meetings` und `meeting_agenda_items`, `queue_meeting_recording()`, Transkriptions-Job mit `purpose: meeting`, neuer KI-Schritt `lib/ai/meeting-protocol.ts` | dieser PR |
 | 01.12.2026 | – | Stimmungsbild: Tabelle `mood_checks`, `rounds.is_mood_check`, `set_mood_check()`, `start_mood_round()`, `pg_cron`-Job `run-mood-checks` | dieser PR |
 | 01.12.2026 | – | Anonyme Runden (10b): `rounds.is_anonymous`, `decisions.is_anonymous`, Tabelle `anonymous_answers`, Trigger `anonymize_round()`, `anonymous_round_answers()`, Schwellen in `freeze_round_result()`, `enqueue_analysis()` und `decide_round()`, Diagramme ergänzt | [014](adr/014-formen-anonyme-runden.md), dieser PR |
 | 01.12.2026 | – | E-Mail zusammenfassen: neuer KI-Schritt `lib/ai/email-digest.ts` im Request mit Pseudonymisierung in `lib/email/parse.ts`, Diagramm ergänzt, `ai_usage.kind` um `email` erweitert | dieser PR |

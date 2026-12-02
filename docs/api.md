@@ -205,6 +205,18 @@ Einschalten startet sofort ein Stimmungsbild, wenn keins offen ist. Jedes ist ei
 
 Die Slack-Route prüft `X-Slack-Signature` mit `SLACK_SIGNING_SECRET` und lehnt Anfragen älter als 5 Minuten ab (`invalid_signature`, 401). Ohne Secret: `not_configured` (503). Nachrichten aus nicht freigegebenen oder pausierten Kanälen, von Bots und Bearbeitungen bestätigt sie mit 200, ohne etwas zu speichern. Kanäle, Nachrichten und Vorschläge liest die Seite direkt aus `chat_channels`, `chat_messages` und `chat_findings` (RLS: Team). Andere Fehler: `forbidden` (403), `channel_taken` (409, Kanal gehört schon einem anderen Team), `structuring_failed` (503), `not_found` (404). Einrichtung der Slack-App: [ADR 015](adr/015-anbindung-slack.md#folgen).
 
+## Besprechungen
+
+| Methode | Pfad | Body | Antwort | Wer |
+| --- | --- | --- | --- | --- |
+| `POST` | `/api/teams/{teamId}/meetings` | `{ "title": string (1 bis 200), "scheduledAt"?: ISO-Zeit }` | `201 { id }` | alle im Team außer Gästen |
+| `DELETE` | `/api/meetings/{id}` | – | `204` | wer sie angelegt hat, Teamleitung |
+| `POST` | `/api/meetings/{id}/agenda` | `{ "body": string (1 bis 300) }` | `201 { id }` | alle im Team, auch Gäste, nur solange geplant |
+| `DELETE` | `/api/agenda/{itemId}` | – | `204` | wer den Punkt angelegt hat, Teamleitung |
+| `POST` | `/api/meetings/{id}/recording` | `{ "path": string, "mime": string }` | `202 { jobId }` | wer sie angelegt hat, Teamleitung |
+
+Die Aufnahme lädt der Browser direkt in den privaten Bucket `voice` hoch (bis 25 MB), danach startet `recording` einen Transkriptions-Job mit `purpose: meeting`. Status, Transkript und Protokoll liest die Seite direkt aus `meetings` (RLS: Team). Protokollpunkte haben die Form `{ text, segment_ids }`, Aufgaben zusätzlich `owner` und `due`, so wie sie im Gespräch genannt wurden. Fehler: `forbidden` (403), `not_found` (404), `validation_failed` (400).
+
 ## Profil und Sprache
 
 | Methode | Pfad | Body | Antwort | Wer |
