@@ -19,7 +19,7 @@ Die Ideen aus dem Team (Tom, #47) sind hier eingearbeitet: neue Einträge für B
 | [–](#benachrichtigungen) | Benachrichtigungen | Hinweise zu neuen Austauschen, Fristen und Beschlüssen in der App und per E-Mail | Danach | in der App fertig, E-Mail offen |
 | [–](#statusrunden) | Statusrunden | wiederkehrende Kurzrunden mit Zusammenfassung zu Fortschritt und Blockern | Danach | fertig |
 | [–](#ki-pipeline-für-prozesse-und-anforderungen) | KI-Pipeline erweitern | Prozesse, Use Cases, Probleme und Anforderungen erkennen, Deutung als solche markiert | Danach | fertig, Glossar offen |
-| [–](#mehrsprachigkeit) | Mehrsprachigkeit | bevorzugte Sprache je Person, Fragen und Zusammenfassungen übersetzt | Danach | offen |
+| [–](#mehrsprachigkeit) | Mehrsprachigkeit | bevorzugte Sprache je Person, Fragen und Zusammenfassungen übersetzt | Danach | fertig, Oberfläche bleibt Deutsch |
 | [–](#besprechungen) | Besprechungen | Agenda, Aufnahme, Protokoll mit Beschlüssen und Zeitmarken | Danach | offen |
 | [–](#e-mail-zusammenfassung) | E-Mail-Zusammenfassung | Verlauf einfügen, Zusammenfassung und Antwortentwurf | Danach | fertig |
 | [–](#kundenkontakt) | Kundenkontakt | Kundenkartei mit Verlauf und Zuweisung an Teams | Danach | fertig |
@@ -161,12 +161,13 @@ Heute fasst AsyncMeet die Antworten je Frage in einem Schritt zusammen: eine Zus
 
 ### Mehrsprachigkeit
 
-- Jede Person wählt ihre bevorzugte Sprache
-- Fragen, Zusammenfassungen und Beschlüsse erscheinen in dieser Sprache, Antworten werden in jeder Sprache verstanden
-- Original bleibt als Quelle sichtbar, Übersetzung ist als solche markiert
-- Einstellung im Profil
+- Jede Person wählt ihre bevorzugte Sprache *(fertig, 10 Sprachen)*
+- Fragen, Zusammenfassungen und Beschlüsse erscheinen in dieser Sprache, Antworten werden in jeder Sprache verstanden *(fertig auf der Rundenseite; eingesprochene Antworten in der eigenen Sprache)*
+- Original bleibt als Quelle sichtbar, Übersetzung ist als solche markiert *(fertig)*
+- Einstellung im Profil *(fertig, neue Seite „Profil und Sprache“)*
+- Oberfläche (Buttons, Menüs) in anderen Sprachen *(offen, bewusst nicht im Umfang)*
 
-**Umsetzung:** Spalte für die Sprache im Profil, Übersetzung als Job über `lib/ai/`. Die Transkription ist heute fest auf Deutsch eingestellt (`lib/stt/index.ts`).
+**Umsetzung:** `profiles.language`. Auf der Rundenseite sammelt `TranslationProvider` die Texte (Titel, Kontext, Fragen, Zusammenfassungen, Beschluss) und holt sie in einem Aufruf über `POST /api/translate` (Prompt `translate-v1`). Übersetzungen liegen nach Text-Hash und Sprache in `text_translations` (nur Server, 90 Tage). Statt Job im Request: Die Seite zeigt sofort das Original, die Übersetzung erscheint darunter, sobald sie da ist. Die Transkription nutzt die Sprache der sprechenden Person (`lib/stt/index.ts`).
 
 ### Besprechungen
 
