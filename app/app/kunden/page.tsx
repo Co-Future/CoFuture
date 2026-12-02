@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { CustomerForm } from "@/components/customers/customer-form";
+import { WebFormSettings } from "@/components/web/web-form-settings";
+import { headers } from "next/headers";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { REQUEST_STATUS_LABELS, URGENCY_LABELS } from "@/lib/customers";
 import { createClient } from "@/lib/db/server";
@@ -27,7 +29,7 @@ async function Customers({ searchParams }: { searchParams: Promise<{ q?: string 
     .order("updated_at", { ascending: false })
     .limit(100);
   if (search) customersQuery = customersQuery.ilike("name", `%${search.replace(/[%_]/g, "")}%`);
-  const [{ data: customers }, { data: requests }] = await Promise.all([
+  const [{ data: customers }, { data: requests }, { data: webForm }, { data: teams }, headerList] = await Promise.all([
     customersQuery,
     supabase
       .from("customer_requests")
@@ -36,7 +38,12 @@ async function Customers({ searchParams }: { searchParams: Promise<{ q?: string 
       .neq("status", "done")
       .order("created_at", { ascending: false })
       .limit(50),
+    supabase.from("web_forms").select("*").eq("organization_id", org.id).maybeSingle(),
+    supabase.from("teams").select("id, name").eq("organization_id", org.id).order("name"),
+    headers(),
   ]);
+  const host = headerList.get("x-forwarded-host") ?? headerList.get("host") ?? "localhost:3000";
+  const origin = `${headerList.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https")}://${host}`;
 
   return (
     <div className="flex max-w-[880px] flex-col gap-10">
@@ -113,6 +120,33 @@ async function Customers({ searchParams }: { searchParams: Promise<{ q?: string 
               </li>
             ))}
           </ul>
+        )}
+      </section>
+
+      <section aria-labelledby="web-form-heading" className="max-w-[680px]">
+        <h2 id="web-form-heading" className="mb-1 text-h2">
+          Anfrageformular für die Webseite
+        </h2>
+        <p className="mb-4 text-body-sm text-ink-muted">
+          Öffentliches Formular als Link oder eingebettet. Neue Anfragen landen hier mit Kategorie, Dringlichkeit und Kurzfassung.
+          Spamschutz über ein verstecktes Feld und ein Limit je Absender.
+        </p>
+        {org.role === "owner" ? (
+          <WebFormSettings
+            teams={teams ?? []}
+            origin={origin}
+            initial={{
+              active: Boolean(webForm?.active),
+              defaultTeamId: webForm?.default_team_id ?? null,
+              intro: webForm?.intro ?? "",
+              categories: webForm?.categories ?? ["Angebot", "Support", "Rückfrage", "Sonstiges"],
+              token: webForm?.token ?? null,
+            }}
+          />
+        ) : (
+          <p className="text-body text-ink-muted">
+            {webForm?.active ? "Das Formular ist eingeschaltet." : "Das Formular ist ausgeschaltet."} Einrichten können es Inhaber der Organisation.
+          </p>
         )}
       </section>
 

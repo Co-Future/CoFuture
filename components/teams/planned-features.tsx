@@ -4,7 +4,6 @@ import {
   Languages,
   Plug,
   Workflow,
-  Globe,
   Mail,
   type LucideIcon,
 } from "lucide-react";
@@ -82,26 +81,12 @@ export const plannedFeatures: PlannedFeature[] = [
   },
   {
     id: "e-mail",
-    title: "E-Mail mit Kunde verknüpfen",
-    description: "Zusammenfassen gibt es schon. Als Nächstes lassen sich Zusammenfassungen einem Kunden oder Team zuordnen.",
+    title: "E-Mails weiterleiten",
+    description: "Zusammenfassen und beim Kunden speichern gibt es schon. Als Nächstes eine eigene Adresse, an die man E-Mails weiterleitet.",
     phase: "later",
     Icon: Mail,
-    functions: ["Zusammenfassung einem Kunden oder Team zuordnen", "Weiterleitungsadresse statt Einfügen"],
-    stack: "Kommt mit dem Kundenkontakt; Weiterleitungsadresse erst mit Resend",
-  },
-  {
-    id: "webseiten-anfragen",
-    title: "Webseiten-Anfragen",
-    description: "Anfragen über die Webseite landen strukturiert im Team.",
-    phase: "later",
-    Icon: Globe,
-    functions: [
-      "Öffentliches Anfrageformular je Organisation, als Link oder eingebettet",
-      "Eingang mit Kategorie, Dringlichkeit und Kurzfassung",
-      "Spamschutz über Honeypot und Ratenlimit",
-      "Landet im Kundenkontakt und wird einem Team zugewiesen",
-    ],
-    stack: "Öffentlicher Route Handler mit Zod, Tabelle ohne Client-Zugriff, Ratenlimit in Postgres",
+    functions: ["Weiterleitungsadresse statt Einfügen", "Eingang landet beim passenden Kunden"],
+    stack: "Weiterleitungsadresse erst mit Resend und eigener Domain (neuer Dienst, ADR)",
   },
   {
     id: "slack-teams",

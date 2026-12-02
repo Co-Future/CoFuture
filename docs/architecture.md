@@ -158,6 +158,17 @@ flowchart LR
   F --> S["customer_summaries"]
 ```
 
+### Webseiten-Anfragen
+
+```mermaid
+flowchart LR
+  W["/anfrage/{token}<br/>öffentlich oder iframe"] --> R["POST /api/public/requests/{token}<br/>Zod, Honeypot"]
+  R --> S["submit_web_request() (anon)<br/>Limit, Kunde per E-Mail, Anfrage source web"]
+  S --> T["Trigger: Verlauf, Teamleitung benachrichtigen"]
+  R -- after() --> K["lib/ai/web-request.ts<br/>ohne Namen und Kontaktdaten"]
+  K --> U["Kategorie, Dringlichkeit, Kurzfassung"]
+```
+
 ### E-Mail zusammenfassen
 
 Ein KI-Schritt im Request, nichts wird gespeichert. Namen, Adressen, Telefonnummern und IBANs verlassen den Server nicht.
@@ -232,6 +243,7 @@ erDiagram
   customers ||--o{ customer_events : Verlauf
   customers ||--o| customer_summaries : Zusammenfassung
   teams ||--o{ customer_requests : zugewiesen
+  organizations ||--o| web_forms : Anfrageformular
   teams ||--o| mood_checks : Stimmungsbild
   teams ||--o{ meetings : Besprechungen
   meetings ||--o{ meeting_agenda_items : Agenda
@@ -266,6 +278,8 @@ erDiagram
 | `customers` | Kundenkartei je Organisation: Name, Ansprechperson, E-Mail, Telefon, Notiz. RLS über `is_org_staff()` (alle außer Gästen), löschen nur Inhaber (`is_org_admin()`), dann verschwindet alles zum Kunden |
 | `customer_requests` | Anfragen eines Kunden: Titel, Text, Kategorie, Dringlichkeit, Status, Quelle (von Hand, E-Mail, Webseite), Team. `customer_child_guard()` setzt die Organisation und prüft das Team, `customer_request_events()` schreibt den Verlauf und benachrichtigt die Teamleitung |
 | `customer_events` | Verlauf eines Kunden: Notizen und E-Mail-Zusammenfassungen von Hand, Anfragen und Änderungen per Trigger |
+| `web_forms` | öffentliches Anfrageformular je Organisation: Token im Link, an/aus, Standard-Team, Einleitung, Kategorien. Lesen für alle außer Gästen, ändern nur Inhaber über `set_web_form()`. Öffentlich nur `web_form_public()` (Name, Einleitung, Kategorien) |
+| `web_request_log` | gesalzene Hashes der Absender-Adressen für das Limit, nach einem Tag gelöscht, kein Zugriff aus dem Browser |
 | `customer_summaries` | letzte Zusammenfassung des Verlaufs mit Verweisen auf die Einträge, schreibt nur der Server |
 | `mood_checks` | Stimmungsbild je Team: Frage, Rhythmus, Dauer, nächster Start, Grund einer Pause. Lesen fürs ganze Team, ändern nur die Teamleitung über `set_mood_check()`. Jedes Stimmungsbild ist eine anonyme Abfrage mit `rounds.is_mood_check`, gestartet von `start_mood_round()` über `create_round()` |
 | `meetings` | Besprechung im Team: Titel, Termin, Status (`planned`, `processing`, `done`, `failed`), Transkript mit Zeitmarken und Protokoll als JSON. Lesen fürs ganze Team, anlegen alle außer Gästen, löschen wer sie angelegt hat oder die Teamleitung. Die Aufnahme startet `queue_meeting_recording()` |
@@ -317,6 +331,7 @@ Größere Änderungen an der Architektur, neueste oben. Kleinere stehen nur im [
 
 | Datum | Version | Änderung | ADR / PR |
 | --- | --- | --- | --- |
+| 02.12.2026 | – | Webseiten-Anfragen: Tabellen `web_forms`, `web_request_log`, `set_web_form()`, `web_form_public()`, `submit_web_request()`, neuer KI-Schritt zum Sortieren, Diagramm „Webseiten-Anfragen“ | dieser PR |
 | 02.12.2026 | – | Statusrunden: Tabellen `status_checks` und `status_reports`, `rounds.is_status_round`, `set_status_check()`, `start_status_round()`, `status_next_run()`, `pg_cron`-Job `run-status-checks`, neuer KI-Schritt Statusbericht, Diagramm „Statusrunde“ | dieser PR |
 | 02.12.2026 | – | Kundenkontakt: Tabellen `customers`, `customer_requests`, `customer_events`, `customer_summaries`, `is_org_staff()`, Trigger für Verlauf und Benachrichtigung, neuer KI-Schritt Kundenzusammenfassung, Diagramm „Kundenkontakt“; Art von Benachrichtigungen und KI-Limit nach Muster | dieser PR |
 | 02.12.2026 | – | Besprechungen: Tabellen `meetings` und `meeting_agenda_items`, `queue_meeting_recording()`, Transkriptions-Job mit `purpose: meeting`, neuer KI-Schritt `lib/ai/meeting-protocol.ts` | dieser PR |
