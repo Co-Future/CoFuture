@@ -241,6 +241,15 @@ Integrationstests legen eigene Wegwerf-Konten an (`cofuture.test+…`) und lösc
 | SB4 | Verlauf | Durchschnitt und Beteiligung je Stimmungsbild für alle gleich; unter 5 Antworten „verborgen“; Tabelle mit denselben Zahlen | U `mood` · E2E manuell |
 | SB5 | Markierung von Hand ändern | `is_mood_check` bleibt, wie beim Start gesetzt | I `mood-checks` |
 
+## 9l. Mehrsprachigkeit
+
+| ID | Szenario | Erwartung | Abgedeckt |
+| --- | --- | --- | --- |
+| MS1 | Sprache im Profil wählen | Nur eigene Sprache änderbar, unbekannte Sprache abgelehnt | U `languages` · I `languages` |
+| MS2 | Rundenseite in anderer Sprache | Original bleibt, Übersetzung darunter und markiert; bei Deutsch kein Aufruf ans Modell | U `languages` · E2E manuell |
+| MS3 | Zwischenspeicher | Für den Browser zu | I `languages` |
+| MS4 | Eingesprochene Antwort | Spracherkennung mit der Sprache der Person | U `languages` |
+
 ## 10. Gestaltungsprinzipien
 
 Querschnitt: Diese Szenarien prüfen die nicht verhandelbaren Regeln aus der README.

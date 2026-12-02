@@ -1,4 +1,4 @@
-import { Bell, BookOpen, Inbox, LayoutDashboard, Mail, Plus, Sparkles, Users } from "lucide-react";
+import { Bell, BookOpen, Inbox, LayoutDashboard, Mail, Plus, Sparkles, UserRound, Users } from "lucide-react";
 import Link from "next/link";
 import { NavLink } from "@/components/app-shell/nav-link";
 import { OrgSwitcher } from "@/components/app-shell/org-switcher";
@@ -172,6 +172,9 @@ export async function Sidebar() {
         <p className="px-3 text-body-sm text-ink-muted">
           Angemeldet als <span className="font-semibold text-ink">{user.displayName}</span>
         </p>
+        <NavLink href="/app/profil" icon={<UserRound size={20} strokeWidth={1.75} aria-hidden />}>
+          Profil und Sprache
+        </NavLink>
         <SignOutButton />
       </div>
     </SidebarFrame>

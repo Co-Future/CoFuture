@@ -2,7 +2,6 @@ import {
   Bell,
   BookOpenCheck,
   CalendarClock,
-  Languages,
   Plug,
   Workflow,
   Globe,
@@ -81,20 +80,6 @@ export const plannedFeatures: PlannedFeature[] = [
       "Prüfschritt gegen die Originalantworten, Messung mit Testdaten",
     ],
     stack: "Neue Prompt-Version unter prompts/v2, Schema in lib/ai, Prüfung im Code wie bei der Perspektivenkarte",
-  },
-  {
-    id: "mehrsprachigkeit",
-    title: "Mehrsprachigkeit",
-    description: "Jede Person liest Fragen und Zusammenfassungen in ihrer Sprache.",
-    phase: "later",
-    Icon: Languages,
-    functions: [
-      "Bevorzugte Sprache im Profil wählen",
-      "Fragen, Zusammenfassungen und Beschlüsse in dieser Sprache",
-      "Antworten werden in jeder Sprache verstanden",
-      "Original bleibt als Quelle sichtbar, Übersetzung ist markiert",
-    ],
-    stack: "Spalte im Profil, Übersetzung als Job über lib/ai. Die Transkription ist heute fest auf Deutsch eingestellt",
   },
   {
     id: "besprechungen",

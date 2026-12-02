@@ -10,6 +10,8 @@ import { ReadReceipt } from "@/components/decisions/read-receipt";
 import { VoteDecisionForm } from "@/components/decisions/vote-decision-form";
 import type { MapKind } from "@/components/perspective-map";
 import { AnalysisStatus } from "@/components/rounds/analysis-status";
+import { T, TranslationProvider } from "@/components/i18n/translation";
+import { LANGUAGES, type Language } from "@/lib/languages";
 import { ANONYMITY_THRESHOLD, AnonymityNotice, HiddenContent } from "@/components/rounds/anonymity";
 import { AnswerEditor } from "@/components/rounds/answer-editor";
 import { ChoiceEditor } from "@/components/rounds/choice-editor";
@@ -129,6 +131,9 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
   const isExchange = form === "exchange";
   const parent = earlier?.[0] ?? null;
   const isCreator = round.created_by === user.id;
+  // Mehrsprachigkeit: texts appear in the person's language below the original.
+  const { data: me } = await supabase.from("profiles").select("language").eq("id", user.id).single();
+  const language = me?.language && me.language !== "de" && me.language in LANGUAGES ? (me.language as Language) : null;
   const people = (members ?? [])
     .map((m) => ({ userId: m.user_id, name: m.profiles?.display_name ?? "Unbekannt" }))
     .sort((x, y) => x.name.localeCompare(y.name, "de"));
@@ -263,7 +268,7 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
     .sort((x, y) => Number(y.isOwn) - Number(x.isOwn) || x.name.localeCompare(y.name, "de"));
 
   return (
-    <>
+    <TranslationProvider language={language} label={language ? LANGUAGES[language] : ""}>
       <Link
         href={`/app/teams/${round.team_id}`}
         className="mb-6 inline-flex min-h-11 items-center gap-2 text-label text-primary underline"
@@ -287,7 +292,9 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
           )}{" "}
           · {round.teams?.name ?? "Team"}
         </p>
-        <h1 className="text-h1">{title}</h1>
+        <h1 className="text-h1">
+          <T text={title} />
+        </h1>
         <div className="flex flex-wrap items-center gap-3 text-body-sm text-ink-muted">
           <StatusBadge status={round.status} form={form} accepted={round.vote_accepted} />
           {form === "question" ? null : (
@@ -324,7 +331,11 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
             {round.quorum_percent} % müssen mitmachen, sonst ist der Vorschlag nicht angenommen.
           </p>
         ) : null}
-        {round.context ? <p className="max-w-[680px] whitespace-pre-line text-body-lg text-ink-muted">{round.context}</p> : null}
+        {round.context ? (
+          <p className="max-w-[680px] whitespace-pre-line text-body-lg text-ink-muted">
+            <T text={round.context} />
+          </p>
+        ) : null}
       </header>
 
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_280px]">
@@ -372,7 +383,9 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
                         <Card className="flex items-start gap-3">
                           <QuestionNumber n={q.number} />
                           <div className="flex min-w-0 flex-1 flex-col gap-3">
-                            <p className="font-display text-h3 text-ink">{q.body}</p>
+                            <p className="font-display text-h3 text-ink">
+                              <T text={q.body} />
+                            </p>
                             <Audience names={q.targeted && q.targets.length === 0 ? ["Ehemaliges Mitglied"] : q.targets.map(nameOf)} />
                           </div>
                         </Card>
@@ -408,7 +421,9 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
                       <div className="flex items-start gap-3">
                         {form === "poll" ? <QuestionNumber n={q.number} /> : null}
                         <div className="flex min-w-0 flex-1 flex-col gap-2">
-                          <p className="font-display text-h3 text-ink">{q.body}</p>
+                          <p className="font-display text-h3 text-ink">
+                              <T text={q.body} />
+                            </p>
                           <p className="text-body-sm text-ink-muted">{participationLabel(q.answeredCount ?? 0, q.askedCount ?? 0)}</p>
                         </div>
                       </div>
@@ -456,7 +471,9 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
                           <div className="flex items-start gap-3">
                             <QuestionNumber n={q.number} />
                             <div className="flex min-w-0 flex-1 flex-col gap-2">
-                              <p className="font-display text-h3 text-ink">{q.body}</p>
+                              <p className="font-display text-h3 text-ink">
+                              <T text={q.body} />
+                            </p>
                               <p className="text-body-sm text-ink-muted">{participationLabel(q.answeredCount ?? qAnswers.length, asked)}</p>
                             </div>
                           </div>
@@ -525,10 +542,14 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
                       Festgehalten am {formatDateTime(decision.created_at)}
                       {decision.profiles?.display_name ? ` von ${decision.profiles.display_name}` : ""}
                     </p>
-                    <p className="whitespace-pre-line text-body-lg font-semibold">{decision.body}</p>
+                    <p className="whitespace-pre-line text-body-lg font-semibold">
+                      <T text={decision.body} />
+                    </p>
                     <div>
                       <h3 className="text-label">Begründung</h3>
-                      <p className="mt-1 whitespace-pre-line text-body">{decision.rationale}</p>
+                      <p className="mt-1 whitespace-pre-line text-body">
+                        <T text={decision.rationale} />
+                      </p>
                     </div>
                     {decision.cluster_refs.some((i) => refTitle(i)) ? (
                       <div>
@@ -748,7 +769,7 @@ async function RoundDetail({ params }: { params: Promise<{ roundId: string }> })
           ) : null}
         </aside>
       </div>
-    </>
+    </TranslationProvider>
   );
 }
 

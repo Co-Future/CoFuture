@@ -51,7 +51,11 @@ async function processJob(admin: ReturnType<typeof createAdminClient>, job: Job)
   const hint = questions.length > 0 ? transcriptionHint(questions.map((q) => q.body).join(" ")) : undefined;
 
   try {
-    const transcript = await transcribe(audio, mime, configuredProviders(), hint);
+    // Mehrsprachigkeit: the speaker's preferred language, so answers in any language are transcribed as spoken.
+    const { data: profile } = job.created_by
+      ? await admin.from("profiles").select("language").eq("id", job.created_by).maybeSingle()
+      : { data: null };
+    const transcript = await transcribe(audio, mime, configuredProviders(), hint, profile?.language ?? "de");
     if (!transcript.text) return fail("In der Aufnahme wurde keine Sprache erkannt. Nimm sie bitte neu auf.", true);
 
     // Questions or answers as structure. If AsyncMeet fails here, the person still gets the transcript.

@@ -193,6 +193,15 @@ Fehler: `forbidden` (403), `not_found` (404), `has_replies` (409), `invalid_brie
 
 Einschalten startet sofort ein Stimmungsbild, wenn keins offen ist. Jedes ist eine anonyme Abfrage (`rounds.is_mood_check`) mit einer Skalenfrage an alle im Team außer Gästen, die startende Person eingeschlossen. Es gelten die Regeln anonymer Runden. Wöchentlich bleibt es höchstens 6 Tage offen (`invalid_duration`, 400). `pg_cron` startet fällige Stimmungsbilder alle 15 Minuten. Fehlen 5 Personen oder ist die startende Person nicht mehr im Team, pausiert es: `active: false`, `pausedReason: "too_few" | "starter_left" | "failed"`. Den Verlauf liest die Seite direkt aus `rounds` und `round_questions` (RLS: Team). Andere Fehler: `forbidden` (403), `invalid_question` (400).
 
+## Profil und Sprache
+
+| Methode | Pfad | Body | Antwort | Wer |
+| --- | --- | --- | --- | --- |
+| `PATCH` | `/api/profile` | `{ displayName (1–80), language: "de" \| "en" \| "tr" \| "pl" \| "uk" \| "ru" \| "ar" \| "es" \| "fr" \| "it" }` | `200 { displayName, language }` | eigenes Profil |
+| `POST` | `/api/translate` | `{ texts: string[] (1–40, zusammen höchstens 12.000 Zeichen) }` | `200 { language, translations: (string \| null)[] }` | angemeldet, zählt gegen das KI-Limit (`translate`, 20 je Minute) |
+
+`/api/translate` übersetzt in die eigene Sprache aus dem Profil, bei Deutsch geht nichts ans Modell. Die Seite schickt nur Texte, die sie der Person schon zeigt. Der Zwischenspeicher ist nach Text geschlüsselt, niemand bekommt Text, den er nicht selbst geschickt hat. Fehler: `ai_unavailable` (503, Original bleibt), `rate_limited` (429).
+
 ## Limit für KI-Aufrufe
 
 Aufrufe, auf die jemand wartet, haben ein Limit je Person und Minute (`lib/ai/budget.ts`): Übersicht und Nachfragen im Wissen 10, Bündeln im Rückkanal 3, Beschlussvorschläge 5, E-Mail zusammenfassen 5. Gezählt werden nur echte Modellaufrufe, gespeicherte Antworten nicht. Ist das Limit erreicht, antwortet die API mit `429 rate_limited` und `Retry-After: 60`. Die Seite „Wissen“ zeigt dann statt der Übersicht einen Hinweis, die Ergebnisse bleiben vollständig.

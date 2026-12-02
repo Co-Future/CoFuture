@@ -156,6 +156,18 @@ flowchart LR
   F --> B
 ```
 
+### Mehrsprachigkeit
+
+```mermaid
+flowchart LR
+  P["Rundenseite<br/>TranslationProvider, T"] --> A["POST /api/translate<br/>Texte der Seite"]
+  A --> L["profiles.language"]
+  A --> C["text_translations<br/>Hash + Sprache"]
+  C -- fehlt --> M["lib/ai/translate.ts<br/>translate-v1"]
+  M --> C
+  C --> P
+```
+
 **Zeitlimits je Anbieter:** Transkription 90 s, Fragen und Antworten zuordnen 15 s, Perspektivenkarte 45 s, E-Mail zusammenfassen 15 s. Danach übernimmt die Reserve. Ein überlasteter Anbieter (429, 5xx, keine Antwort) wird zwei Minuten übersprungen.
 
 ## Datenmodell
@@ -211,6 +223,7 @@ erDiagram
 | `rounds` | eine Runde mit Form (Frage, Austausch, Abfrage, Abstimmung), optionaler Frist und Status, Regeln und Ergebnis einer Abstimmung, Zahl der Gefragten und Teilnehmenden, `parent_round_id` für Folgerunden |
 | `round_questions`, `round_question_targets` | Fragen einer Runde mit Antwortart, Auswahl und gezählten Antworten, und an wen sie gehen |
 | `round_question_asked` | wer beim Start gefragt wurde. Spätere Änderungen im Team ändern nichts daran |
+| `text_translations` | Übersetzungen nach SHA-256 des Originals und Sprache, nur Server, nach 90 Tagen gelöscht (`purge-translations`). `profiles.language` hält die bevorzugte Sprache |
 | `responses`, `response_answers` | eine Antwort je Person (Pseudonym A01 …) und ihre Teile je Frage. In anonymen Runden nur, solange die Runde offen ist |
 | `anonymous_answers` | Antworten anonymer Runden nach dem Schließen: ohne Autor und Zeitpunkt, Kennung `A01` … zufällig je Frage. Keine Policy, Lesen nur über `anonymous_round_answers()` mit den 5er-Schwellen |
 | `round_clarifications` | Rückfragen an die Leitung, sichtbar nur für Beteiligte |
@@ -271,6 +284,7 @@ Größere Änderungen an der Architektur, neueste oben. Kleinere stehen nur im [
 
 | Datum | Version | Änderung | ADR / PR |
 | --- | --- | --- | --- |
+| 02.12.2026 | – | Mehrsprachigkeit: `profiles.language`, Tabelle `text_translations`, neuer KI-Schritt Übersetzung, Spracherkennung je Person, Diagramm „Mehrsprachigkeit“ | dieser PR |
 | 01.12.2026 | – | Stimmungsbild: Tabelle `mood_checks`, `rounds.is_mood_check`, `set_mood_check()`, `start_mood_round()`, `pg_cron`-Job `run-mood-checks` | dieser PR |
 | 01.12.2026 | – | Anonyme Runden (10b): `rounds.is_anonymous`, `decisions.is_anonymous`, Tabelle `anonymous_answers`, Trigger `anonymize_round()`, `anonymous_round_answers()`, Schwellen in `freeze_round_result()`, `enqueue_analysis()` und `decide_round()`, Diagramme ergänzt | [014](adr/014-formen-anonyme-runden.md), dieser PR |
 | 01.12.2026 | – | E-Mail zusammenfassen: neuer KI-Schritt `lib/ai/email-digest.ts` im Request mit Pseudonymisierung in `lib/email/parse.ts`, Diagramm ergänzt, `ai_usage.kind` um `email` erweitert | dieser PR |

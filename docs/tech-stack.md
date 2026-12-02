@@ -58,6 +58,7 @@ Jede Änderung am Stack bekommt eine Zeile, neueste oben: neuer oder entfernter 
 
 | Datum | Version | Änderung | ADR / PR |
 | --- | --- | --- | --- |
+| 02.12.2026 | – | `pg_cron`-Job `purge-translations` (täglich) löscht Übersetzungen nach 90 Tagen; Spracherkennung mit Sprache der sprechenden Person statt fest Deutsch | dieser PR |
 | 01.12.2026 | – | `pg_cron`-Job `run-mood-checks` (alle 15 Minuten) startet fällige Stimmungsbilder | dieser PR |
 | 01.12.2026 | – | `pg_cron`-Job `purge-ai-budget` (täglich) für Zwischenspeicher und Limit der KI-Aufrufe | dieser PR |
 | 30.11.2026 | – | `pg_cron`-Jobs `notify-deadlines` (alle 15 Minuten) und `purge-notifications` (täglich) für Benachrichtigungen | dieser PR |
