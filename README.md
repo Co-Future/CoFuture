@@ -57,7 +57,7 @@ Neben dem Austausch gibt es drei weitere Formen: **Frage** an einzelne Personen,
 | | Inhalt |
 | --- | --- |
 | **MVP** | Login, Organisationen und Teams, Dialogrunden, Antworten per Sprache und Text, Perspektivenkarte mit Quellen, Beschlüsse, Wissensspeicher, Rückkanal |
-| **Danach** (MoSCoW) | Schon umgesetzt: vier Formen, anonyme Runden und nachvollziehbare Beschlüsse, E-Mail-Zusammenfassung, Stimmungsbild, Statusrunden, Kundenkontakt, Mehrsprachigkeit. Offen: Abfragen und Abstimmungen im Wissensspeicher (Pflicht), Benachrichtigungen per E-Mail, KI-Pipeline für Prozesse und Anforderungen, Besprechungen, Webseiten-Anfragen, Anbindung an Slack und Teams ([Roadmap](docs/roadmap.md)) |
+| **Danach** (MoSCoW) | Schon umgesetzt: vier Formen, anonyme Runden und nachvollziehbare Beschlüsse, E-Mail-Zusammenfassung, Stimmungsbild, Statusrunden, Kundenkontakt, Webseiten-Anfragen, Mehrsprachigkeit. Offen: Abfragen und Abstimmungen im Wissensspeicher (Pflicht), Benachrichtigungen per E-Mail, KI-Pipeline für Prozesse und Anforderungen, Besprechungen, Anbindung an Slack und Teams ([Roadmap](docs/roadmap.md)) |
 | **Mandanten** | Organisationen bündeln Personen und Teams. Eine Person kann in mehreren sein, mit der Rolle Owner, Mitglied oder Gast ([ADR 011](docs/adr/011-zugang-organisationen-einladungen.md)). |
 | **Nicht geplant** | Native Apps, SSO, Zahlungen |
 | **Erfolgskriterien** | End-to-End-Demo läuft, Analyse von 30 Antworten unter 60 s, 100 % der Antworten in der Karte abgedeckt, DSGVO-konform |
@@ -87,6 +87,7 @@ Stand 30.11.2026, Version 0.12.0 ([`CHANGELOG.md`](CHANGELOG.md)). AsyncMeet lä
 | 9 | Rückkanal: Fragen und Hinweise ans Team mit Anzeigenamen oder anonym, Antworten für alle sichtbar, Status offen oder beantwortet, live (9a). Briefings der Leitung mit Rückfragen, AsyncMeet bündelt ähnliche offene Fragen mit Belegen (9b), beantwortete Beiträge im Wissensspeicher (9c) ([Roadmap](docs/roadmap.md#9-rückkanal-mvp)) | fertig |
 | – | Mehrsprachigkeit: bevorzugte Sprache im Profil, Übersetzung unter dem Original auf der Rundenseite, Spracherkennung in der eigenen Sprache ([Roadmap](docs/roadmap.md#mehrsprachigkeit)) | fertig |
 | – | Statusrunden: wiederkehrender Austausch per `pg_cron`, Statusbericht mit Fortschritt, Blockern und Aufgaben ([Roadmap](docs/roadmap.md#statusrunden)) | fertig |
+| – | Webseiten-Anfragen: öffentliches Formular je Organisation, Honeypot und Limit, Kategorie, Dringlichkeit und Kurzfassung, landet im Kundenkontakt ([Roadmap](docs/roadmap.md#webseiten-anfragen)) | fertig |
 | – | Kundenkontakt: Kundenkartei mit Verlauf, Anfragen mit Team und Status, Zusammenfassung mit Quellen, E-Mail-Zusammenfassung beim Kunden speichern ([Roadmap](docs/roadmap.md#kundenkontakt)) | fertig |
 | – | Stimmungsbild: anonyme Kurzabfrage mit Skala, Wiederholung per `pg_cron`, Verlauf für das ganze Team, Ergebnis ab 5 Antworten ([Roadmap](docs/roadmap.md#stimmungsbild)) | fertig |
 | – | Benachrichtigungen in der App: neue Runde an dich, Frist, Zusammenfassung, Beschluss, Briefing, Antworten im Rückkanal und auf Rückfragen, live mit Zähler ([Roadmap](docs/roadmap.md#benachrichtigungen)). E-Mail folgt | fertig |

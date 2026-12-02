@@ -23,7 +23,7 @@ Die Ideen aus dem Team (Tom, #47) sind hier eingearbeitet: neue Einträge für B
 | [–](#besprechungen) | Besprechungen | Agenda, Aufnahme, Protokoll mit Beschlüssen und Zeitmarken | Danach | offen |
 | [–](#e-mail-zusammenfassung) | E-Mail-Zusammenfassung | Verlauf einfügen, Zusammenfassung und Antwortentwurf | Danach | fertig |
 | [–](#kundenkontakt) | Kundenkontakt | Kundenkartei mit Verlauf und Zuweisung an Teams | Danach | fertig |
-| [–](#webseiten-anfragen) | Webseiten-Anfragen | öffentliches Formular, Eingang mit Kategorie und Kurzfassung | Danach | offen |
+| [–](#webseiten-anfragen) | Webseiten-Anfragen | öffentliches Formular, Eingang mit Kategorie und Kurzfassung | Danach | fertig |
 | [–](#stimmungsbild) | Stimmungsbild | anonyme Kurzabfrage, Ergebnis ab 5 Antworten | Danach | fertig |
 | [–](#anbindung-an-slack-und-teams) | Anbindung an Slack und Teams | freigegebene Kanäle strukturieren, Wissensfragen im Chat beantworten | Danach, braucht ADR | offen |
 
@@ -191,12 +191,12 @@ Heute fasst AsyncMeet die Antworten je Frage in einem Schritt zusammen: eine Zus
 
 ### Webseiten-Anfragen
 
-- Öffentliches Anfrageformular je Organisation, als Link oder eingebettet
-- Eingang mit Kategorie, Dringlichkeit und Kurzfassung
-- Spamschutz über Honeypot und Ratenlimit
-- Landet im Kundenkontakt und wird einem Team zugewiesen
+- Öffentliches Anfrageformular je Organisation, als Link oder eingebettet *(fertig, `/anfrage/{token}`, Code zum Einbetten per iframe)*
+- Eingang mit Kategorie, Dringlichkeit und Kurzfassung *(fertig, KI-Schritt nach dem Absenden)*
+- Spamschutz über Honeypot und Ratenlimit *(fertig: 5 je Absender und Stunde, 200 je Organisation und Tag)*
+- Landet im Kundenkontakt und wird einem Team zugewiesen *(fertig: Kunde per E-Mail-Adresse gefunden oder angelegt, Standard-Team, Teamleitung benachrichtigt)*
 
-**Umsetzung:** Öffentlicher Route Handler mit Zod, Tabelle ohne Client-Zugriff, Ratenlimit in Postgres.
+**Umsetzung:** Inhaber richten das Formular auf der Seite „Kunden“ ein (`set_web_form()`). Öffentlicher Route Handler `POST /api/public/requests/{token}` mit Zod und Honeypot ruft mit dem anonymen Schlüssel `submit_web_request()` auf; die Tabellen bleiben für den Browser zu. Gespeichert wird nur ein gesalzener Hash der Adresse, einen Tag lang. Nach der Antwort ordnet ein KI-Schritt per `after()` Kategorie, Dringlichkeit und Kurzfassung zu (Prompt `web-request-v1`), ohne Namen und Kontaktdaten.
 
 ### Stimmungsbild
 
