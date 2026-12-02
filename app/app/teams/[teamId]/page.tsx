@@ -207,6 +207,23 @@ async function TeamDetail({ params }: { params: Promise<{ teamId: string }> }) {
             </Link>
           </section>
 
+          <section aria-labelledby="slack-heading">
+            <h2 id="slack-heading" className="mb-4 flex items-center gap-2 text-h2">
+              <MessagesSquare aria-hidden size={20} strokeWidth={1.75} />
+              Slack
+            </h2>
+            <Link
+              href={`/app/teams/${team.id}/slack`}
+              className="flex items-center justify-between gap-3 rounded-lg border border-line bg-card p-4 shadow-card hover:border-border-strong"
+            >
+              <span className="flex flex-col gap-1">
+                <span className="text-body font-semibold">Entscheidungen und Aufgaben aus Slack</span>
+                <span className="text-body-sm text-ink-muted">Freigegebene Kanäle, geordnet als Vorschläge zum Bestätigen</span>
+              </span>
+              <ArrowRight aria-hidden size={20} strokeWidth={1.75} className="shrink-0" />
+            </Link>
+          </section>
+
           {decisions && decisions.length > 0 ? (
             <section aria-labelledby="decisions-heading">
               <h2 id="decisions-heading" className="mb-4 flex items-center gap-2 text-h2">

@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { apiError } from "@/lib/api/respond";
 import { serverEnv } from "@/lib/env";
 import { runAnalyzeJobs } from "@/lib/jobs/analyze";
+import { runChatJobs } from "@/lib/jobs/chat";
 import { runEmbedJobs } from "@/lib/jobs/embed";
 import { runTranscribeJobs, sweepOldAudio } from "@/lib/jobs/transcribe";
 
@@ -15,7 +16,7 @@ function authorized(request: Request): boolean {
 }
 
 /**
- * POST /api/worker (Authorization: Bearer WORKER_SECRET) → 200 { transcribe, analyze, sweptAudio }.
+ * POST /api/worker (Authorization: Bearer WORKER_SECRET) → 200 { transcribe, analyze, embed, chat, sweptAudio }.
  * Backup path for jobs that the immediate after() run did not finish, plus audio cleanup.
  * Meant to be called by pg_cron every minute once a stable deployment URL exists.
  */
@@ -24,6 +25,7 @@ export async function POST(request: Request) {
   const transcribe = await runTranscribeJobs({ limit: 10 });
   const analyze = await runAnalyzeJobs({ limit: 2 });
   const embed = await runEmbedJobs({ limit: 100 });
+  const chat = await runChatJobs({ limit: 5 });
   const sweptAudio = await sweepOldAudio();
-  return Response.json({ transcribe, analyze, embed, sweptAudio });
+  return Response.json({ transcribe, analyze, embed, chat, sweptAudio });
 }

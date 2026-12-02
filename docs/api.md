@@ -193,6 +193,18 @@ Fehler: `forbidden` (403), `not_found` (404), `has_replies` (409), `invalid_brie
 
 Einschalten startet sofort ein Stimmungsbild, wenn keins offen ist. Jedes ist eine anonyme Abfrage (`rounds.is_mood_check`) mit einer Skalenfrage an alle im Team außer Gästen, die startende Person eingeschlossen. Es gelten die Regeln anonymer Runden. Wöchentlich bleibt es höchstens 6 Tage offen (`invalid_duration`, 400). `pg_cron` startet fällige Stimmungsbilder alle 15 Minuten. Fehlen 5 Personen oder ist die startende Person nicht mehr im Team, pausiert es: `active: false`, `pausedReason: "too_few" | "starter_left" | "failed"`. Den Verlauf liest die Seite direkt aus `rounds` und `round_questions` (RLS: Team). Andere Fehler: `forbidden` (403), `invalid_question` (400).
 
+## Slack
+
+| Methode | Pfad | Body | Antwort | Wer |
+| --- | --- | --- | --- | --- |
+| `POST` | `/api/integrations/slack/events` | Slack Events-API | `200`, bei URL-Prüfung `{ challenge }` | Slack, mit gültiger Signatur |
+| `POST` | `/api/teams/{teamId}/chat-channels` | `{ "workspaceId": string, "channelId": string, "name": string (1 bis 80) }` | `201 { id }` | nur die Teamleitung |
+| `PATCH` | `/api/chat-channels/{id}` | `{ "active": boolean }` | `204` | nur die Teamleitung |
+| `POST` | `/api/chat-channels/{id}/process` | – | `200 { messages, findings }` | alle im Team außer Gästen |
+| `POST` | `/api/chat-findings/{id}` | `{ "status": "confirmed" \| "dismissed" }` | `204` | alle im Team außer Gästen |
+
+Die Slack-Route prüft `X-Slack-Signature` mit `SLACK_SIGNING_SECRET` und lehnt Anfragen älter als 5 Minuten ab (`invalid_signature`, 401). Ohne Secret: `not_configured` (503). Nachrichten aus nicht freigegebenen oder pausierten Kanälen, von Bots und Bearbeitungen bestätigt sie mit 200, ohne etwas zu speichern. Kanäle, Nachrichten und Vorschläge liest die Seite direkt aus `chat_channels`, `chat_messages` und `chat_findings` (RLS: Team). Andere Fehler: `forbidden` (403), `channel_taken` (409, Kanal gehört schon einem anderen Team), `structuring_failed` (503), `not_found` (404). Einrichtung der Slack-App: [ADR 015](adr/015-anbindung-slack.md#folgen).
+
 ## Besprechungen
 
 | Methode | Pfad | Body | Antwort | Wer |

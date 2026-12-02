@@ -59,17 +59,17 @@ export const plannedFeatures: PlannedFeature[] = [
   },
   {
     id: "slack-teams",
-    title: "Anbindung an Slack und Teams",
-    description: "Inhalte aus freigegebenen Kanälen aufnehmen und ordnen, ohne das Tool zu wechseln.",
+    title: "Slack und Teams ausbauen",
+    description: "Slack-Kanäle zu ordnen gibt es schon (Seite „Slack“). Als Nächstes Wissensfragen im Chat und Microsoft Teams.",
     phase: "later",
     Icon: Plug,
     functions: [
-      "Nur Kanäle, die ein Team ausdrücklich freigibt, sichtbar im Kanal",
-      "Entscheidungen, Aufgaben, Fragen und Probleme mit Verweis auf die Nachricht",
       "Wissensfragen im Chat, beantwortet nur aus dem Wissensspeicher",
-      "Statusbericht und Aufgaben als Entwurf, ein Mensch bestätigt",
+      "Bestätigte Punkte im Wissensspeicher",
+      "Statusbericht aus dem Kanal als Entwurf, ein Mensch bestätigt",
+      "Microsoft Teams über Microsoft Graph",
     ],
-    stack: "Webhook-Route-Handler auf Vercel, Auswertung als Job. Slack oder Microsoft Graph ist ein neuer Dienst und braucht vorher eine ADR",
+    stack: "Slack-Events-API nach ADR 015. Teams braucht eine Freigabe im Tenant und eine eigene ADR",
   },
 ];
 

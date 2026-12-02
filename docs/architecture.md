@@ -138,6 +138,7 @@ stateDiagram-v2
 | Job-Typ | Code | Was passiert |
 | --- | --- | --- |
 | `transcribe` | `lib/jobs/transcribe.ts`, danach `lib/jobs/structure.ts` | Audio → Text (`lib/stt`), dann Fragen herausziehen (Team-Job), Antwort den Fragen zuordnen (`lib/ai/exchange.ts`) oder einen eingesprochenen Beschluss in Beschluss und Begründung teilen (`purpose: decision`, `lib/ai/decision.ts`), Audio löschen |
+| Chat (kein Eintrag in `analysis_jobs`) | `lib/jobs/chat.ts` | Neue Nachrichten aus einem freigegebenen Slack-Kanal werden zwei Minuten gesammelt, dann ordnet `lib/ai/chat-findings.ts` sie in Entscheidung, Aufgabe, Frage und Problem. Start per `after()` aus der Slack-Route, Sicherheitsnetz `/api/worker`. Bei Fehler werden die Nachrichten wieder freigegeben |
 | `transcribe` mit `purpose: meeting` | `lib/jobs/meeting.ts` | Besprechungsaufnahme → Transkript mit Zeitmarken (`lib/stt/meeting.ts`, Groq `verbose_json`, Reserve Gemini), dann Protokoll (`lib/ai/meeting-protocol.ts`, 90 s). Punkte ohne gültige Abschnitts-Id fallen weg, ein leeres Protokoll gilt als Fehler und wird neu versucht. Ergebnis in `meetings`, Audio löschen |
 | `analyze` | `lib/jobs/analyze.ts` | Perspektivenkarte je Frage (`lib/ai/perspective-map.ts`), Quellenprüfung mit `finalizeMap()` |
 | `analyze` | `lib/jobs/analyze.ts` | Perspektivenkarte je Frage (`lib/ai/perspective-map.ts`), Quellenprüfung mit `finalizeMap()`. Bei `analysis_mode = requirements` danach Abläufe, Anwendungsfälle, Probleme und Anforderungen je Frage (`lib/jobs/findings.ts`, `lib/ai/findings.ts`, Prüfung mit `finalizeFindings()`) |
@@ -185,6 +186,23 @@ flowchart LR
   F --> B
 ```
 
+### Slack-Kanäle ordnen
+
+Nur freigegebene Kanäle, nichts geht zurück nach Slack ([ADR 015](adr/015-anbindung-slack.md)).
+
+```mermaid
+flowchart LR
+  S["Slack Events-API"] --> R["POST /api/integrations/slack/events<br/>Signatur, nur Nachrichten von Menschen"]
+  R --> C{"Kanal freigegeben<br/>und aktiv?"}
+  C -- nein --> X["200, nichts gespeichert"]
+  C -- ja --> M["chat_messages<br/>Person n, ohne Adressen"]
+  M --> J["lib/jobs/chat.ts<br/>after() oder /api/worker, 2 Min. sammeln"]
+  J --> L["lib/ai/chat-findings.ts<br/>Gemini, Reserve Groq"]
+  L --> F["chat_findings: Vorschlag<br/>mit Quelle, wörtlich oder abgeleitet"]
+  F --> T["Team bestätigt oder verwirft"]
+```
+
+**Zeitlimits je Anbieter:** Transkription 90 s, Fragen und Antworten zuordnen 15 s, Perspektivenkarte 45 s, E-Mail zusammenfassen 15 s, Slack-Nachrichten ordnen 45 s. Danach übernimmt die Reserve. Ein überlasteter Anbieter (429, 5xx, keine Antwort) wird zwei Minuten übersprungen.
 ### Mehrsprachigkeit
 
 ```mermaid
@@ -264,6 +282,10 @@ erDiagram
   teams ||--o{ customer_requests : zugewiesen
   organizations ||--o| web_forms : Anfrageformular
   teams ||--o| mood_checks : Stimmungsbild
+  teams ||--o{ chat_channels : "Slack-Kanäle"
+  chat_channels ||--o{ chat_messages : Nachrichten
+  chat_channels ||--o{ chat_authors : Pseudonyme
+  chat_channels ||--o{ chat_findings : Vorschläge
   teams ||--o{ meetings : Besprechungen
   meetings ||--o{ meeting_agenda_items : Agenda
   teams ||--o| status_checks : Statusrunde
@@ -303,6 +325,10 @@ erDiagram
 | `web_request_log` | gesalzene Hashes der Absender-Adressen für das Limit, nach einem Tag gelöscht, kein Zugriff aus dem Browser |
 | `customer_summaries` | letzte Zusammenfassung des Verlaufs mit Verweisen auf die Einträge, schreibt nur der Server |
 | `mood_checks` | Stimmungsbild je Team: Frage, Rhythmus, Dauer, nächster Start, Grund einer Pause. Lesen fürs ganze Team, ändern nur die Teamleitung über `set_mood_check()`. Jedes Stimmungsbild ist eine anonyme Abfrage mit `rounds.is_mood_check`, gestartet von `start_mood_round()` über `create_round()` |
+| `chat_channels` | Für ein Team freigegebener Slack-Kanal (Workspace- und Kanal-ID), aktiv oder pausiert. Freigeben und pausieren nur die Teamleitung über `approve_chat_channel()` und `set_chat_channel_active()`, lesen das ganze Team ([ADR 015](adr/015-anbindung-slack.md)) |
+| `chat_authors` | Je Kanal: gesalzener Hash der Slack-Nutzer-ID → „Person n“. Für Nutzer nicht lesbar, nur über `chat_author_label()` |
+| `chat_messages` | Nachrichten aus freigegebenen Kanälen mit Pseudonym, ohne Erwähnungen, Adressen und Telefonnummern. Gelöscht nach 30 Tagen (`purge-chat-messages`) |
+| `chat_findings` | Vorschläge von AsyncMeet: Entscheidung, Aufgabe, Frage, Problem, mit Slack-Zeitstempeln als Quelle, wörtlich oder abgeleitet. Bestätigen oder verwerfen alle im Team außer Gästen über `review_chat_finding()` |
 | `meetings` | Besprechung im Team: Titel, Termin, Status (`planned`, `processing`, `done`, `failed`), Transkript mit Zeitmarken und Protokoll als JSON. Lesen fürs ganze Team, anlegen alle außer Gästen, löschen wer sie angelegt hat oder die Teamleitung. Die Aufnahme startet `queue_meeting_recording()` |
 | `meeting_agenda_items` | Agendapunkte einer Besprechung, ergänzen alle im Team (auch Gäste), solange sie geplant ist |
 | `knowledge_items` | Wissensspeicher: Zusammenfassungen, Cluster, Beschlüsse und beantwortete Beiträge aus dem Rückkanal mit Volltext-Index und Vektor, Sichtbarkeit wie das Original ([ADR 013](adr/013-wissensspeicher.md)) |
@@ -352,6 +378,7 @@ Größere Änderungen an der Architektur, neueste oben. Kleinere stehen nur im [
 
 | Datum | Version | Änderung | ADR / PR |
 | --- | --- | --- | --- |
+| 02.12.2026 | – | Slack-Anbindung: Tabellen `chat_channels`, `chat_authors`, `chat_messages`, `chat_findings`, Route `/api/integrations/slack/events`, neuer KI-Schritt `lib/ai/chat-findings.ts`, Diagramm ergänzt | [015](adr/015-anbindung-slack.md), dieser PR |
 | 02.12.2026 | – | Webseiten-Anfragen: Tabellen `web_forms`, `web_request_log`, `set_web_form()`, `web_form_public()`, `submit_web_request()`, neuer KI-Schritt zum Sortieren, Diagramm „Webseiten-Anfragen“ | dieser PR |
 | 02.12.2026 | – | Statusrunden: Tabellen `status_checks` und `status_reports`, `rounds.is_status_round`, `set_status_check()`, `start_status_round()`, `status_next_run()`, `pg_cron`-Job `run-status-checks`, neuer KI-Schritt Statusbericht, Diagramm „Statusrunde“ | dieser PR |
 | 02.12.2026 | – | Kundenkontakt: Tabellen `customers`, `customer_requests`, `customer_events`, `customer_summaries`, `is_org_staff()`, Trigger für Verlauf und Benachrichtigung, neuer KI-Schritt Kundenzusammenfassung, Diagramm „Kundenkontakt“; Art von Benachrichtigungen und KI-Limit nach Muster | dieser PR |
