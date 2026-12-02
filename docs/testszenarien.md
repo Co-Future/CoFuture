@@ -261,6 +261,16 @@ Integrationstests legen eigene Wegwerf-Konten an (`cofuture.test+…`) und lösc
 | KU5 | Verlauf zusammenfassen | Nur Punkte mit gültigem Eintrag, Namen zurückgesetzt, keine E-Mail-Adressen an die KI | U `customers` · E2E manuell |
 | KU6 | E-Mail-Zusammenfassung beim Kunden speichern | Eintrag „E-Mail“ im Verlauf | E2E manuell |
 
+## 9j. Webseiten-Anfragen
+
+| ID | Szenario | Erwartung | Abgedeckt |
+| --- | --- | --- | --- |
+| WA1 | Formular einrichten | Nur Inhaber; öffentlich nur Name, Einleitung, Kategorien; Tabellen für anon zu | I `web-requests` |
+| WA2 | Anfrage senden | Kunde angelegt oder per E-Mail wiedergefunden, Anfrage `web` beim Standard-Team, Teamleitung benachrichtigt | I `web-requests` · E2E manuell |
+| WA3 | Spam | Honeypot gefüllt: Erfolg ohne Speichern; 6. Anfrage in der Stunde: 429 | U `web-requests` · I `web-requests` |
+| WA4 | Unbekannter, ausgeschalteter oder alter Link | 404 | I `web-requests` |
+| WA5 | Sortieren | Kategorie nur aus der Liste, Dringlichkeit, Kurzfassung mit Namen zurück; Name und Telefon gehen nicht an die KI | U `web-requests` · E2E manuell |
+
 ## 10. Gestaltungsprinzipien
 
 Querschnitt: Diese Szenarien prüfen die nicht verhandelbaren Regeln aus der README.

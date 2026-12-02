@@ -215,6 +215,15 @@ Uhrzeit in Berliner Zeit. `pg_cron` startet fällige Statusrunden alle 15 Minute
 
 Gelesen wird direkt über Supabase mit RLS (`is_org_staff()`). Anfragen und Änderungen an Status oder Team schreibt die Datenbank in den Verlauf, beim Zuweisen bekommt die Teamleitung eine Benachrichtigung (`customer_request`). Fehler: `forbidden` (403), `not_found` (404), `invalid_team` (400, Team aus anderer Organisation), `no_history` (400), `ai_unavailable` (503), `rate_limited` (429).
 
+## Webseiten-Anfragen
+
+| Methode | Pfad | Body | Antwort | Wer |
+| --- | --- | --- | --- | --- |
+| `PUT` | `/api/web-form` | `{ active, defaultTeamId: uuid \| null, intro, categories: string[] (1–8), newToken? }` | `200 { token, active }` | Inhaber der gewählten Organisation |
+| `POST` | `/api/public/requests/{token}` | `{ name, company?, email, phone?, category?, message (10–5000), website: "", consent: true }` | `201 { ok: true }` | öffentlich, ohne Login |
+
+Die öffentliche Seite `/anfrage/{token}` zeigt nur Name der Organisation, Einleitung und Kategorien (`web_form_public()`). Ist das versteckte Feld `website` gefüllt, antwortet die Route wie bei Erfolg und speichert nichts. `submit_web_request()` prüft das Limit (5 je Absender und Stunde, 200 je Organisation und Tag; Absender als gesalzener Hash), findet den Kunden über die E-Mail-Adresse oder legt ihn an und legt die Anfrage mit `source: web` beim Standard-Team an. Danach ordnet ein KI-Schritt per `after()` Kategorie (nur aus der Liste, eine gewählte bleibt), Dringlichkeit und Kurzfassung zu. Fehler: `not_found` (404, unbekannt oder ausgeschaltet), `rate_limited` (429), `invalid_input` (400), beim Einrichten `forbidden` (403), `invalid_team`, `invalid_categories` (400).
+
 ## Limit für KI-Aufrufe
 
 Aufrufe, auf die jemand wartet, haben ein Limit je Person und Minute (`lib/ai/budget.ts`): Übersicht und Nachfragen im Wissen 10, Bündeln im Rückkanal 3, Beschlussvorschläge 5, E-Mail zusammenfassen 5. Gezählt werden nur echte Modellaufrufe, gespeicherte Antworten nicht. Ist das Limit erreicht, antwortet die API mit `429 rate_limited` und `Retry-After: 60`. Die Seite „Wissen“ zeigt dann statt der Übersicht einen Hinweis, die Ergebnisse bleiben vollständig.
