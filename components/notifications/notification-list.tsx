@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarClock, FileText, Gavel, Megaphone, MessageCircleQuestion, MessagesSquare, Send } from "lucide-react";
+import { Bell, CalendarClock, Contact, FileText, Gavel, Megaphone, MessageCircleQuestion, MessagesSquare, Send } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { Button, FormError } from "@/components/ui/form";
@@ -16,6 +16,7 @@ const ICON: Record<NotificationKind, ReactNode> = {
   reply: <MessagesSquare size={20} strokeWidth={1.75} aria-hidden />,
   briefing: <Megaphone size={20} strokeWidth={1.75} aria-hidden />,
   clarification: <MessageCircleQuestion size={20} strokeWidth={1.75} aria-hidden />,
+  customer_request: <Contact size={20} strokeWidth={1.75} aria-hidden />,
 };
 
 /** Your notifications. Opening one marks it as read; all at once with one button. */
@@ -69,7 +70,7 @@ export function NotificationList({ items }: { items: AppNotification[] }) {
                 n.read ? "border-line bg-paper" : "border-line bg-card shadow-card"
               }`}
             >
-              <span className="mt-0.5 shrink-0 text-ink-muted">{ICON[n.kind]}</span>
+              <span className="mt-0.5 shrink-0 text-ink-muted">{ICON[n.kind] ?? <Bell size={20} strokeWidth={1.75} aria-hidden />}</span>
               <span className="flex min-w-0 flex-1 flex-col gap-1">
                 <span className={`text-body ${n.read ? "text-ink-muted" : "font-semibold text-ink"}`}>{n.title}</span>
                 {n.body ? <span className="line-clamp-2 text-body-sm text-ink-muted">{n.body}</span> : null}

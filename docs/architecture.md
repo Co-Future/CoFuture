@@ -141,6 +141,21 @@ stateDiagram-v2
 | `analyze` | `lib/jobs/analyze.ts` | Perspektivenkarte je Frage (`lib/ai/perspective-map.ts`), Quellenprüfung mit `finalizeMap()`. Bei Statusrunden danach der Statusbericht über alle Fragen (`lib/ai/status-report.ts`, `finalizeStatusReport()`), gespeichert in `status_reports` |
 | Embeddings (kein Eintrag in `analysis_jobs`) | `lib/jobs/embed.ts` | Trigger legen Einträge in `knowledge_items` an, der Job holt über `claim_knowledge_items()` alle ohne Vektor und berechnet sie (`lib/ai/embed.ts`). Start nach Analyse und Beschluss, Sicherheitsnetz `/api/worker`. Einträge mit anderem `embedding_model`-Kennzeichen (`EMBEDDING_MARKER`) rechnet der Job von selbst neu |
 
+### Kundenkontakt
+
+Die Zusammenfassung eines Kundenverlaufs ist wie die E-Mail-Zusammenfassung ein KI-Schritt im Request.
+
+```mermaid
+flowchart LR
+  U["Kundenseite: Verlauf zusammenfassen"] --> A["POST /api/customers/{id}/summary"]
+  A --> E["customer_events (RLS), neueste 40"]
+  E --> X["pseudonymize: Ansprechperson = Person A,<br/>ohne E-Mail und Telefon"]
+  X --> Q["takeAiQuota (customer)"]
+  Q --> L["lib/ai/customer-summary.ts"]
+  L --> F["finalizeCustomerSummary: nur Punkte mit Eintrag, restoreNames"]
+  F --> S["customer_summaries"]
+```
+
 ### E-Mail zusammenfassen
 
 Ein KI-Schritt im Request, nichts wird gespeichert. Namen, Adressen, Telefonnummern und IBANs verlassen den Server nicht.
@@ -210,6 +225,11 @@ erDiagram
   teams ||--o| feedback_bundles : "ähnliche Fragen"
   feedback_threads ||--o| knowledge_items : "beantwortet"
   profiles ||--o{ notifications : Benachrichtigungen
+  organizations ||--o{ customers : Kunden
+  customers ||--o{ customer_requests : Anfragen
+  customers ||--o{ customer_events : Verlauf
+  customers ||--o| customer_summaries : Zusammenfassung
+  teams ||--o{ customer_requests : zugewiesen
   teams ||--o| mood_checks : Stimmungsbild
   teams ||--o| status_checks : Statusrunde
   rounds ||--o| status_reports : Statusbericht
@@ -239,6 +259,10 @@ erDiagram
 | `ai_answer_cache`, `ai_usage` | Zwischenspeicher für Antworten aus dem Wissen und Zählung der KI-Aufrufe je Person. Nur für den Server (RLS ohne Policies, Zugriff mit dem Secret Key aus `lib/ai/budget.ts`) |
 | `status_checks` | Statusrunde je Team: Fragen, Wochentag, Uhrzeit (Berlin), Dauer, nächster Start, Grund einer Pause. Lesen fürs ganze Team, ändern nur die Teamleitung über `set_status_check()`. Jede Statusrunde ist ein Austausch mit Namen mit `rounds.is_status_round`, gestartet von `start_status_round()` über `create_round()` |
 | `status_reports` | Statusbericht einer geschlossenen Statusrunde: Fortschritt, Blocker, Aufgaben (mit Kennung der zuständigen Person und Frist), jede Aussage mit Quellen. Schreibt nur der Analyse-Job, lesen alle, die die Runde sehen |
+| `customers` | Kundenkartei je Organisation: Name, Ansprechperson, E-Mail, Telefon, Notiz. RLS über `is_org_staff()` (alle außer Gästen), löschen nur Inhaber (`is_org_admin()`), dann verschwindet alles zum Kunden |
+| `customer_requests` | Anfragen eines Kunden: Titel, Text, Kategorie, Dringlichkeit, Status, Quelle (von Hand, E-Mail, Webseite), Team. `customer_child_guard()` setzt die Organisation und prüft das Team, `customer_request_events()` schreibt den Verlauf und benachrichtigt die Teamleitung |
+| `customer_events` | Verlauf eines Kunden: Notizen und E-Mail-Zusammenfassungen von Hand, Anfragen und Änderungen per Trigger |
+| `customer_summaries` | letzte Zusammenfassung des Verlaufs mit Verweisen auf die Einträge, schreibt nur der Server |
 | `mood_checks` | Stimmungsbild je Team: Frage, Rhythmus, Dauer, nächster Start, Grund einer Pause. Lesen fürs ganze Team, ändern nur die Teamleitung über `set_mood_check()`. Jedes Stimmungsbild ist eine anonyme Abfrage mit `rounds.is_mood_check`, gestartet von `start_mood_round()` über `create_round()` |
 | `knowledge_items` | Wissensspeicher: Zusammenfassungen, Cluster, Beschlüsse und beantwortete Beiträge aus dem Rückkanal mit Volltext-Index und Vektor, Sichtbarkeit wie das Original ([ADR 013](adr/013-wissensspeicher.md)) |
 
@@ -288,6 +312,7 @@ Größere Änderungen an der Architektur, neueste oben. Kleinere stehen nur im [
 | Datum | Version | Änderung | ADR / PR |
 | --- | --- | --- | --- |
 | 02.12.2026 | – | Statusrunden: Tabellen `status_checks` und `status_reports`, `rounds.is_status_round`, `set_status_check()`, `start_status_round()`, `status_next_run()`, `pg_cron`-Job `run-status-checks`, neuer KI-Schritt Statusbericht, Diagramm „Statusrunde“ | dieser PR |
+| 02.12.2026 | – | Kundenkontakt: Tabellen `customers`, `customer_requests`, `customer_events`, `customer_summaries`, `is_org_staff()`, Trigger für Verlauf und Benachrichtigung, neuer KI-Schritt Kundenzusammenfassung, Diagramm „Kundenkontakt“; Art von Benachrichtigungen und KI-Limit nach Muster | dieser PR |
 | 01.12.2026 | – | Stimmungsbild: Tabelle `mood_checks`, `rounds.is_mood_check`, `set_mood_check()`, `start_mood_round()`, `pg_cron`-Job `run-mood-checks` | dieser PR |
 | 01.12.2026 | – | Anonyme Runden (10b): `rounds.is_anonymous`, `decisions.is_anonymous`, Tabelle `anonymous_answers`, Trigger `anonymize_round()`, `anonymous_round_answers()`, Schwellen in `freeze_round_result()`, `enqueue_analysis()` und `decide_round()`, Diagramme ergänzt | [014](adr/014-formen-anonyme-runden.md), dieser PR |
 | 01.12.2026 | – | E-Mail zusammenfassen: neuer KI-Schritt `lib/ai/email-digest.ts` im Request mit Pseudonymisierung in `lib/email/parse.ts`, Diagramm ergänzt, `ai_usage.kind` um `email` erweitert | dieser PR |

@@ -21,8 +21,8 @@ Die Ideen aus dem Team (Tom, #47) sind hier eingearbeitet: neue Einträge für B
 | [–](#ki-pipeline-für-prozesse-und-anforderungen) | KI-Pipeline erweitern | Prozesse, Use Cases, Probleme und Anforderungen erkennen, Deutung als solche markiert | Danach | offen |
 | [–](#mehrsprachigkeit) | Mehrsprachigkeit | bevorzugte Sprache je Person, Fragen und Zusammenfassungen übersetzt | Danach | offen |
 | [–](#besprechungen) | Besprechungen | Agenda, Aufnahme, Protokoll mit Beschlüssen und Zeitmarken | Danach | offen |
-| [–](#e-mail-zusammenfassung) | E-Mail-Zusammenfassung | Verlauf einfügen, Zusammenfassung und Antwortentwurf | Danach | fertig, Verknüpfung mit Kunde offen |
-| [–](#kundenkontakt) | Kundenkontakt | Kundenkartei mit Verlauf und Zuweisung an Teams | Danach | offen |
+| [–](#e-mail-zusammenfassung) | E-Mail-Zusammenfassung | Verlauf einfügen, Zusammenfassung und Antwortentwurf | Danach | fertig |
+| [–](#kundenkontakt) | Kundenkontakt | Kundenkartei mit Verlauf und Zuweisung an Teams | Danach | fertig |
 | [–](#webseiten-anfragen) | Webseiten-Anfragen | öffentliches Formular, Eingang mit Kategorie und Kurzfassung | Danach | offen |
 | [–](#stimmungsbild) | Stimmungsbild | anonyme Kurzabfrage, Ergebnis ab 5 Antworten | Danach | fertig |
 | [–](#anbindung-an-slack-und-teams) | Anbindung an Slack und Teams | freigegebene Kanäle strukturieren, Wissensfragen im Chat beantworten | Danach, braucht ADR | offen |
@@ -174,19 +174,19 @@ Heute fasst AsyncMeet die Antworten je Frage in einem Schritt zusammen: eine Zus
 - E-Mail-Verlauf einfügen oder als `.eml`-Datei hochladen *(fertig, 01.12.2026)*
 - Zusammenfassung, offene Fragen, Fristen, jeweils mit Verweis auf die Nachricht *(fertig)*
 - Antwortentwurf zum Bearbeiten und Kopieren, auf Wunsch mit Hinweis, was geantwortet werden soll *(fertig)*
-- Mit Kunde oder Team verknüpfen *(offen, kommt mit dem Kundenkontakt)*
+- Mit Kunde verknüpfen: Zusammenfassung im Verlauf des Kunden speichern *(fertig, mit dem Kundenkontakt)*
 
 **Umsetzung:** Seite „E-Mail zusammenfassen“, ein KI-Schritt im Request (`POST /api/email/digest`, `lib/ai/email-digest.ts`, Prompt `prompts/v1/email-digest.ts`) statt Job, weil jemand wartet und es nur ein Aufruf ist. Gespeichert wird nichts. Vor dem Modell ersetzt `lib/email/parse.ts` Namen durch „Person A …“ und entfernt Adressen, Telefonnummern und IBANs, danach kommen die Namen zurück. Kein Postfach-Abruf, eine Weiterleitungsadresse kommt erst mit Resend.
 
 ### Kundenkontakt
 
-- Kundenkartei je Organisation
-- Verlauf mit Anfragen, E-Mails und Besprechungen an einem Ort
-- Anfrage einem Team zuweisen, Status verfolgen
-- Zusammenfassung der Kundenhistorie mit Quellen
-- Kundendaten auf Wunsch vollständig löschen
+- Kundenkartei je Organisation *(fertig)*
+- Verlauf mit Anfragen, E-Mails und Notizen an einem Ort *(fertig; Besprechungen kommen mit dem Feature „Besprechungen“)*
+- Anfrage einem Team zuweisen, Status verfolgen, Teamleitung wird benachrichtigt *(fertig)*
+- Zusammenfassung der Kundenhistorie mit Quellen *(fertig)*
+- Kundendaten auf Wunsch vollständig löschen *(fertig, nur Inhaber der Organisation)*
 
-**Umsetzung:** Tabellen je Organisation mit RLS, Zusammenfassung als Job.
+**Umsetzung:** Tabellen `customers`, `customer_requests`, `customer_events`, `customer_summaries` je Organisation mit RLS (`is_org_staff()`: alle außer Gästen, gleiche Sicht). Anfragen und Änderungen schreibt ein Trigger in den Verlauf. Die Zusammenfassung ist ein KI-Schritt im Request (`POST /api/customers/{id}/summary`, Prompt `customer-summary-v1`) statt Job, weil jemand wartet und es nur ein Aufruf ist, wie bei der E-Mail-Zusammenfassung. Vorher ersetzt `pseudonymize()` die Ansprechperson durch „Person A“ und entfernt E-Mail-Adressen und Telefonnummern.
 
 ### Webseiten-Anfragen
 
