@@ -1,7 +1,6 @@
 import {
   Bell,
   BookOpenCheck,
-  CalendarClock,
   Plug,
   Mail,
   type LucideIcon,
@@ -48,21 +47,6 @@ export const plannedFeatures: PlannedFeature[] = [
       "Keine Inhalte aus Antworten in der E-Mail, nur Titel und Link",
     ],
     stack: "Resend mit eigener Domain, ausgelöst aus der Tabelle notifications; neuer Dienst, daher vorher eine ADR",
-  },
-  {
-    id: "besprechungen",
-    title: "Besprechungen",
-    description: "Interne und externe Termine vor- und nachbereiten, mit Zusammenfassung und Aufgaben.",
-    phase: "later",
-    Icon: CalendarClock,
-    functions: [
-      "Termin mit Agenda, die alle vorher ergänzen können",
-      "Aufnahme im Browser oder als Datei hochladen, danach Transkript",
-      "Zusammenfassung, Beschlüsse und Aufgaben mit Zeitmarke als Quelle",
-      "Protokoll für alle Teilnehmenden in der App",
-      "Externe Gäste per Zugangslink nur für diese Besprechung",
-    ],
-    stack: "Upload direkt in Supabase Storage, Transkription in Abschnitten im Job-Worker (lib/stt), Realtime",
   },
   {
     id: "e-mail",

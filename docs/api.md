@@ -193,6 +193,18 @@ Fehler: `forbidden` (403), `not_found` (404), `has_replies` (409), `invalid_brie
 
 Einschalten startet sofort ein Stimmungsbild, wenn keins offen ist. Jedes ist eine anonyme Abfrage (`rounds.is_mood_check`) mit einer Skalenfrage an alle im Team außer Gästen, die startende Person eingeschlossen. Es gelten die Regeln anonymer Runden. Wöchentlich bleibt es höchstens 6 Tage offen (`invalid_duration`, 400). `pg_cron` startet fällige Stimmungsbilder alle 15 Minuten. Fehlen 5 Personen oder ist die startende Person nicht mehr im Team, pausiert es: `active: false`, `pausedReason: "too_few" | "starter_left" | "failed"`. Den Verlauf liest die Seite direkt aus `rounds` und `round_questions` (RLS: Team). Andere Fehler: `forbidden` (403), `invalid_question` (400).
 
+## Besprechungen
+
+| Methode | Pfad | Body | Antwort | Wer |
+| --- | --- | --- | --- | --- |
+| `POST` | `/api/teams/{teamId}/meetings` | `{ "title": string (1 bis 200), "scheduledAt"?: ISO-Zeit }` | `201 { id }` | alle im Team außer Gästen |
+| `DELETE` | `/api/meetings/{id}` | – | `204` | wer sie angelegt hat, Teamleitung |
+| `POST` | `/api/meetings/{id}/agenda` | `{ "body": string (1 bis 300) }` | `201 { id }` | alle im Team, auch Gäste, nur solange geplant |
+| `DELETE` | `/api/agenda/{itemId}` | – | `204` | wer den Punkt angelegt hat, Teamleitung |
+| `POST` | `/api/meetings/{id}/recording` | `{ "path": string, "mime": string }` | `202 { jobId }` | wer sie angelegt hat, Teamleitung |
+
+Die Aufnahme lädt der Browser direkt in den privaten Bucket `voice` hoch (bis 25 MB), danach startet `recording` einen Transkriptions-Job mit `purpose: meeting`. Status, Transkript und Protokoll liest die Seite direkt aus `meetings` (RLS: Team). Protokollpunkte haben die Form `{ text, segment_ids }`, Aufgaben zusätzlich `owner` und `due`, so wie sie im Gespräch genannt wurden. Fehler: `forbidden` (403), `not_found` (404), `validation_failed` (400).
+
 ## Profil und Sprache
 
 | Methode | Pfad | Body | Antwort | Wer |

@@ -241,6 +241,15 @@ Integrationstests legen eigene Wegwerf-Konten an (`cofuture.test+…`) und lösc
 | SB4 | Verlauf | Durchschnitt und Beteiligung je Stimmungsbild für alle gleich; unter 5 Antworten „verborgen“; Tabelle mit denselben Zahlen | U `mood` · E2E manuell |
 | SB5 | Markierung von Hand ändern | `is_mood_check` bleibt, wie beim Start gesetzt | I `mood-checks` |
 
+## 9m. Besprechungen
+
+| ID | Szenario | Erwartung | Abgedeckt |
+| --- | --- | --- | --- |
+| BE1 | Mitglied legt Besprechung an und ergänzt die Agenda | Alle im Team sehen sie und ergänzen Punkte, auch Gäste. Anlegen dürfen Gäste nicht (403) | I `meetings` · E2E manuell |
+| BE2 | Aufnahme hochladen | Status „wird ausgewertet“, danach Transkript mit Zeitmarken und Protokoll, jeder Punkt mit Zeitmarke, Audio gelöscht | I `meetings` · E2E manuell |
+| BE3 | KI liefert nur Punkte ohne gültige Abschnitts-Id | Punkte fallen weg, ein leeres Protokoll wird nicht gespeichert, der Job versucht es erneut | U `meetings` |
+| BE4 | Person außerhalb des Teams | Besprechung und Agenda nicht sichtbar, kein Agendapunkt möglich | I `meetings` |
+
 ## 9l. Mehrsprachigkeit
 
 | ID | Szenario | Erwartung | Abgedeckt |

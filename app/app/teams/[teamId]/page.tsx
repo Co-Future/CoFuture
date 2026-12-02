@@ -1,4 +1,4 @@
-import { ArrowRight, CalendarClock, CircleCheck, Clock, Gavel, Lock, MessagesSquare, Plus, Smile, Users } from "lucide-react";
+import { ArrowRight, CalendarClock, CircleCheck, Clock, Gavel, Lock, MessagesSquare, Plus, Presentation, Smile, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -168,6 +168,23 @@ async function TeamDetail({ params }: { params: Promise<{ teamId: string }> }) {
               <span className="flex flex-col gap-1">
                 <span className="text-body font-semibold">{statusCheck?.active ? "Eingeschaltet" : "Ausgeschaltet"}</span>
                 <span className="text-body-sm text-ink-muted">Wiederkehrende Kurzrunde mit Statusbericht zu Fortschritt, Blockern und Aufgaben</span>
+              </span>
+              <ArrowRight aria-hidden size={20} strokeWidth={1.75} className="shrink-0" />
+            </Link>
+          </section>
+
+          <section aria-labelledby="meetings-heading">
+            <h2 id="meetings-heading" className="mb-4 flex items-center gap-2 text-h2">
+              <Presentation aria-hidden size={20} strokeWidth={1.75} />
+              Besprechungen
+            </h2>
+            <Link
+              href={`/app/teams/${team.id}/besprechungen`}
+              className="flex items-center justify-between gap-3 rounded-lg border border-line bg-card p-4 shadow-card hover:border-border-strong"
+            >
+              <span className="flex flex-col gap-1">
+                <span className="text-body font-semibold">Tagesordnung, Aufnahme, Protokoll</span>
+                <span className="text-body-sm text-ink-muted">Beschlüsse und Aufgaben mit Zeitmarke als Quelle</span>
               </span>
               <ArrowRight aria-hidden size={20} strokeWidth={1.75} className="shrink-0" />
             </Link>

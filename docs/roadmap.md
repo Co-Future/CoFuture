@@ -20,7 +20,7 @@ Die Ideen aus dem Team (Tom, #47) sind hier eingearbeitet: neue Einträge für B
 | [–](#statusrunden) | Statusrunden | wiederkehrende Kurzrunden mit Zusammenfassung zu Fortschritt und Blockern | Danach | fertig |
 | [–](#ki-pipeline-für-prozesse-und-anforderungen) | KI-Pipeline erweitern | Prozesse, Use Cases, Probleme und Anforderungen erkennen, Deutung als solche markiert | Danach | fertig, Glossar offen |
 | [–](#mehrsprachigkeit) | Mehrsprachigkeit | bevorzugte Sprache je Person, Fragen und Zusammenfassungen übersetzt | Danach | fertig, Oberfläche bleibt Deutsch |
-| [–](#besprechungen) | Besprechungen | Agenda, Aufnahme, Protokoll mit Beschlüssen und Zeitmarken | Danach | offen |
+| [–](#besprechungen) | Besprechungen | Agenda, Aufnahme, Protokoll mit Beschlüssen und Zeitmarken | Danach | umgesetzt, externe Gäste offen |
 | [–](#e-mail-zusammenfassung) | E-Mail-Zusammenfassung | Verlauf einfügen, Zusammenfassung und Antwortentwurf | Danach | fertig |
 | [–](#kundenkontakt) | Kundenkontakt | Kundenkartei mit Verlauf und Zuweisung an Teams | Danach | fertig |
 | [–](#webseiten-anfragen) | Webseiten-Anfragen | öffentliches Formular, Eingang mit Kategorie und Kurzfassung | Danach | fertig |
@@ -171,13 +171,14 @@ Heute fasst AsyncMeet die Antworten je Frage in einem Schritt zusammen: eine Zus
 
 ### Besprechungen
 
-- Termin mit Agenda, die alle vorher ergänzen können
-- Aufnahme im Browser oder als Datei hochladen, danach Transkript
-- Zusammenfassung, Beschlüsse und Aufgaben mit Zeitmarke als Quelle
-- Protokoll für alle Teilnehmenden in der App
-- Externe Gäste per Zugangslink nur für diese Besprechung
+- Termin mit Agenda, die alle vorher ergänzen können *(fertig, 02.12.2026)*
+- Aufnahme im Browser oder als Datei hochladen, danach Transkript mit Zeitmarken *(fertig, bis 25 MB, etwa 90 Minuten)*
+- Zusammenfassung, Beschlüsse, Aufgaben und offene Fragen mit Zeitmarke als Quelle *(fertig)*
+- Protokoll für alle im Team in der App *(fertig)*
+- Externe Gäste per Zugangslink nur für diese Besprechung *(offen)*
+- Besprechung im Kundenverlauf *(offen, nach Kundenkontakt)*
 
-**Umsetzung:** Upload direkt in Supabase Storage, Transkription in Abschnitten im Job-Worker, Realtime.
+**Umsetzung:** Tabellen `meetings` und `meeting_agenda_items`, Upload direkt in Supabase Storage, Transkriptions-Job mit `purpose: meeting` (`lib/stt/meeting.ts` mit Zeitmarken, Abschnitte von etwa 30 Sekunden), Protokoll über `lib/ai/meeting-protocol.ts`, nur Punkte mit gültiger Abschnitts-Id. Die Seite lädt neu, sobald das Protokoll fertig ist.
 
 ### E-Mail-Zusammenfassung
 
