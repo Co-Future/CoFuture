@@ -1,5 +1,6 @@
 import { CircleHelp, MessageSquareQuote, Split, User, Users } from "lucide-react";
 import Link from "next/link";
+import { T } from "@/components/i18n/translation";
 import { PersonChip } from "@/components/rounds/exchange-ui";
 import { weightLabel, weightOf } from "@/lib/exchange/weights";
 
@@ -35,7 +36,9 @@ export function QuestionSummary({ overview, points, openQuestions, names, answer
       {overview ? (
         <div className="rounded-lg bg-success-soft p-4">
           <p className="mb-1 text-label text-success-ink">Zusammenfassung</p>
-          <p className="text-body-lg text-ink">{overview.text}</p>
+          <p className="text-body-lg text-ink">
+            <T text={overview.text} />
+          </p>
           <p className="mt-2 text-body-sm text-ink-muted">
             Aus {weightOf(overview.source_ids, answerIds).count} von {answered} {answered === 1 ? "Antwort" : "Antworten"}
           </p>
@@ -56,8 +59,12 @@ export function QuestionSummary({ overview, points, openQuestions, names, answer
                   </span>
                   <span className="text-body-sm text-ink-muted">{weightLabel(weight)}</span>
                 </div>
-                <p className="font-display text-body font-semibold text-ink">{p.title}</p>
-                <p className="text-body text-ink">{p.summary}</p>
+                <p className="font-display text-body font-semibold text-ink">
+                  <T text={p.title} />
+                </p>
+                <p className="text-body text-ink">
+                  <T text={p.summary} />
+                </p>
                 <div className="h-2 overflow-hidden rounded-full bg-sunken" aria-hidden>
                   <div className="h-full rounded-full bg-primary" style={{ width: `${weight.percent}%` }} />
                 </div>
@@ -81,7 +88,7 @@ export function QuestionSummary({ overview, points, openQuestions, names, answer
           <ul className="flex list-disc flex-col gap-1 pl-5 text-body">
             {openQuestions.map((q, i) => (
               <li key={i}>
-                {q.question} <span className="text-body-sm text-ink-muted">({who(q.source_ids).join(", ")})</span>
+                <T text={q.question} /> <span className="text-body-sm text-ink-muted">({who(q.source_ids).join(", ")})</span>
                 {q.href ? (
                   <Link href={q.href} className="ml-1 inline-flex min-h-11 items-center text-body-sm text-primary underline">
                     Im nächsten Schritt klären

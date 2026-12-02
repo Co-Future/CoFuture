@@ -205,6 +205,15 @@ Einschalten startet sofort ein Stimmungsbild, wenn keins offen ist. Jedes ist ei
 
 Die Slack-Route prüft `X-Slack-Signature` mit `SLACK_SIGNING_SECRET` und lehnt Anfragen älter als 5 Minuten ab (`invalid_signature`, 401). Ohne Secret: `not_configured` (503). Nachrichten aus nicht freigegebenen oder pausierten Kanälen, von Bots und Bearbeitungen bestätigt sie mit 200, ohne etwas zu speichern. Kanäle, Nachrichten und Vorschläge liest die Seite direkt aus `chat_channels`, `chat_messages` und `chat_findings` (RLS: Team). Andere Fehler: `forbidden` (403), `channel_taken` (409, Kanal gehört schon einem anderen Team), `structuring_failed` (503), `not_found` (404). Einrichtung der Slack-App: [ADR 015](adr/015-anbindung-slack.md#folgen).
 
+## Profil und Sprache
+
+| Methode | Pfad | Body | Antwort | Wer |
+| --- | --- | --- | --- | --- |
+| `PATCH` | `/api/profile` | `{ displayName (1–80), language: "de" \| "en" \| "tr" \| "pl" \| "uk" \| "ru" \| "ar" \| "es" \| "fr" \| "it" }` | `200 { displayName, language }` | eigenes Profil |
+| `POST` | `/api/translate` | `{ texts: string[] (1–40, zusammen höchstens 12.000 Zeichen) }` | `200 { language, translations: (string \| null)[] }` | angemeldet, zählt gegen das KI-Limit (`translate`, 20 je Minute) |
+
+`/api/translate` übersetzt in die eigene Sprache aus dem Profil, bei Deutsch geht nichts ans Modell. Die Seite schickt nur Texte, die sie der Person schon zeigt. Der Zwischenspeicher ist nach Text geschlüsselt, niemand bekommt Text, den er nicht selbst geschickt hat. Fehler: `ai_unavailable` (503, Original bleibt), `rate_limited` (429).
+
 ## Abläufe und Anforderungen
 
 | Methode | Pfad | Body | Antwort | Wer |

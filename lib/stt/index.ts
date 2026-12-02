@@ -17,7 +17,7 @@ export class SttError extends Error {
 type Provider = {
   name: Transcript["provider"];
   model: string;
-  run: (audio: Blob, mime: string, hint?: string, signal?: AbortSignal) => Promise<string>;
+  run: (audio: Blob, mime: string, hint?: string, signal?: AbortSignal, language?: string) => Promise<string>;
 };
 
 /** Per provider; 10 minutes of audio take Groq a few seconds. After this the fallback takes over. */
@@ -45,12 +45,12 @@ function groq(apiKey: string): Provider {
   return {
     name: "groq",
     model: GROQ_MODEL,
-    async run(audio, mime, hint, signal) {
+    async run(audio, mime, hint, signal, language = "de") {
       const ext = mime.split("/")[1]?.split(";")[0] ?? "webm";
       const form = new FormData();
       form.append("file", audio, `answer.${ext}`);
       form.append("model", GROQ_MODEL);
-      form.append("language", "de");
+      form.append("language", language);
       form.append("response_format", "json");
       if (hint) form.append("prompt", hint);
       const res = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
@@ -69,7 +69,7 @@ function gemini(apiKey: string): Provider {
   return {
     name: "gemini",
     model: GEMINI_MODEL,
-    async run(audio, mime, hint, signal) {
+    async run(audio, mime, hint, signal, language = "de") {
       const data = Buffer.from(await audio.arrayBuffer()).toString("base64");
       const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`, {
         method: "POST",
@@ -82,7 +82,9 @@ function gemini(apiKey: string): Provider {
                 { inline_data: { mime_type: mime.split(";")[0], data } },
                 {
                   text:
-                    "Transkribiere diese deutsche Sprachaufnahme wörtlich. Gib nur den Text aus." +
+                    (language === "de"
+                      ? "Transkribiere diese deutsche Sprachaufnahme wörtlich. Gib nur den Text aus."
+                      : `Transkribiere diese Sprachaufnahme wörtlich in der gesprochenen Sprache (erwartet: ${language}). Übersetze nicht. Gib nur den Text aus.`) +
                     (hint ? ` Die Aufnahme antwortet auf diese Frage, schreib Fachbegriffe so wie dort: ${hint}` : ""),
                 },
               ],
@@ -113,13 +115,15 @@ export async function transcribe(
   mime: string,
   providers = configuredProviders(),
   hint?: string,
+  /** ISO 639-1 code of the speaker's preferred language (profiles.language). */
+  language = "de",
 ): Promise<Transcript> {
   if (providers.length === 0) throw new SttError("No speech-to-text provider configured.", false);
   let lastError: unknown;
   for (const provider of providers) {
     const start = performance.now();
     try {
-      const text = (await provider.run(audio, mime, hint, AbortSignal.timeout(STT_TIMEOUT_MS))).trim();
+      const text = (await provider.run(audio, mime, hint, AbortSignal.timeout(STT_TIMEOUT_MS), language)).trim();
       return { text, provider: provider.name, model: provider.model, ms: Math.round(performance.now() - start) };
     } catch (error) {
       lastError = error;

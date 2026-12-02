@@ -252,6 +252,15 @@ Integrationstests legen eigene Wegwerf-Konten an (`cofuture.test+…`) und lösc
 | SL5 | Vorschlag bestätigen | Mitglieder bestätigen oder verwerfen, Gäste lesen nur (403) | I `slack` |
 | SL6 | Kanal pausieren, Person außerhalb des Teams | Pausiert speichert nichts; Außenstehende sehen keine Kanäle, Nachrichten oder Vorschläge | I `slack` |
 
+## 9l. Mehrsprachigkeit
+
+| ID | Szenario | Erwartung | Abgedeckt |
+| --- | --- | --- | --- |
+| MS1 | Sprache im Profil wählen | Nur eigene Sprache änderbar, unbekannte Sprache abgelehnt | U `languages` · I `languages` |
+| MS2 | Rundenseite in anderer Sprache | Original bleibt, Übersetzung darunter und markiert; bei Deutsch kein Aufruf ans Modell | U `languages` · E2E manuell |
+| MS3 | Zwischenspeicher | Für den Browser zu | I `languages` |
+| MS4 | Eingesprochene Antwort | Spracherkennung mit der Sprache der Person | U `languages` |
+
 ## 9k. Abläufe und Anforderungen
 
 | ID | Szenario | Erwartung | Abgedeckt |
