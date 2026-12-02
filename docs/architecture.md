@@ -185,6 +185,16 @@ flowchart LR
   F --> B
 ```
 
+### Mehrsprachigkeit
+
+```mermaid
+flowchart LR
+  P["Rundenseite<br/>TranslationProvider, T"] --> A["POST /api/translate<br/>Texte der Seite"]
+  A --> L["profiles.language"]
+  A --> C["text_translations<br/>Hash + Sprache"]
+  C -- fehlt --> M["lib/ai/translate.ts<br/>translate-v1"]
+  M --> C
+  C --> P
 ### Abläufe und Anforderungen
 
 ```mermaid
@@ -270,6 +280,7 @@ erDiagram
 | `rounds` | eine Runde mit Form (Frage, Austausch, Abfrage, Abstimmung), optionaler Frist und Status, Regeln und Ergebnis einer Abstimmung, Zahl der Gefragten und Teilnehmenden, `parent_round_id` für Folgerunden |
 | `round_questions`, `round_question_targets` | Fragen einer Runde mit Antwortart, Auswahl und gezählten Antworten, und an wen sie gehen |
 | `round_question_asked` | wer beim Start gefragt wurde. Spätere Änderungen im Team ändern nichts daran |
+| `text_translations` | Übersetzungen nach SHA-256 des Originals und Sprache, nur Server, nach 90 Tagen gelöscht (`purge-translations`). `profiles.language` hält die bevorzugte Sprache |
 | `round_findings` | Abläufe, Anwendungsfälle, Probleme und Anforderungen je Frage: Art, Titel, wörtlich oder abgeleitet, geprüftes Zitat, Details, Schwere, Quellen. Lesen nur mit Zugriff auf die Frage (`can_see_question()`), schreiben nur der Server. Ein mit `rounds.analysis_mode` |
 | `responses`, `response_answers` | eine Antwort je Person (Pseudonym A01 …) und ihre Teile je Frage. In anonymen Runden nur, solange die Runde offen ist |
 | `anonymous_answers` | Antworten anonymer Runden nach dem Schließen: ohne Autor und Zeitpunkt, Kennung `A01` … zufällig je Frage. Keine Policy, Lesen nur über `anonymous_round_answers()` mit den 5er-Schwellen |
@@ -345,6 +356,7 @@ Größere Änderungen an der Architektur, neueste oben. Kleinere stehen nur im [
 | 02.12.2026 | – | Statusrunden: Tabellen `status_checks` und `status_reports`, `rounds.is_status_round`, `set_status_check()`, `start_status_round()`, `status_next_run()`, `pg_cron`-Job `run-status-checks`, neuer KI-Schritt Statusbericht, Diagramm „Statusrunde“ | dieser PR |
 | 02.12.2026 | – | Kundenkontakt: Tabellen `customers`, `customer_requests`, `customer_events`, `customer_summaries`, `is_org_staff()`, Trigger für Verlauf und Benachrichtigung, neuer KI-Schritt Kundenzusammenfassung, Diagramm „Kundenkontakt“; Art von Benachrichtigungen und KI-Limit nach Muster | dieser PR |
 | 02.12.2026 | – | KI-Pipeline erweitern: Tabelle `round_findings`, `rounds.analysis_mode`, `set_round_analysis_mode()`, neuer KI-Schritt `findings-v1`, Diagramm „Abläufe und Anforderungen“ | dieser PR |
+| 02.12.2026 | – | Mehrsprachigkeit: `profiles.language`, Tabelle `text_translations`, neuer KI-Schritt Übersetzung, Spracherkennung je Person, Diagramm „Mehrsprachigkeit“ | dieser PR |
 | 02.12.2026 | – | Besprechungen: Tabellen `meetings` und `meeting_agenda_items`, `queue_meeting_recording()`, Transkriptions-Job mit `purpose: meeting`, neuer KI-Schritt `lib/ai/meeting-protocol.ts` | dieser PR |
 | 01.12.2026 | – | Stimmungsbild: Tabelle `mood_checks`, `rounds.is_mood_check`, `set_mood_check()`, `start_mood_round()`, `pg_cron`-Job `run-mood-checks` | dieser PR |
 | 01.12.2026 | – | Anonyme Runden (10b): `rounds.is_anonymous`, `decisions.is_anonymous`, Tabelle `anonymous_answers`, Trigger `anonymize_round()`, `anonymous_round_answers()`, Schwellen in `freeze_round_result()`, `enqueue_analysis()` und `decide_round()`, Diagramme ergänzt | [014](adr/014-formen-anonyme-runden.md), dieser PR |

@@ -205,6 +205,15 @@ Einschalten startet sofort ein Stimmungsbild, wenn keins offen ist. Jedes ist ei
 
 Die Aufnahme lädt der Browser direkt in den privaten Bucket `voice` hoch (bis 25 MB), danach startet `recording` einen Transkriptions-Job mit `purpose: meeting`. Status, Transkript und Protokoll liest die Seite direkt aus `meetings` (RLS: Team). Protokollpunkte haben die Form `{ text, segment_ids }`, Aufgaben zusätzlich `owner` und `due`, so wie sie im Gespräch genannt wurden. Fehler: `forbidden` (403), `not_found` (404), `validation_failed` (400).
 
+## Profil und Sprache
+
+| Methode | Pfad | Body | Antwort | Wer |
+| --- | --- | --- | --- | --- |
+| `PATCH` | `/api/profile` | `{ displayName (1–80), language: "de" \| "en" \| "tr" \| "pl" \| "uk" \| "ru" \| "ar" \| "es" \| "fr" \| "it" }` | `200 { displayName, language }` | eigenes Profil |
+| `POST` | `/api/translate` | `{ texts: string[] (1–40, zusammen höchstens 12.000 Zeichen) }` | `200 { language, translations: (string \| null)[] }` | angemeldet, zählt gegen das KI-Limit (`translate`, 20 je Minute) |
+
+`/api/translate` übersetzt in die eigene Sprache aus dem Profil, bei Deutsch geht nichts ans Modell. Die Seite schickt nur Texte, die sie der Person schon zeigt. Der Zwischenspeicher ist nach Text geschlüsselt, niemand bekommt Text, den er nicht selbst geschickt hat. Fehler: `ai_unavailable` (503, Original bleibt), `rate_limited` (429).
+
 ## Abläufe und Anforderungen
 
 | Methode | Pfad | Body | Antwort | Wer |

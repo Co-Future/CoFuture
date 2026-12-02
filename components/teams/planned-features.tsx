@@ -1,7 +1,6 @@
 import {
   Bell,
   BookOpenCheck,
-  Languages,
   Plug,
   Mail,
   type LucideIcon,
@@ -48,20 +47,6 @@ export const plannedFeatures: PlannedFeature[] = [
       "Keine Inhalte aus Antworten in der E-Mail, nur Titel und Link",
     ],
     stack: "Resend mit eigener Domain, ausgelöst aus der Tabelle notifications; neuer Dienst, daher vorher eine ADR",
-  },
-  {
-    id: "mehrsprachigkeit",
-    title: "Mehrsprachigkeit",
-    description: "Jede Person liest Fragen und Zusammenfassungen in ihrer Sprache.",
-    phase: "later",
-    Icon: Languages,
-    functions: [
-      "Bevorzugte Sprache im Profil wählen",
-      "Fragen, Zusammenfassungen und Beschlüsse in dieser Sprache",
-      "Antworten werden in jeder Sprache verstanden",
-      "Original bleibt als Quelle sichtbar, Übersetzung ist markiert",
-    ],
-    stack: "Spalte im Profil, Übersetzung als Job über lib/ai. Die Transkription ist heute fest auf Deutsch eingestellt",
   },
   {
     id: "e-mail",

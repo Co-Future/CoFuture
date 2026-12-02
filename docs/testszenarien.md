@@ -250,6 +250,15 @@ Integrationstests legen eigene Wegwerf-Konten an (`cofuture.test+…`) und lösc
 | BE3 | KI liefert nur Punkte ohne gültige Abschnitts-Id | Punkte fallen weg, ein leeres Protokoll wird nicht gespeichert, der Job versucht es erneut | U `meetings` |
 | BE4 | Person außerhalb des Teams | Besprechung und Agenda nicht sichtbar, kein Agendapunkt möglich | I `meetings` |
 
+## 9l. Mehrsprachigkeit
+
+| ID | Szenario | Erwartung | Abgedeckt |
+| --- | --- | --- | --- |
+| MS1 | Sprache im Profil wählen | Nur eigene Sprache änderbar, unbekannte Sprache abgelehnt | U `languages` · I `languages` |
+| MS2 | Rundenseite in anderer Sprache | Original bleibt, Übersetzung darunter und markiert; bei Deutsch kein Aufruf ans Modell | U `languages` · E2E manuell |
+| MS3 | Zwischenspeicher | Für den Browser zu | I `languages` |
+| MS4 | Eingesprochene Antwort | Spracherkennung mit der Sprache der Person | U `languages` |
+
 ## 9k. Abläufe und Anforderungen
 
 | ID | Szenario | Erwartung | Abgedeckt |
