@@ -205,6 +205,28 @@ Einschalten startet sofort ein Stimmungsbild, wenn keins offen ist. Jedes ist ei
 
 Die Aufnahme lädt der Browser direkt in den privaten Bucket `voice` hoch (bis 25 MB), danach startet `recording` einen Transkriptions-Job mit `purpose: meeting`. Status, Transkript und Protokoll liest die Seite direkt aus `meetings` (RLS: Team). Protokollpunkte haben die Form `{ text, segment_ids }`, Aufgaben zusätzlich `owner` und `due`, so wie sie im Gespräch genannt wurden. Fehler: `forbidden` (403), `not_found` (404), `validation_failed` (400).
 
+## Statusrunde
+
+| Methode | Pfad | Body | Antwort | Wer |
+| --- | --- | --- | --- | --- |
+| `PUT` | `/api/teams/{teamId}/status-check` | `{ "questions": string[] (1–5, je 3–300), "weekday": 1–7 (1 = Montag), "time": "HH:MM", "durationHours": 1–72, "active": boolean, "startNow"?: boolean }` | `200 { active, nextRunAt, pausedReason }` | nur die Teamleitung |
+
+Uhrzeit in Berliner Zeit. `pg_cron` startet fällige Statusrunden alle 15 Minuten als Austausch mit Namen an alle im Team außer Gästen, die startende Person eingeschlossen. Solange eine offen ist, startet keine neue. `startNow` startet sofort eine, der Rhythmus bleibt. Nach dem Schließen schreibt der Analyse-Job den Statusbericht in `status_reports` (Lesen per RLS für alle, die die Runde sehen). Fehler: `forbidden` (403), `invalid_questions` (400), `invalid_schedule` (400), Pause mit `pausedReason: "too_few" | "starter_left" | "failed"`.
+
+## Kundenkontakt
+
+| Methode | Pfad | Body | Antwort | Wer |
+| --- | --- | --- | --- | --- |
+| `POST` | `/api/customers` | `{ name, contactName?, email?, phone?, notes? }` | `201 { id }` | alle in der gewählten Organisation außer Gästen |
+| `PATCH` | `/api/customers/{id}` | wie `POST` | `200 { id }` | alle außer Gästen |
+| `DELETE` | `/api/customers/{id}` | – | `204` | nur Inhaber der Organisation, löscht Anfragen, Verlauf und Zusammenfassung mit |
+| `POST` | `/api/customers/{id}/events` | `{ kind: "note" \| "email", title, body? }` | `201 { id }` | alle außer Gästen |
+| `POST` | `/api/customers/{id}/requests` | `{ title, body?, category?, urgency?: "low" \| "normal" \| "high", teamId? }` | `201 { id }` | alle außer Gästen |
+| `PATCH` | `/api/requests/{id}` | `{ status?: "new" \| "in_progress" \| "waiting" \| "done", teamId?: uuid \| null }` | `200 { id, status, teamId }` | alle außer Gästen |
+| `POST` | `/api/customers/{id}/summary` | – | `200 { points, openItems, createdAt }` | alle außer Gästen, zählt gegen das KI-Limit (`customer`, 5 je Minute) |
+
+Gelesen wird direkt über Supabase mit RLS (`is_org_staff()`). Anfragen und Änderungen an Status oder Team schreibt die Datenbank in den Verlauf, beim Zuweisen bekommt die Teamleitung eine Benachrichtigung (`customer_request`). Fehler: `forbidden` (403), `not_found` (404), `invalid_team` (400, Team aus anderer Organisation), `no_history` (400), `ai_unavailable` (503), `rate_limited` (429).
+
 ## Limit für KI-Aufrufe
 
 Aufrufe, auf die jemand wartet, haben ein Limit je Person und Minute (`lib/ai/budget.ts`): Übersicht und Nachfragen im Wissen 10, Bündeln im Rückkanal 3, Beschlussvorschläge 5, E-Mail zusammenfassen 5. Gezählt werden nur echte Modellaufrufe, gespeicherte Antworten nicht. Ist das Limit erreicht, antwortet die API mit `429 rate_limited` und `Retry-After: 60`. Die Seite „Wissen“ zeigt dann statt der Übersicht einen Hinweis, die Ergebnisse bleiben vollständig.
