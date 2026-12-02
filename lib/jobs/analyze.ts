@@ -1,4 +1,5 @@
 import { buildPerspectiveMap } from "@/lib/ai/perspective-map";
+import { writeFindings } from "@/lib/jobs/findings";
 import { LlmError } from "@/lib/ai/llm";
 import { createAdminClient } from "@/lib/db/admin";
 import { runEmbedJobs } from "@/lib/jobs/embed";
@@ -34,7 +35,7 @@ async function processJob(admin: ReturnType<typeof createAdminClient>, jobId: st
     return false;
   };
 
-  const { data: round } = await admin.from("rounds").select("question, context, is_anonymous").eq("id", roundId).single();
+  const { data: round } = await admin.from("rounds").select("question, context, is_anonymous, analysis_mode").eq("id", roundId).single();
   // Data minimisation: pseudonyms and texts only. No names, no emails, no user ids.
   const { data: questions } = await admin
     .from("round_questions")
@@ -105,6 +106,14 @@ async function processJob(admin: ReturnType<typeof createAdminClient>, jobId: st
         locked_at: null,
       })
       .eq("id", jobId);
+    // Extended analysis (opt-in): processes, use cases, problems, requirements. Never fails the map itself.
+    if (round.analysis_mode === "requirements") {
+      await writeFindings(
+        admin,
+        roundId,
+        inputs.map((i) => ({ questionId: i.question.id, input: { question: i.question.body, responses: i.responses } })),
+      ).catch((e) => console.error("findings failed", { roundId, error: String(e) }));
+    }
     // The database put summaries and clusters into the knowledge store; add their embeddings now.
     await runEmbedJobs().catch((e) => console.error("embed after analysis", e));
     return true;

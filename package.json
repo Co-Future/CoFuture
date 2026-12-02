@@ -14,6 +14,7 @@
     "sim:setup": "vitest run --config vitest.simulation.config.mts setup",
     "sim:live": "vitest run --config vitest.simulation.config.mts live",
     "sim:reset": "vitest run --config vitest.simulation.config.mts reset",
+    "sim:findings": "vitest run --config vitest.simulation.config.mts findings",
     "db:push": "supabase db push --remote=zdvxffleftcnomgexshy",
     "db:types": "supabase gen types typescript --remote=zdvxffleftcnomgexshy --schema public > lib/db/types.ts"
   },

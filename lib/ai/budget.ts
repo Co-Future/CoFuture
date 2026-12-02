@@ -4,10 +4,10 @@ import { createAdminClient } from "@/lib/db/admin";
 // Limit and cache for AI calls someone waits for. Server only: uses the secret key, because the
 // tables are closed to the browser (migration 20261201120000_ai_budget.sql).
 
-export type AiKind = "knowledge" | "bundle" | "proposal" | "email";
+export type AiKind = "knowledge" | "bundle" | "proposal" | "email" | "findings";
 
 /** Model calls per person and minute. Generous for normal use, tight enough that one person cannot use up a free tier. */
-export const AI_LIMITS: Record<AiKind, number> = { knowledge: 10, bundle: 3, proposal: 5, email: 5 };
+export const AI_LIMITS: Record<AiKind, number> = { knowledge: 10, bundle: 3, proposal: 5, email: 5, findings: 3 };
 const WINDOW_MS = 60_000;
 
 export class AiRateLimitError extends Error {

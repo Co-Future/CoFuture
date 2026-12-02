@@ -138,7 +138,7 @@ stateDiagram-v2
 | Job-Typ | Code | Was passiert |
 | --- | --- | --- |
 | `transcribe` | `lib/jobs/transcribe.ts`, danach `lib/jobs/structure.ts` | Audio → Text (`lib/stt`), dann Fragen herausziehen (Team-Job), Antwort den Fragen zuordnen (`lib/ai/exchange.ts`) oder einen eingesprochenen Beschluss in Beschluss und Begründung teilen (`purpose: decision`, `lib/ai/decision.ts`), Audio löschen |
-| `analyze` | `lib/jobs/analyze.ts` | Perspektivenkarte je Frage (`lib/ai/perspective-map.ts`), Quellenprüfung mit `finalizeMap()` |
+| `analyze` | `lib/jobs/analyze.ts` | Perspektivenkarte je Frage (`lib/ai/perspective-map.ts`), Quellenprüfung mit `finalizeMap()`. Bei `analysis_mode = requirements` danach Abläufe, Anwendungsfälle, Probleme und Anforderungen je Frage (`lib/jobs/findings.ts`, `lib/ai/findings.ts`, Prüfung mit `finalizeFindings()`) |
 | Embeddings (kein Eintrag in `analysis_jobs`) | `lib/jobs/embed.ts` | Trigger legen Einträge in `knowledge_items` an, der Job holt über `claim_knowledge_items()` alle ohne Vektor und berechnet sie (`lib/ai/embed.ts`). Start nach Analyse und Beschluss, Sicherheitsnetz `/api/worker`. Einträge mit anderem `embedding_model`-Kennzeichen (`EMBEDDING_MARKER`) rechnet der Job von selbst neu |
 
 ### E-Mail zusammenfassen
@@ -154,6 +154,15 @@ flowchart LR
   Q --> L["lib/ai/email-digest.ts<br/>Gemini, Reserve Groq"]
   L --> F["finalizeDigest: nur Punkte mit Nachrichten-Id,<br/>restoreNames"]
   F --> B
+```
+
+### Abläufe und Anforderungen
+
+```mermaid
+flowchart LR
+  A["Antworten je Frage<br/>Pseudonyme A01 …"] --> M["lib/ai/findings.ts<br/>Prompt findings-v1"]
+  M --> F["finalizeFindings():<br/>Quellen prüfen, Zitat suchen,<br/>wörtlich → abgeleitet, unvollständige Prozesse raus"]
+  F --> T["round_findings<br/>RLS je Frage"]
 ```
 
 **Zeitlimits je Anbieter:** Transkription 90 s, Fragen und Antworten zuordnen 15 s, Perspektivenkarte 45 s, E-Mail zusammenfassen 15 s. Danach übernimmt die Reserve. Ein überlasteter Anbieter (429, 5xx, keine Antwort) wird zwei Minuten übersprungen.
@@ -179,6 +188,7 @@ erDiagram
   rounds ||--o{ responses : hat
   responses ||--o{ response_answers : "je Frage"
   round_questions ||--o{ response_answers : beantwortet
+  round_questions ||--o{ round_findings : "Abläufe, Anforderungen"
   round_questions ||--o{ anonymous_answers : "anonym, nach dem Schließen"
   rounds ||--o{ round_clarifications : Rückfragen
   rounds ||--o{ analysis_jobs : Aufträge
@@ -211,6 +221,7 @@ erDiagram
 | `rounds` | eine Runde mit Form (Frage, Austausch, Abfrage, Abstimmung), optionaler Frist und Status, Regeln und Ergebnis einer Abstimmung, Zahl der Gefragten und Teilnehmenden, `parent_round_id` für Folgerunden |
 | `round_questions`, `round_question_targets` | Fragen einer Runde mit Antwortart, Auswahl und gezählten Antworten, und an wen sie gehen |
 | `round_question_asked` | wer beim Start gefragt wurde. Spätere Änderungen im Team ändern nichts daran |
+| `round_findings` | Abläufe, Anwendungsfälle, Probleme und Anforderungen je Frage: Art, Titel, wörtlich oder abgeleitet, geprüftes Zitat, Details, Schwere, Quellen. Lesen nur mit Zugriff auf die Frage (`can_see_question()`), schreiben nur der Server. Ein mit `rounds.analysis_mode` |
 | `responses`, `response_answers` | eine Antwort je Person (Pseudonym A01 …) und ihre Teile je Frage. In anonymen Runden nur, solange die Runde offen ist |
 | `anonymous_answers` | Antworten anonymer Runden nach dem Schließen: ohne Autor und Zeitpunkt, Kennung `A01` … zufällig je Frage. Keine Policy, Lesen nur über `anonymous_round_answers()` mit den 5er-Schwellen |
 | `round_clarifications` | Rückfragen an die Leitung, sichtbar nur für Beteiligte |
@@ -271,6 +282,7 @@ Größere Änderungen an der Architektur, neueste oben. Kleinere stehen nur im [
 
 | Datum | Version | Änderung | ADR / PR |
 | --- | --- | --- | --- |
+| 02.12.2026 | – | KI-Pipeline erweitern: Tabelle `round_findings`, `rounds.analysis_mode`, `set_round_analysis_mode()`, neuer KI-Schritt `findings-v1`, Diagramm „Abläufe und Anforderungen“ | dieser PR |
 | 01.12.2026 | – | Stimmungsbild: Tabelle `mood_checks`, `rounds.is_mood_check`, `set_mood_check()`, `start_mood_round()`, `pg_cron`-Job `run-mood-checks` | dieser PR |
 | 01.12.2026 | – | Anonyme Runden (10b): `rounds.is_anonymous`, `decisions.is_anonymous`, Tabelle `anonymous_answers`, Trigger `anonymize_round()`, `anonymous_round_answers()`, Schwellen in `freeze_round_result()`, `enqueue_analysis()` und `decide_round()`, Diagramme ergänzt | [014](adr/014-formen-anonyme-runden.md), dieser PR |
 | 01.12.2026 | – | E-Mail zusammenfassen: neuer KI-Schritt `lib/ai/email-digest.ts` im Request mit Pseudonymisierung in `lib/email/parse.ts`, Diagramm ergänzt, `ai_usage.kind` um `email` erweitert | dieser PR |

@@ -45,6 +45,7 @@ export function ExchangeForm({ teamId, people, currentUserId, parentRoundId, def
   const [openTargets, setOpenTargets] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [anonymousChoice, setAnonymousChoice] = useState(false);
+  const [requirements, setRequirements] = useState(false);
   const [pending, setPending] = useState(false);
 
   // The recorder reads the latest questions and mode when the recording is sent.
@@ -105,6 +106,7 @@ export function ExchangeForm({ teamId, people, currentUserId, parentRoundId, def
       deadline: local ? new Date(local).toISOString() : undefined,
       parentRoundId,
       anonymous,
+      analysisMode: requirements && !anonymous ? "requirements" : "standard",
     });
     if (!parsed.success) {
       setFormError(parsed.error.issues[0]?.message ?? "Prüf deine Eingaben.");
@@ -122,6 +124,7 @@ export function ExchangeForm({ teamId, people, currentUserId, parentRoundId, def
     setQuestions([]);
     setNote(null);
     setAnonymousChoice(false);
+    setRequirements(false);
     setStep("collect");
     setPending(false);
     router.push(`/app/runden/${result.data.id}`);
@@ -355,6 +358,25 @@ export function ExchangeForm({ teamId, people, currentUserId, parentRoundId, def
                 sameAudience={sameAudience}
                 form="exchange"
               />
+            </Card>
+
+            <Card>
+              <label className="flex cursor-pointer items-start gap-3 text-body">
+                <input
+                  type="checkbox"
+                  checked={requirements && !anonymous}
+                  disabled={anonymous}
+                  onChange={(e) => setRequirements(e.target.checked)}
+                  className="mt-1 size-5 shrink-0 accent-primary"
+                />
+                <span>
+                  Auch Abläufe, Probleme und Anforderungen herausarbeiten
+                  <span className="block text-body-sm text-ink-muted">
+                    Für Prozessaufnahmen und Ideensammlungen. AsyncMeet markiert, was wörtlich gesagt und was abgeleitet ist.
+                    {anonymous ? " Nur bei einem Austausch mit Namen." : ""}
+                  </span>
+                </span>
+              </label>
             </Card>
 
             <Card className="flex flex-col gap-2">

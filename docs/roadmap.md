@@ -18,7 +18,7 @@ Die Ideen aus dem Team (Tom, #47) sind hier eingearbeitet: neue Einträge für B
 | [10](#10-formen-anonyme-runden-und-nachvollziehbare-beschlüsse) | Formen und anonyme Runden | Frage, Austausch, Abfrage und Abstimmung, mit Namen oder anonym, Beschlüsse mit ihrem Weg | Danach | 10a und 10b umgesetzt, **10c (Pflicht)** offen, Prüfung der Zugriffsrechte zurückgestellt |
 | [–](#benachrichtigungen) | Benachrichtigungen | Hinweise zu neuen Austauschen, Fristen und Beschlüssen in der App und per E-Mail | Danach | in der App fertig, E-Mail offen |
 | [–](#statusrunden) | Statusrunden | wiederkehrende Kurzrunden mit Zusammenfassung zu Fortschritt und Blockern | Danach | offen |
-| [–](#ki-pipeline-für-prozesse-und-anforderungen) | KI-Pipeline erweitern | Prozesse, Use Cases, Probleme und Anforderungen erkennen, Deutung als solche markiert | Danach | offen |
+| [–](#ki-pipeline-für-prozesse-und-anforderungen) | KI-Pipeline erweitern | Prozesse, Use Cases, Probleme und Anforderungen erkennen, Deutung als solche markiert | Danach | fertig, Glossar offen |
 | [–](#mehrsprachigkeit) | Mehrsprachigkeit | bevorzugte Sprache je Person, Fragen und Zusammenfassungen übersetzt | Danach | offen |
 | [–](#besprechungen) | Besprechungen | Agenda, Aufnahme, Protokoll mit Beschlüssen und Zeitmarken | Danach | offen |
 | [–](#e-mail-zusammenfassung) | E-Mail-Zusammenfassung | Verlauf einfügen, Zusammenfassung und Antwortentwurf | Danach | fertig, Verknüpfung mit Kunde offen |
@@ -148,7 +148,16 @@ Heute fasst AsyncMeet die Antworten je Frage in einem Schritt zusammen: eine Zus
 
 **Leitplanke:** Antworten bleiben Daten und gelten nie als Anweisung, sonst ließe sich die Auswertung über die eigene Antwort steuern.
 
-**Umsetzung:** neue Prompt-Version unter `prompts/v2/`, Schema in `lib/ai/schema.ts`, Prüfung im Code wie bei `finalizeMap()`. Neuer KI-Schritt, also Diagramm in `architecture.md` anpassen.
+**Stand (02.12.2026):**
+
+- Schema mit *Prozess*, *Use Case*, *Problem*, *Anforderung*, jeweils *wörtlich* oder *abgeleitet* *(fertig)*
+- Eigener Modus je Austausch: beim Start „Auch Abläufe, Probleme und Anforderungen herausarbeiten“ oder später auf der Rundenseite *(fertig)*
+- Prüfung im Code: wörtlich nur mit gefundenem Zitat, sonst abgeleitet; Prozess braucht Auslöser und zwei Schritte; sortiert nach Schwere und Zahl der Antworten *(fertig)*
+- Zusammenführen ähnlicher Aussagen aus mehreren Antworten im selben Schritt *(fertig)*; eigener Synthese-Schritt über Fragen hinweg *(offen)*
+- Golden Dataset mit drei ausgedachten Fällen, `pnpm sim:findings`: Trefferquote 8/8, passende Funde 8/9, wörtlich 7/9 (Gemini 3.5 Flash, `findings-v1`) *(fertig)*
+- Glossar des Teams und annotierte Beispielantworten *(offen)*
+
+**Umsetzung:** eigener KI-Schritt neben der Perspektivenkarte (`lib/ai/findings.ts`, Prompt `prompts/v1/findings.ts`, Prüfung in `finalizeFindings()`), gespeichert in `round_findings` mit RLS je Frage. Läuft im Analyse-Job, wenn `rounds.analysis_mode = requirements`, oder auf Knopfdruck über `POST /api/rounds/{id}/findings`. Nur bei Austauschen mit Namen.
 
 ### Mehrsprachigkeit
 
