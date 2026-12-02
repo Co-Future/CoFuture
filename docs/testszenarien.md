@@ -241,6 +241,15 @@ Integrationstests legen eigene Wegwerf-Konten an (`cofuture.test+…`) und lösc
 | SB4 | Verlauf | Durchschnitt und Beteiligung je Stimmungsbild für alle gleich; unter 5 Antworten „verborgen“; Tabelle mit denselben Zahlen | U `mood` · E2E manuell |
 | SB5 | Markierung von Hand ändern | `is_mood_check` bleibt, wie beim Start gesetzt | I `mood-checks` |
 
+## 9k. Abläufe und Anforderungen
+
+| ID | Szenario | Erwartung | Abgedeckt |
+| --- | --- | --- | --- |
+| KP1 | Einschalten | Nur Starter oder Teamleitung, nur Austausch mit Namen | I `findings` |
+| KP2 | Funde einer gezielten Frage | Nur für Personen sichtbar, die die Frage sehen | I `findings` |
+| KP3 | Wörtlich oder abgeleitet | Wörtlich nur mit Zitat aus einer Quell-Antwort, sonst abgeleitet ohne Zitat; Funde ohne Quelle und unvollständige Prozesse fallen weg | U `findings` |
+| KP4 | Qualität | Golden Dataset `pnpm sim:findings`, Trefferquote und passende Funde | Simulation |
+
 ## 9h. Statusrunden
 
 | ID | Szenario | Erwartung | Abgedeckt |

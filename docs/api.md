@@ -65,7 +65,7 @@ Zugangslinks (`/zugang/{token}`) gelten 72 Stunden und nur einmal. Gespeichert w
 | `POST` | `/api/rounds/{roundId}/clarifications` | `{ "body": string, "questionId"?: uuid }` | `201 { id }` | Rückfrage, Mitglieder, solange offen |
 | `POST` | `/api/clarifications/{id}/answer` | `{ "answer": string }` | `200` | nur wer den Austausch gestartet hat |
 
-**Felder je Form** beim Start (ohne `form` ist es ein Austausch, `parentRoundId?: uuid` geht immer, `anonymous?: boolean` bei Austausch, Abfrage und Abstimmung):
+**Felder je Form** beim Start (ohne `form` ist es ein Austausch, `parentRoundId?: uuid` geht immer, `anonymous?: boolean` bei Austausch, Abfrage und Abstimmung, `analysisMode?: "standard" | "requirements"` beim Austausch):
 
 | `form` | Felder |
 | --- | --- |
@@ -192,6 +192,14 @@ Fehler: `forbidden` (403), `not_found` (404), `has_replies` (409), `invalid_brie
 | `PUT` | `/api/teams/{teamId}/mood-check` | `{ "question": string (3 bis 200), "cadence": "weekly" \| "biweekly" \| "monthly", "durationDays": 1–7, "active": boolean }` | `200 { active, nextRunAt, pausedReason }` | nur die Teamleitung |
 
 Einschalten startet sofort ein Stimmungsbild, wenn keins offen ist. Jedes ist eine anonyme Abfrage (`rounds.is_mood_check`) mit einer Skalenfrage an alle im Team außer Gästen, die startende Person eingeschlossen. Es gelten die Regeln anonymer Runden. Wöchentlich bleibt es höchstens 6 Tage offen (`invalid_duration`, 400). `pg_cron` startet fällige Stimmungsbilder alle 15 Minuten. Fehlen 5 Personen oder ist die startende Person nicht mehr im Team, pausiert es: `active: false`, `pausedReason: "too_few" | "starter_left" | "failed"`. Den Verlauf liest die Seite direkt aus `rounds` und `round_questions` (RLS: Team). Andere Fehler: `forbidden` (403), `invalid_question` (400).
+
+## Abläufe und Anforderungen
+
+| Methode | Pfad | Body | Antwort | Wer |
+| --- | --- | --- | --- | --- |
+| `POST` | `/api/rounds/{id}/findings` | – | `200 { count }` | wer die Runde gestartet hat oder die Teamleitung, geschlossener Austausch mit Namen, zählt gegen das KI-Limit (`findings`, 3 je Minute) |
+
+Beim Start eines Austauschs schaltet `analysisMode: "requirements"` (in `POST /api/teams/{teamId}/rounds`) die Auswertung gleich mit ein, dann läuft sie im Analyse-Job. Gelesen wird `round_findings` direkt mit RLS (nur Fragen, die man sieht). Fehler: `forbidden` (403), `not_supported` (400, anonym oder keine Austausch-Runde), `round_open` (409), `no_answers` (400), `ai_unavailable` (503), `rate_limited` (429).
 
 ## Statusrunde
 
