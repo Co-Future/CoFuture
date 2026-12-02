@@ -255,6 +255,197 @@ export type Database = {
           },
         ]
       }
+      chat_authors: {
+        Row: {
+          author_hash: string
+          channel_id: string
+          label: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_hash: string
+          channel_id: string
+          label: string
+        }
+        Update: {
+          author_hash?: string
+          channel_id?: string
+          label?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_authors_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: false
+            referencedRelation: "chat_channels"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_channels: {
+        Row: {
+          active: boolean
+          approved_at: string
+          approved_by: string | null
+          channel_id: string
+          id: string
+          name: string
+          processed_at: string | null
+          provider: string
+          team_id: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          approved_at?: string
+          approved_by?: string | null
+          channel_id: string
+          id?: string
+          name: string
+          processed_at?: string | null
+          provider?: string
+          team_id: string
+          workspace_id: string
+        }
+        Update: {
+          active?: boolean
+          approved_at?: string
+          approved_by?: string | null
+          channel_id?: string
+          id?: string
+          name?: string
+          processed_at?: string | null
+          provider?: string
+          team_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_channels_approved_by_fkey"
+            columns: ["approved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_channels_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_findings: {
+        Row: {
+          body: string
+          channel_id: string
+          created_at: string
+          due: string | null
+          id: string
+          kind: Database["public"]["Enums"]["chat_finding_kind"]
+          literal: boolean
+          model: string | null
+          owner: string | null
+          prompt_version: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          source_ts: string[]
+          status: Database["public"]["Enums"]["chat_finding_status"]
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          channel_id: string
+          created_at?: string
+          due?: string | null
+          id?: string
+          kind: Database["public"]["Enums"]["chat_finding_kind"]
+          literal?: boolean
+          model?: string | null
+          owner?: string | null
+          prompt_version?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          source_ts: string[]
+          status?: Database["public"]["Enums"]["chat_finding_status"]
+        }
+        Update: {
+          body?: string
+          channel_id?: string
+          created_at?: string
+          due?: string | null
+          id?: string
+          kind?: Database["public"]["Enums"]["chat_finding_kind"]
+          literal?: boolean
+          model?: string | null
+          owner?: string | null
+          prompt_version?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          source_ts?: string[]
+          status?: Database["public"]["Enums"]["chat_finding_status"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_findings_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: false
+            referencedRelation: "chat_channels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_findings_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_messages: {
+        Row: {
+          author_label: string
+          body: string
+          channel_id: string
+          external_ts: string
+          id: string
+          posted_at: string
+          processed_at: string | null
+          received_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_label: string
+          body: string
+          channel_id: string
+          external_ts: string
+          id?: string
+          posted_at: string
+          processed_at?: string | null
+          received_at?: string
+        }
+        Update: {
+          author_label?: string
+          body?: string
+          channel_id?: string
+          external_ts?: string
+          id?: string
+          posted_at?: string
+          processed_at?: string | null
+          received_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_messages_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: false
+            referencedRelation: "chat_channels"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       customer_events: {
         Row: {
           body: string
@@ -1011,6 +1202,113 @@ export type Database = {
           },
         ]
       }
+      meeting_agenda_items: {
+        Row: {
+          added_by: string | null
+          body: string
+          created_at: string
+          id: string
+          meeting_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          added_by?: string | null
+          body: string
+          created_at?: string
+          id?: string
+          meeting_id: string
+        }
+        Update: {
+          added_by?: string | null
+          body?: string
+          created_at?: string
+          id?: string
+          meeting_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meeting_agenda_items_added_by_fkey"
+            columns: ["added_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "meeting_agenda_items_meeting_id_fkey"
+            columns: ["meeting_id"]
+            isOneToOne: false
+            referencedRelation: "meetings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      meetings: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          duration_seconds: number | null
+          error: string | null
+          id: string
+          model: string | null
+          processed_at: string | null
+          prompt_version: string | null
+          protocol: Json | null
+          scheduled_at: string | null
+          status: string
+          team_id: string
+          title: string
+          transcript: Json | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          duration_seconds?: number | null
+          error?: string | null
+          id?: string
+          model?: string | null
+          processed_at?: string | null
+          prompt_version?: string | null
+          protocol?: Json | null
+          scheduled_at?: string | null
+          status?: string
+          team_id: string
+          title: string
+          transcript?: Json | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          duration_seconds?: number | null
+          error?: string | null
+          id?: string
+          model?: string | null
+          processed_at?: string | null
+          prompt_version?: string | null
+          protocol?: Json | null
+          scheduled_at?: string | null
+          status?: string
+          team_id?: string
+          title?: string
+          transcript?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meetings_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "meetings_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       mood_checks: {
         Row: {
           active: boolean
@@ -1246,17 +1544,20 @@ export type Database = {
           created_at: string
           display_name: string
           id: string
+          language: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
           display_name: string
           id: string
+          language?: string
         }
         Update: {
           created_at?: string
           display_name?: string
           id?: string
+          language?: string
         }
         Relationships: []
       }
@@ -1428,6 +1729,73 @@ export type Database = {
           },
         ]
       }
+      round_findings: {
+        Row: {
+          basis: string
+          created_at: string
+          details: NonNullable<Json>
+          id: string
+          kind: string
+          model: string | null
+          position: number
+          prompt_version: string | null
+          question_id: string
+          quote: string | null
+          round_id: string
+          severity: string
+          source_ids: string[]
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          basis: string
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: string
+          kind: string
+          model?: string | null
+          position?: number
+          prompt_version?: string | null
+          question_id: string
+          quote?: string | null
+          round_id: string
+          severity?: string
+          source_ids: string[]
+          title: string
+        }
+        Update: {
+          basis?: string
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: string
+          kind?: string
+          model?: string | null
+          position?: number
+          prompt_version?: string | null
+          question_id?: string
+          quote?: string | null
+          round_id?: string
+          severity?: string
+          source_ids?: string[]
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "round_findings_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "round_questions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "round_findings_round_id_fkey"
+            columns: ["round_id"]
+            isOneToOne: false
+            referencedRelation: "rounds"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       round_question_asked: {
         Row: {
           question_id: string
@@ -1546,6 +1914,7 @@ export type Database = {
       }
       rounds: {
         Row: {
+          analysis_mode: string
           anonymous: boolean
           answered_count: number | null
           asked_count: number | null
@@ -1569,6 +1938,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          analysis_mode?: string
           anonymous?: boolean
           answered_count?: number | null
           asked_count?: number | null
@@ -1591,6 +1961,7 @@ export type Database = {
           vote_accepted?: boolean | null
         }
         Update: {
+          analysis_mode?: string
           anonymous?: boolean
           answered_count?: number | null
           asked_count?: number | null
@@ -1810,6 +2181,34 @@ export type Database = {
           },
         ]
       }
+      text_translations: {
+        Row: {
+          created_at: string
+          language: string
+          model: string | null
+          prompt_version: string | null
+          source_hash: string
+          text: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          language: string
+          model?: string | null
+          prompt_version?: string | null
+          source_hash: string
+          text: string
+        }
+        Update: {
+          created_at?: string
+          language?: string
+          model?: string | null
+          prompt_version?: string | null
+          source_hash?: string
+          text?: string
+        }
+        Relationships: []
+      }
       web_forms: {
         Row: {
           active: boolean
@@ -2012,6 +2411,15 @@ export type Database = {
         Args: { p_answer: string; p_id: string }
         Returns: undefined
       }
+      approve_chat_channel: {
+        Args: {
+          p_channel_id: string
+          p_name: string
+          p_team_id: string
+          p_workspace_id: string
+        }
+        Returns: string
+      }
       can_see_decision: { Args: { p_round_id: string }; Returns: boolean }
       can_see_knowledge: {
         Args: {
@@ -2023,6 +2431,10 @@ export type Database = {
       }
       can_see_question: { Args: { p_question_id: string }; Returns: boolean }
       can_see_round: { Args: { p_round_id: string }; Returns: boolean }
+      chat_author_label: {
+        Args: { p_author_hash: string; p_channel_id: string }
+        Returns: string
+      }
       claim_jobs: {
         Args: {
           p_job_id?: string
@@ -2276,6 +2688,10 @@ export type Database = {
         Returns: number
       }
       question_is_for_me: { Args: { p_question_id: string }; Returns: boolean }
+      queue_meeting_recording: {
+        Args: { p_meeting_id: string; p_mime: string; p_path: string }
+        Returns: string
+      }
       remove_organization_member: {
         Args: { p_org_id: string; p_user_id: string }
         Returns: undefined
@@ -2285,6 +2701,13 @@ export type Database = {
         Returns: string
       }
       request_status_label: { Args: { p_status: string }; Returns: string }
+      review_chat_finding: {
+        Args: {
+          p_finding_id: string
+          p_status: Database["public"]["Enums"]["chat_finding_status"]
+        }
+        Returns: undefined
+      }
       round_accepts_answers: { Args: { p_round_id: string }; Returns: boolean }
       round_analysis: {
         Args: { p_round_id: string }
@@ -2368,6 +2791,10 @@ export type Database = {
           title: string
         }[]
       }
+      set_chat_channel_active: {
+        Args: { p_active: boolean; p_channel_id: string }
+        Returns: undefined
+      }
       set_feedback_status: {
         Args: {
           p_status: Database["public"]["Enums"]["feedback_status"]
@@ -2407,6 +2834,10 @@ export type Database = {
           p_role: Database["public"]["Enums"]["org_role"]
           p_user_id: string
         }
+        Returns: undefined
+      }
+      set_round_analysis_mode: {
+        Args: { p_mode: string; p_round_id: string }
         Returns: undefined
       }
       set_status_check: {
@@ -2523,6 +2954,8 @@ export type Database = {
     }
     Enums: {
       answer_type: "text" | "yes_no" | "single" | "multiple" | "scale" | "vote"
+      chat_finding_kind: "decision" | "task" | "question" | "problem"
+      chat_finding_status: "proposed" | "confirmed" | "dismissed"
       feedback_kind: "question" | "hint"
       feedback_status: "open" | "answered"
       job_kind: "transcribe" | "analyze"
@@ -2663,6 +3096,8 @@ export const Constants = {
   public: {
     Enums: {
       answer_type: ["text", "yes_no", "single", "multiple", "scale", "vote"],
+      chat_finding_kind: ["decision", "task", "question", "problem"],
+      chat_finding_status: ["proposed", "confirmed", "dismissed"],
       feedback_kind: ["question", "hint"],
       feedback_status: ["open", "answered"],
       job_kind: ["transcribe", "analyze"],

@@ -241,6 +241,15 @@ Integrationstests legen eigene Wegwerf-Konten an (`cofuture.test+…`) und lösc
 | SB4 | Verlauf | Durchschnitt und Beteiligung je Stimmungsbild für alle gleich; unter 5 Antworten „verborgen“; Tabelle mit denselben Zahlen | U `mood` · E2E manuell |
 | SB5 | Markierung von Hand ändern | `is_mood_check` bleibt, wie beim Start gesetzt | I `mood-checks` |
 
+## 9h. Statusrunden
+
+| ID | Szenario | Erwartung | Abgedeckt |
+| --- | --- | --- | --- |
+| ST1 | Teamleitung richtet die Statusrunde ein | Nächster Start am gewählten Wochentag zur gewählten Uhrzeit (Berlin); Mitglieder dürfen nicht (403) | U `status` · I `status-rounds` |
+| ST2 | „Sofort starten“ | Austausch mit Namen an alle außer Gästen, leere Fragen entfernt; kein zweiter, solange einer offen ist | I `status-rounds` |
+| ST3 | Frist erreicht, `pg_cron` läuft | Nächste Statusrunde startet erst nach dem Schließen der offenen; Markierung lässt sich nicht ändern | I `status-rounds` |
+| ST4 | Statusbericht | Fortschritt, Blocker und Aufgaben nur mit gültiger Quelle, unbekannte Zuständige werden entfernt; Anzeige auf Runde und Seite „Statusrunde“ | U `status` · E2E manuell |
+
 ## 9i. Kundenkontakt
 
 | ID | Szenario | Erwartung | Abgedeckt |

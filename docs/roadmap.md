@@ -17,7 +17,7 @@ Die Ideen aus dem Team (Tom, #47) sind hier eingearbeitet: neue Einträge für B
 | [9](#9-rückkanal-mvp) | Rückkanal | Fragen und Hinweise an die Leitung, Antworten für alle sichtbar | MVP | fertig |
 | [10](#10-formen-anonyme-runden-und-nachvollziehbare-beschlüsse) | Formen und anonyme Runden | Frage, Austausch, Abfrage und Abstimmung, mit Namen oder anonym, Beschlüsse mit ihrem Weg | Danach | 10a und 10b umgesetzt, **10c (Pflicht)** offen, Prüfung der Zugriffsrechte zurückgestellt |
 | [–](#benachrichtigungen) | Benachrichtigungen | Hinweise zu neuen Austauschen, Fristen und Beschlüssen in der App und per E-Mail | Danach | in der App fertig, E-Mail offen |
-| [–](#statusrunden) | Statusrunden | wiederkehrende Kurzrunden mit Zusammenfassung zu Fortschritt und Blockern | Danach | offen |
+| [–](#statusrunden) | Statusrunden | wiederkehrende Kurzrunden mit Zusammenfassung zu Fortschritt und Blockern | Danach | fertig |
 | [–](#ki-pipeline-für-prozesse-und-anforderungen) | KI-Pipeline erweitern | Prozesse, Use Cases, Probleme und Anforderungen erkennen, Deutung als solche markiert | Danach | offen |
 | [–](#mehrsprachigkeit) | Mehrsprachigkeit | bevorzugte Sprache je Person, Fragen und Zusammenfassungen übersetzt | Danach | offen |
 | [–](#besprechungen) | Besprechungen | Agenda, Aufnahme, Protokoll mit Beschlüssen und Zeitmarken | Danach | offen |
@@ -130,11 +130,11 @@ Konzept freigegeben (Constantin, 30.11.2026). Alle Regeln stehen in [ADR 014](ad
 
 **Warum:** Statt 45 Minuten Jour fixe beantworten alle drei feste Fragen per Sprache oder Text, AsyncMeet fasst Blocker und Fristen mit Quellen zusammen. Kommunikation nimmt 57 % des Arbeitstags ein (Microsoft), Teams mit meetingfreien Tagen berichten deutlich mehr Produktivität (MIT SMR, 2022).
 
-- Wiederkehrende Kurzrunde mit festen Fragen, zum Beispiel montags 9:00 Uhr
-- Zusammenfassung zu Fortschritt, Blockern und Fristen
-- Offene Aufgaben mit Frist
+- Wiederkehrende Kurzrunde mit festen Fragen, zum Beispiel montags 9:00 Uhr *(fertig)*
+- Zusammenfassung zu Fortschritt, Blockern und Fristen *(fertig)*
+- Offene Aufgaben mit Frist *(fertig, als Liste im Statusbericht; Abhaken folgt bei Bedarf)*
 
-**Umsetzung:** `pg_cron` legt die Runden an, bestehende Runden- und Analyse-Jobs.
+**Umsetzung:** Die Teamleitung richtet sie auf der Seite „Statusrunde“ ein: Fragen (höchstens 5), Wochentag, Uhrzeit, Dauer, auf Wunsch sofort die erste. `pg_cron` (`run-status-checks`, alle 15 Minuten) startet sie über `create_round()` als Austausch mit Namen an alle außer Gästen. Nach dem Schließen schreibt der Analyse-Job zusätzlich einen Statusbericht (`status_reports`, Prompt `status-report-v1`), jede Aussage mit Quelle.
 
 ### KI-Pipeline für Prozesse und Anforderungen
 

@@ -8,6 +8,7 @@ Die Versionen bis 0.10.1 wurden am 19.11.2026 nachträglich aus der Git-Historie
 
 ### Neu
 
+- Statusrunden: Die Teamleitung richtet unter „Statusrunde“ eine wiederkehrende Kurzrunde ein, z. B. jeden Montag um 09:00 Uhr, mit bis zu 5 festen Fragen. Alle außer Gästen antworten, wann es passt. Nach dem Schließen fasst AsyncMeet Fortschritt, Blocker und Aufgaben mit Frist und Zuständigkeit zusammen, jede Aussage mit Quelle
 - Webseiten-Anfragen: Inhaber schalten auf der Seite „Kunden“ ein öffentliches Anfrageformular ein, als Link oder eingebettet. Anfragen landen beim Kunden (gefunden über die E-Mail-Adresse oder neu angelegt) und beim gewählten Team. AsyncMeet ordnet Kategorie, Dringlichkeit und eine Kurzfassung zu, ohne Namen und Kontaktdaten zu sehen. Spamschutz über ein verstecktes Feld und ein Limit je Absender
 - Kundenkontakt: neue Seite „Kunden“ mit Kundenkartei je Organisation. Jeder Kunde hat einen Verlauf mit Anfragen, Notizen und gespeicherten E-Mail-Zusammenfassungen. Anfragen bekommen Dringlichkeit, Status und ein Team, die Teamleitung wird benachrichtigt. AsyncMeet fasst den Verlauf mit Quellen zusammen, Namen, E-Mail-Adressen und Telefonnummern gehen nicht an die KI. Inhaber der Organisation können Kunden mit allen Daten löschen. Gäste sehen keine Kunden
 - E-Mail zusammenfassen: Die Zusammenfassung lässt sich im Verlauf eines Kunden speichern
@@ -33,6 +34,7 @@ Die Versionen bis 0.10.1 wurden am 19.11.2026 nachträglich aus der Git-Historie
 
 ### Behoben
 
+- Fällt Gemini aus, liefert die Reserve über Groq wieder vollständige Ergebnisse. Vorher kamen dort oft leere Listen zurück, etwa bei Zusammenfassungen
 - Antworten, KI-Rohdaten und Titel gezielter Fragen sind auch über die Datenbank-Schnittstelle nur für Personen lesbar, die sie sehen dürfen. Runden und Antworten lassen sich nur noch über geprüfte Funktionen anlegen
 - Wenn jemand alle Antworten entfernt hat, können andere wieder neu antworten
 - „Wartet auf deine Antwort“ zeigt nur Runden mit Fragen an dich

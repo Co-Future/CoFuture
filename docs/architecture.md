@@ -138,7 +138,7 @@ stateDiagram-v2
 | Job-Typ | Code | Was passiert |
 | --- | --- | --- |
 | `transcribe` | `lib/jobs/transcribe.ts`, danach `lib/jobs/structure.ts` | Audio → Text (`lib/stt`), dann Fragen herausziehen (Team-Job), Antwort den Fragen zuordnen (`lib/ai/exchange.ts`) oder einen eingesprochenen Beschluss in Beschluss und Begründung teilen (`purpose: decision`, `lib/ai/decision.ts`), Audio löschen |
-| `analyze` | `lib/jobs/analyze.ts` | Perspektivenkarte je Frage (`lib/ai/perspective-map.ts`), Quellenprüfung mit `finalizeMap()` |
+| `analyze` | `lib/jobs/analyze.ts` | Perspektivenkarte je Frage (`lib/ai/perspective-map.ts`), Quellenprüfung mit `finalizeMap()`. Bei Statusrunden danach der Statusbericht über alle Fragen (`lib/ai/status-report.ts`, `finalizeStatusReport()`), gespeichert in `status_reports` |
 | Embeddings (kein Eintrag in `analysis_jobs`) | `lib/jobs/embed.ts` | Trigger legen Einträge in `knowledge_items` an, der Job holt über `claim_knowledge_items()` alle ohne Vektor und berechnet sie (`lib/ai/embed.ts`). Start nach Analyse und Beschluss, Sicherheitsnetz `/api/worker`. Einträge mit anderem `embedding_model`-Kennzeichen (`EMBEDDING_MARKER`) rechnet der Job von selbst neu |
 
 ### Kundenkontakt
@@ -180,6 +180,18 @@ flowchart LR
   Q --> L["lib/ai/email-digest.ts<br/>Gemini, Reserve Groq"]
   L --> F["finalizeDigest: nur Punkte mit Nachrichten-Id,<br/>restoreNames"]
   F --> B
+```
+
+### Statusrunde
+
+```mermaid
+flowchart LR
+  C["pg_cron run-status-checks<br/>alle 15 Minuten"] --> S["start_status_round()<br/>create_round() im Namen der Teamleitung"]
+  S --> R["Austausch mit Namen<br/>rounds.is_status_round"]
+  R --> X["Frist vorbei: analyze-Job"]
+  X --> M["Perspektivenkarte je Frage"]
+  X --> B["Statusbericht: Fortschritt, Blocker, Aufgaben<br/>nur Punkte mit Quelle"]
+  B --> T["status_reports"]
 ```
 
 **Zeitlimits je Anbieter:** Transkription 90 s, Fragen und Antworten zuordnen 15 s, Perspektivenkarte 45 s, E-Mail zusammenfassen 15 s. Danach übernimmt die Reserve. Ein überlasteter Anbieter (429, 5xx, keine Antwort) wird zwei Minuten übersprungen.
@@ -231,6 +243,8 @@ erDiagram
   teams ||--o{ customer_requests : zugewiesen
   organizations ||--o| web_forms : Anfrageformular
   teams ||--o| mood_checks : Stimmungsbild
+  teams ||--o| status_checks : Statusrunde
+  rounds ||--o| status_reports : Statusbericht
 ```
 
 | Tabelle | Zweck |
@@ -255,6 +269,8 @@ erDiagram
 | `feedback_bundles` | ein Ergebnis je Team: ähnliche offene Beiträge, von AsyncMeet zu Themen gebündelt, mit den Ids der Beiträge |
 | `notifications` | Benachrichtigungen je Person, nur für sie sichtbar, angelegt per Trigger und `pg_cron` (Fristen), ohne Doppelte (`user_id`, `kind`, `ref_id`). Zusammenfassung nur für Personen mit Zugriff auf die Runde (`person_can_see_round()`, gleiche Regeln wie `can_see_round()`, nur zusammen ändern), Beschluss nur für Personen, die ihn sehen dürfen (`decision_visible_to()`), nie mit Beschlusstext |
 | `ai_answer_cache`, `ai_usage` | Zwischenspeicher für Antworten aus dem Wissen und Zählung der KI-Aufrufe je Person. Nur für den Server (RLS ohne Policies, Zugriff mit dem Secret Key aus `lib/ai/budget.ts`) |
+| `status_checks` | Statusrunde je Team: Fragen, Wochentag, Uhrzeit (Berlin), Dauer, nächster Start, Grund einer Pause. Lesen fürs ganze Team, ändern nur die Teamleitung über `set_status_check()`. Jede Statusrunde ist ein Austausch mit Namen mit `rounds.is_status_round`, gestartet von `start_status_round()` über `create_round()` |
+| `status_reports` | Statusbericht einer geschlossenen Statusrunde: Fortschritt, Blocker, Aufgaben (mit Kennung der zuständigen Person und Frist), jede Aussage mit Quellen. Schreibt nur der Analyse-Job, lesen alle, die die Runde sehen |
 | `customers` | Kundenkartei je Organisation: Name, Ansprechperson, E-Mail, Telefon, Notiz. RLS über `is_org_staff()` (alle außer Gästen), löschen nur Inhaber (`is_org_admin()`), dann verschwindet alles zum Kunden |
 | `customer_requests` | Anfragen eines Kunden: Titel, Text, Kategorie, Dringlichkeit, Status, Quelle (von Hand, E-Mail, Webseite), Team. `customer_child_guard()` setzt die Organisation und prüft das Team, `customer_request_events()` schreibt den Verlauf und benachrichtigt die Teamleitung |
 | `customer_events` | Verlauf eines Kunden: Notizen und E-Mail-Zusammenfassungen von Hand, Anfragen und Änderungen per Trigger |
@@ -310,6 +326,7 @@ Größere Änderungen an der Architektur, neueste oben. Kleinere stehen nur im [
 | Datum | Version | Änderung | ADR / PR |
 | --- | --- | --- | --- |
 | 02.12.2026 | – | Webseiten-Anfragen: Tabellen `web_forms`, `web_request_log`, `set_web_form()`, `web_form_public()`, `submit_web_request()`, neuer KI-Schritt zum Sortieren, Diagramm „Webseiten-Anfragen“ | dieser PR |
+| 02.12.2026 | – | Statusrunden: Tabellen `status_checks` und `status_reports`, `rounds.is_status_round`, `set_status_check()`, `start_status_round()`, `status_next_run()`, `pg_cron`-Job `run-status-checks`, neuer KI-Schritt Statusbericht, Diagramm „Statusrunde“ | dieser PR |
 | 02.12.2026 | – | Kundenkontakt: Tabellen `customers`, `customer_requests`, `customer_events`, `customer_summaries`, `is_org_staff()`, Trigger für Verlauf und Benachrichtigung, neuer KI-Schritt Kundenzusammenfassung, Diagramm „Kundenkontakt“; Art von Benachrichtigungen und KI-Limit nach Muster | dieser PR |
 | 01.12.2026 | – | Stimmungsbild: Tabelle `mood_checks`, `rounds.is_mood_check`, `set_mood_check()`, `start_mood_round()`, `pg_cron`-Job `run-mood-checks` | dieser PR |
 | 01.12.2026 | – | Anonyme Runden (10b): `rounds.is_anonymous`, `decisions.is_anonymous`, Tabelle `anonymous_answers`, Trigger `anonymize_round()`, `anonymous_round_answers()`, Schwellen in `freeze_round_result()`, `enqueue_analysis()` und `decide_round()`, Diagramme ergänzt | [014](adr/014-formen-anonyme-runden.md), dieser PR |
