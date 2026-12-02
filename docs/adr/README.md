@@ -26,3 +26,4 @@ Eine ADR gilt, sobald Constantin oder Luca sie freigeben. Eine Zustimmung des ga
 | [012](012-austausch-mehrere-fragen.md) | Austausch | Mehrere Fragen, Zielpersonen, Rückfragen |
 | [013](013-wissensspeicher.md) | Wissensspeicher | `knowledge_items`, Gemini Embedding, Hybridsuche |
 | [014](014-formen-anonyme-runden.md) | Formen und Beschlüsse | Vier Formen umgesetzt, anonyme Runden und Wissensspeicher offen |
+| [015](015-anbindung-slack.md) | Chat-Anbindung | Slack über die Events-API, Teams später (vorgeschlagen) |

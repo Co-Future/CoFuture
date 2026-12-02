@@ -2,7 +2,7 @@
 
 Einzige Quelle für den Tech-Stack. `CLAUDE.md` bindet diese Datei ein, die README verlinkt nur hierher. Wer etwas am Stack ändert, passt diese Datei im selben PR an und trägt die Änderung unten ins [Änderungsprotokoll](#änderungsprotokoll) ein.
 
-Nur Vercel und Supabase als Plattform. Neue Funktionen werden damit umgesetzt (siehe [Roadmap](roadmap.md)), neue Dienste nur mit ADR und Begründung im PR.
+Nur Vercel und Supabase als Plattform, dazu die KI-Anbieter und Slack ([ADR 015](adr/015-anbindung-slack.md)). Neue Funktionen werden damit umgesetzt (siehe [Roadmap](roadmap.md)), neue Dienste nur mit ADR und Begründung im PR.
 
 **Inhalt:** [Überblick](#überblick) · [Versionen](#versionen) · [Umgebungen](#umgebungen) · [Änderungsprotokoll](#änderungsprotokoll)
 
@@ -22,6 +22,7 @@ Nur Vercel und Supabase als Plattform. Neue Funktionen werden damit umgesetzt (s
 | Speech-to-Text | Whisper large-v3-turbo über Groq, Reserve Gemini (`lib/stt/`) | [004](adr/004-speech-to-text-groq-whisper.md) |
 | Sprachmodell | Gemini 3.5 Flash mit Structured Output, Reserve Groq (`lib/ai/`) | [005](adr/005-sprachmodell.md) |
 | Embeddings | Gemini `gemini-embedding-2`, 768 Dimensionen, ohne Reserve (`lib/ai/embed.ts`) | [013](adr/013-wissensspeicher.md) |
+| Chat-Anbindung | Slack Events-API, Signatur mit `SLACK_SIGNING_SECRET`, nur freigegebene Kanäle, Teams später (`lib/integrations/slack.ts`) | [015](adr/015-anbindung-slack.md) |
 | E-Mail | vorerst keine, später Resend mit eigener Domain | – |
 | Hosting | Vercel Hobby (Frankfurt), Supabase Free (Projekte `cofuture-staging` und `cofuture-prod`) | [003](adr/003-hosting-vercel.md) |
 | Tests | Vitest (Unit, Integration gegen Staging), GitHub Actions | – |
@@ -58,6 +59,7 @@ Jede Änderung am Stack bekommt eine Zeile, neueste oben: neuer oder entfernter 
 
 | Datum | Version | Änderung | ADR / PR |
 | --- | --- | --- | --- |
+| 02.12.2026 | – | Slack Events-API als neuer Dienst, `pg_cron`-Job `purge-chat-messages` (täglich) löscht Chatnachrichten nach 30 Tagen | [015](adr/015-anbindung-slack.md), dieser PR |
 | 01.12.2026 | – | `pg_cron`-Job `run-mood-checks` (alle 15 Minuten) startet fällige Stimmungsbilder | dieser PR |
 | 01.12.2026 | – | `pg_cron`-Job `purge-ai-budget` (täglich) für Zwischenspeicher und Limit der KI-Aufrufe | dieser PR |
 | 30.11.2026 | – | `pg_cron`-Jobs `notify-deadlines` (alle 15 Minuten) und `purge-notifications` (täglich) für Benachrichtigungen | dieser PR |

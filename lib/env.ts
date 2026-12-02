@@ -15,6 +15,8 @@ const serverSchema = z.object({
   GROQ_API_KEY: z.string().min(1).optional(),
   GEMINI_API_KEY: z.string().min(1).optional(),
   WORKER_SECRET: z.string().min(16).optional(),
+  // Slack app "Signing Secret" (ADR 015). Without it the Slack route answers 503.
+  SLACK_SIGNING_SECRET: z.string().min(16).optional(),
 });
 
 export type PublicEnv = z.infer<typeof publicSchema>;

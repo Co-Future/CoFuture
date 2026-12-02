@@ -241,6 +241,17 @@ Integrationstests legen eigene Wegwerf-Konten an (`cofuture.test+…`) und lösc
 | SB4 | Verlauf | Durchschnitt und Beteiligung je Stimmungsbild für alle gleich; unter 5 Antworten „verborgen“; Tabelle mit denselben Zahlen | U `mood` · E2E manuell |
 | SB5 | Markierung von Hand ändern | `is_mood_check` bleibt, wie beim Start gesetzt | I `mood-checks` |
 
+## 9n. Slack
+
+| ID | Szenario | Erwartung | Abgedeckt |
+| --- | --- | --- | --- |
+| SL1 | Kanal freigeben | Nur die Teamleitung (Mitglieder 403), Link aus Slack reicht, ein Kanal gehört höchstens einem Team | U `slack` · I `slack` · E2E manuell |
+| SL2 | Anfrage mit falscher Signatur oder älter als 5 Minuten | 401, nichts gespeichert; URL-Prüfung liefert die Challenge zurück | U `slack` · I `slack` |
+| SL3 | Nachrichten im freigegebenen Kanal | Gespeichert mit „Person 1“, „Person 2“, ohne Erwähnungen und Adressen, doppelte Zustellung nur einmal; nicht freigegebene Kanäle und Bots gar nicht | U `slack` · I `slack` |
+| SL4 | AsyncMeet ordnet | Vorschläge mit mindestens einer Nachricht als Quelle, wörtlich nur wenn das Zitat dasteht, Aufgaben nur mit Pseudonym als Person | U `slack` · I `slack` |
+| SL5 | Vorschlag bestätigen | Mitglieder bestätigen oder verwerfen, Gäste lesen nur (403) | I `slack` |
+| SL6 | Kanal pausieren, Person außerhalb des Teams | Pausiert speichert nichts; Außenstehende sehen keine Kanäle, Nachrichten oder Vorschläge | I `slack` |
+
 ## 10. Gestaltungsprinzipien
 
 Querschnitt: Diese Szenarien prüfen die nicht verhandelbaren Regeln aus der README.

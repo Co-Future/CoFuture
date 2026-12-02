@@ -138,6 +138,7 @@ stateDiagram-v2
 | Job-Typ | Code | Was passiert |
 | --- | --- | --- |
 | `transcribe` | `lib/jobs/transcribe.ts`, danach `lib/jobs/structure.ts` | Audio → Text (`lib/stt`), dann Fragen herausziehen (Team-Job), Antwort den Fragen zuordnen (`lib/ai/exchange.ts`) oder einen eingesprochenen Beschluss in Beschluss und Begründung teilen (`purpose: decision`, `lib/ai/decision.ts`), Audio löschen |
+| Chat (kein Eintrag in `analysis_jobs`) | `lib/jobs/chat.ts` | Neue Nachrichten aus einem freigegebenen Slack-Kanal werden zwei Minuten gesammelt, dann ordnet `lib/ai/chat-findings.ts` sie in Entscheidung, Aufgabe, Frage und Problem. Start per `after()` aus der Slack-Route, Sicherheitsnetz `/api/worker`. Bei Fehler werden die Nachrichten wieder freigegeben |
 | `analyze` | `lib/jobs/analyze.ts` | Perspektivenkarte je Frage (`lib/ai/perspective-map.ts`), Quellenprüfung mit `finalizeMap()` |
 | Embeddings (kein Eintrag in `analysis_jobs`) | `lib/jobs/embed.ts` | Trigger legen Einträge in `knowledge_items` an, der Job holt über `claim_knowledge_items()` alle ohne Vektor und berechnet sie (`lib/ai/embed.ts`). Start nach Analyse und Beschluss, Sicherheitsnetz `/api/worker`. Einträge mit anderem `embedding_model`-Kennzeichen (`EMBEDDING_MARKER`) rechnet der Job von selbst neu |
 
@@ -156,7 +157,23 @@ flowchart LR
   F --> B
 ```
 
-**Zeitlimits je Anbieter:** Transkription 90 s, Fragen und Antworten zuordnen 15 s, Perspektivenkarte 45 s, E-Mail zusammenfassen 15 s. Danach übernimmt die Reserve. Ein überlasteter Anbieter (429, 5xx, keine Antwort) wird zwei Minuten übersprungen.
+### Slack-Kanäle ordnen
+
+Nur freigegebene Kanäle, nichts geht zurück nach Slack ([ADR 015](adr/015-anbindung-slack.md)).
+
+```mermaid
+flowchart LR
+  S["Slack Events-API"] --> R["POST /api/integrations/slack/events<br/>Signatur, nur Nachrichten von Menschen"]
+  R --> C{"Kanal freigegeben<br/>und aktiv?"}
+  C -- nein --> X["200, nichts gespeichert"]
+  C -- ja --> M["chat_messages<br/>Person n, ohne Adressen"]
+  M --> J["lib/jobs/chat.ts<br/>after() oder /api/worker, 2 Min. sammeln"]
+  J --> L["lib/ai/chat-findings.ts<br/>Gemini, Reserve Groq"]
+  L --> F["chat_findings: Vorschlag<br/>mit Quelle, wörtlich oder abgeleitet"]
+  F --> T["Team bestätigt oder verwirft"]
+```
+
+**Zeitlimits je Anbieter:** Transkription 90 s, Fragen und Antworten zuordnen 15 s, Perspektivenkarte 45 s, E-Mail zusammenfassen 15 s, Slack-Nachrichten ordnen 45 s. Danach übernimmt die Reserve. Ein überlasteter Anbieter (429, 5xx, keine Antwort) wird zwei Minuten übersprungen.
 
 ## Datenmodell
 
@@ -199,6 +216,10 @@ erDiagram
   feedback_threads ||--o| knowledge_items : "beantwortet"
   profiles ||--o{ notifications : Benachrichtigungen
   teams ||--o| mood_checks : Stimmungsbild
+  teams ||--o{ chat_channels : "Slack-Kanäle"
+  chat_channels ||--o{ chat_messages : Nachrichten
+  chat_channels ||--o{ chat_authors : Pseudonyme
+  chat_channels ||--o{ chat_findings : Vorschläge
 ```
 
 | Tabelle | Zweck |
@@ -224,6 +245,10 @@ erDiagram
 | `notifications` | Benachrichtigungen je Person, nur für sie sichtbar, angelegt per Trigger und `pg_cron` (Fristen), ohne Doppelte (`user_id`, `kind`, `ref_id`). Zusammenfassung nur für Personen mit Zugriff auf die Runde (`person_can_see_round()`, gleiche Regeln wie `can_see_round()`, nur zusammen ändern), Beschluss nur für Personen, die ihn sehen dürfen (`decision_visible_to()`), nie mit Beschlusstext |
 | `ai_answer_cache`, `ai_usage` | Zwischenspeicher für Antworten aus dem Wissen und Zählung der KI-Aufrufe je Person. Nur für den Server (RLS ohne Policies, Zugriff mit dem Secret Key aus `lib/ai/budget.ts`) |
 | `mood_checks` | Stimmungsbild je Team: Frage, Rhythmus, Dauer, nächster Start, Grund einer Pause. Lesen fürs ganze Team, ändern nur die Teamleitung über `set_mood_check()`. Jedes Stimmungsbild ist eine anonyme Abfrage mit `rounds.is_mood_check`, gestartet von `start_mood_round()` über `create_round()` |
+| `chat_channels` | Für ein Team freigegebener Slack-Kanal (Workspace- und Kanal-ID), aktiv oder pausiert. Freigeben und pausieren nur die Teamleitung über `approve_chat_channel()` und `set_chat_channel_active()`, lesen das ganze Team ([ADR 015](adr/015-anbindung-slack.md)) |
+| `chat_authors` | Je Kanal: gesalzener Hash der Slack-Nutzer-ID → „Person n“. Für Nutzer nicht lesbar, nur über `chat_author_label()` |
+| `chat_messages` | Nachrichten aus freigegebenen Kanälen mit Pseudonym, ohne Erwähnungen, Adressen und Telefonnummern. Gelöscht nach 30 Tagen (`purge-chat-messages`) |
+| `chat_findings` | Vorschläge von AsyncMeet: Entscheidung, Aufgabe, Frage, Problem, mit Slack-Zeitstempeln als Quelle, wörtlich oder abgeleitet. Bestätigen oder verwerfen alle im Team außer Gästen über `review_chat_finding()` |
 | `knowledge_items` | Wissensspeicher: Zusammenfassungen, Cluster, Beschlüsse und beantwortete Beiträge aus dem Rückkanal mit Volltext-Index und Vektor, Sichtbarkeit wie das Original ([ADR 013](adr/013-wissensspeicher.md)) |
 
 ## Regeln im Code
@@ -271,6 +296,7 @@ Größere Änderungen an der Architektur, neueste oben. Kleinere stehen nur im [
 
 | Datum | Version | Änderung | ADR / PR |
 | --- | --- | --- | --- |
+| 02.12.2026 | – | Slack-Anbindung: Tabellen `chat_channels`, `chat_authors`, `chat_messages`, `chat_findings`, Route `/api/integrations/slack/events`, neuer KI-Schritt `lib/ai/chat-findings.ts`, Diagramm ergänzt | [015](adr/015-anbindung-slack.md), dieser PR |
 | 01.12.2026 | – | Stimmungsbild: Tabelle `mood_checks`, `rounds.is_mood_check`, `set_mood_check()`, `start_mood_round()`, `pg_cron`-Job `run-mood-checks` | dieser PR |
 | 01.12.2026 | – | Anonyme Runden (10b): `rounds.is_anonymous`, `decisions.is_anonymous`, Tabelle `anonymous_answers`, Trigger `anonymize_round()`, `anonymous_round_answers()`, Schwellen in `freeze_round_result()`, `enqueue_analysis()` und `decide_round()`, Diagramme ergänzt | [014](adr/014-formen-anonyme-runden.md), dieser PR |
 | 01.12.2026 | – | E-Mail zusammenfassen: neuer KI-Schritt `lib/ai/email-digest.ts` im Request mit Pseudonymisierung in `lib/email/parse.ts`, Diagramm ergänzt, `ai_usage.kind` um `email` erweitert | dieser PR |

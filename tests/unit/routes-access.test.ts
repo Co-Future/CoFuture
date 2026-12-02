@@ -23,6 +23,7 @@ vi.mock("@/lib/jobs/transcribe", () => ({
 }));
 vi.mock("@/lib/jobs/analyze", () => ({ runAnalyzeJobs: vi.fn(async () => ({ processed: 0, done: 0, failed: 0 })) }));
 vi.mock("@/lib/jobs/embed", () => ({ runEmbedJobs: vi.fn(async () => ({ processed: 0, done: 0, failed: 0 })) }));
+vi.mock("@/lib/jobs/chat", () => ({ runChatJobs: vi.fn(async () => ({ channels: 0, messages: 0, findings: 0, failed: 0 })) }));
 
 import { POST as acceptInvite } from "@/app/api/invites/accept/route";
 import { POST as retryJob } from "@/app/api/jobs/[jobId]/retry/route";
@@ -30,6 +31,7 @@ import { POST as addPerson } from "@/app/api/organizations/[orgId]/members/route
 import { POST as createTeam } from "@/app/api/teams/route";
 import { POST as runWorker } from "@/app/api/worker/route";
 import { runAnalyzeJobs } from "@/lib/jobs/analyze";
+import { runChatJobs } from "@/lib/jobs/chat";
 import { runEmbedJobs } from "@/lib/jobs/embed";
 import { runTranscribeJobs, sweepOldAudio } from "@/lib/jobs/transcribe";
 
@@ -67,7 +69,7 @@ describe("POST /api/worker", () => {
     expect(runAnalyzeJobs).not.toHaveBeenCalled();
   });
 
-  it("runs transcription, analysis, embeddings and the audio sweep with the right secret", async () => {
+  it("runs transcription, analysis, embeddings, chat structuring and the audio sweep with the right secret", async () => {
     vi.stubEnv("WORKER_SECRET", secret);
     const res = await call(`bearer ${secret}`);
     expect(res.status).toBe(200);
@@ -75,11 +77,13 @@ describe("POST /api/worker", () => {
       transcribe: { processed: 0, done: 0, failed: 0 },
       analyze: { processed: 0, done: 0, failed: 0 },
       embed: { processed: 0, done: 0, failed: 0 },
+      chat: { channels: 0, messages: 0, findings: 0, failed: 0 },
       sweptAudio: 0,
     });
     expect(runTranscribeJobs).toHaveBeenCalledWith({ limit: 10 });
     expect(runAnalyzeJobs).toHaveBeenCalledWith({ limit: 2 });
     expect(runEmbedJobs).toHaveBeenCalledWith({ limit: 100 });
+    expect(runChatJobs).toHaveBeenCalledWith({ limit: 5 });
     expect(sweepOldAudio).toHaveBeenCalled();
   });
 });

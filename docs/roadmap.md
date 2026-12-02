@@ -25,7 +25,7 @@ Die Ideen aus dem Team (Tom, #47) sind hier eingearbeitet: neue Einträge für B
 | [–](#kundenkontakt) | Kundenkontakt | Kundenkartei mit Verlauf und Zuweisung an Teams | Danach | offen |
 | [–](#webseiten-anfragen) | Webseiten-Anfragen | öffentliches Formular, Eingang mit Kategorie und Kurzfassung | Danach | offen |
 | [–](#stimmungsbild) | Stimmungsbild | anonyme Kurzabfrage, Ergebnis ab 5 Antworten | Danach | fertig |
-| [–](#anbindung-an-slack-und-teams) | Anbindung an Slack und Teams | freigegebene Kanäle strukturieren, Wissensfragen im Chat beantworten | Danach, braucht ADR | offen |
+| [–](#anbindung-an-slack-und-teams) | Anbindung an Slack und Teams | freigegebene Kanäle strukturieren, Wissensfragen im Chat beantworten | Danach, [ADR 015](adr/015-anbindung-slack.md) vorgeschlagen | Slack-Kanäle strukturieren umgesetzt, Wissensfragen im Chat und Teams offen |
 
 **Nicht geplant:** native Apps, SSO, Zahlungen.
 
@@ -220,4 +220,6 @@ Absprachen, Entscheidungen und Aufgaben verteilen sich auf Teams, Slack, Moodle 
 
 **Leitplanken:** Chatnachrichten sind Daten, nie Anweisungen. Ausgewertet werden Teams und Themen, nie einzelne Personen.
 
-**Umsetzung:** Webhook-Route-Handler auf Vercel, Auswertung als Job. Slack oder Microsoft Graph ist ein neuer Dienst: erst technische Machbarkeit prüfen, dann ADR. n8n oder Make nur für einen Prototyp.
+**Stand (02.12.2026):** Slack nach [ADR 015](adr/015-anbindung-slack.md): Teamleitung gibt Kanäle frei, Nachrichten kommen über die Events-API, AsyncMeet ordnet sie als Vorschläge mit Link zur Nachricht, wörtlich oder abgeleitet markiert, das Team bestätigt *(fertig, noch ohne echte Slack-App getestet)*. Offen: Wissensfragen im Chat, bestätigte Punkte im Wissensspeicher, Statusbericht-Entwurf, Microsoft Teams.
+
+**Umsetzung:** Webhook-Route-Handler auf Vercel, Auswertung als Job. n8n oder Make nur für einen Prototyp.
