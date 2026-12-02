@@ -65,7 +65,7 @@ Zugangslinks (`/zugang/{token}`) gelten 72 Stunden und nur einmal. Gespeichert w
 | `POST` | `/api/rounds/{roundId}/clarifications` | `{ "body": string, "questionId"?: uuid }` | `201 { id }` | Rückfrage, Mitglieder, solange offen |
 | `POST` | `/api/clarifications/{id}/answer` | `{ "answer": string }` | `200` | nur wer den Austausch gestartet hat |
 
-**Felder je Form** beim Start (ohne `form` ist es ein Austausch, `parentRoundId?: uuid` geht immer, `anonymous?: boolean` bei Austausch, Abfrage und Abstimmung):
+**Felder je Form** beim Start (ohne `form` ist es ein Austausch, `parentRoundId?: uuid` geht immer, `anonymous?: boolean` bei Austausch, Abfrage und Abstimmung, `analysisMode?: "standard" | "requirements"` beim Austausch):
 
 | `form` | Felder |
 | --- | --- |
@@ -204,6 +204,14 @@ Einschalten startet sofort ein Stimmungsbild, wenn keins offen ist. Jedes ist ei
 | `POST` | `/api/chat-findings/{id}` | `{ "status": "confirmed" \| "dismissed" }` | `204` | alle im Team außer Gästen |
 
 Die Slack-Route prüft `X-Slack-Signature` mit `SLACK_SIGNING_SECRET` und lehnt Anfragen älter als 5 Minuten ab (`invalid_signature`, 401). Ohne Secret: `not_configured` (503). Nachrichten aus nicht freigegebenen oder pausierten Kanälen, von Bots und Bearbeitungen bestätigt sie mit 200, ohne etwas zu speichern. Kanäle, Nachrichten und Vorschläge liest die Seite direkt aus `chat_channels`, `chat_messages` und `chat_findings` (RLS: Team). Andere Fehler: `forbidden` (403), `channel_taken` (409, Kanal gehört schon einem anderen Team), `structuring_failed` (503), `not_found` (404). Einrichtung der Slack-App: [ADR 015](adr/015-anbindung-slack.md#folgen).
+
+## Abläufe und Anforderungen
+
+| Methode | Pfad | Body | Antwort | Wer |
+| --- | --- | --- | --- | --- |
+| `POST` | `/api/rounds/{id}/findings` | – | `200 { count }` | wer die Runde gestartet hat oder die Teamleitung, geschlossener Austausch mit Namen, zählt gegen das KI-Limit (`findings`, 3 je Minute) |
+
+Beim Start eines Austauschs schaltet `analysisMode: "requirements"` (in `POST /api/teams/{teamId}/rounds`) die Auswertung gleich mit ein, dann läuft sie im Analyse-Job. Gelesen wird `round_findings` direkt mit RLS (nur Fragen, die man sieht). Fehler: `forbidden` (403), `not_supported` (400, anonym oder keine Austausch-Runde), `round_open` (409), `no_answers` (400), `ai_unavailable` (503), `rate_limited` (429).
 
 ## Statusrunde
 

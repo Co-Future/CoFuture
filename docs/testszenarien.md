@@ -252,6 +252,15 @@ Integrationstests legen eigene Wegwerf-Konten an (`cofuture.test+…`) und lösc
 | SL5 | Vorschlag bestätigen | Mitglieder bestätigen oder verwerfen, Gäste lesen nur (403) | I `slack` |
 | SL6 | Kanal pausieren, Person außerhalb des Teams | Pausiert speichert nichts; Außenstehende sehen keine Kanäle, Nachrichten oder Vorschläge | I `slack` |
 
+## 9k. Abläufe und Anforderungen
+
+| ID | Szenario | Erwartung | Abgedeckt |
+| --- | --- | --- | --- |
+| KP1 | Einschalten | Nur Starter oder Teamleitung, nur Austausch mit Namen | I `findings` |
+| KP2 | Funde einer gezielten Frage | Nur für Personen sichtbar, die die Frage sehen | I `findings` |
+| KP3 | Wörtlich oder abgeleitet | Wörtlich nur mit Zitat aus einer Quell-Antwort, sonst abgeleitet ohne Zitat; Funde ohne Quelle und unvollständige Prozesse fallen weg | U `findings` |
+| KP4 | Qualität | Golden Dataset `pnpm sim:findings`, Trefferquote und passende Funde | Simulation |
+
 ## 9h. Statusrunden
 
 | ID | Szenario | Erwartung | Abgedeckt |

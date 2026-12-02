@@ -66,5 +66,10 @@ export async function POST(request: Request, ctx: RouteContext<"/api/teams/[team
   if (error?.hint === "invalid_questions") return apiError(400, "invalid_questions", "Die Fragen passen nicht zu dieser Form.");
   if (error?.code === "42501") return apiError(403, "forbidden", "Nur Mitglieder des Teams können eine Runde starten, Gäste nicht.");
   if (error || !data) return apiError(500, "create_failed", "Die Runde konnte nicht gestartet werden.");
+  // Extended analysis only for exchanges with names; failure here does not undo the start.
+  if (input.form === "exchange" && input.analysisMode === "requirements" && !input.anonymous) {
+    const { error: modeError } = await supabase.rpc("set_round_analysis_mode", { p_round_id: data, p_mode: "requirements" });
+    if (modeError) console.error("analysis mode not set", modeError.message);
+  }
   return Response.json({ id: data }, { status: 201 });
 }
