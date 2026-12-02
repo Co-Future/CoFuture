@@ -7,7 +7,6 @@ import {
   Workflow,
   Globe,
   Headset,
-  ListChecks,
   Mail,
   type LucideIcon,
 } from "lucide-react";
@@ -53,19 +52,6 @@ export const plannedFeatures: PlannedFeature[] = [
       "Keine Inhalte aus Antworten in der E-Mail, nur Titel und Link",
     ],
     stack: "Resend mit eigener Domain, ausgelöst aus der Tabelle notifications; neuer Dienst, daher vorher eine ADR",
-  },
-  {
-    id: "statusrunden",
-    title: "Statusrunden",
-    description: "Kurze, wiederkehrende Runden zu Fristen und offenen Aufgaben.",
-    phase: "later",
-    Icon: ListChecks,
-    functions: [
-      "Wiederkehrende Kurzrunde mit festen Fragen, zum Beispiel montags 9:00 Uhr",
-      "Zusammenfassung zu Fortschritt, Blockern und Fristen",
-      "Offene Aufgaben mit Frist",
-    ],
-    stack: "pg_cron legt die Runden an, bestehende Runden- und Analyse-Jobs",
   },
   {
     id: "ki-pipeline",
